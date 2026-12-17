@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ONEXA
 
-## Getting Started
+ONEXA is a Next.js App Router website deployed to Cloudflare Workers through Vinext and Vite. The Cloudflare deployment uses the typed Worker configuration in `cloudflare.config.ts`; the `onexa1.com` custom domain is managed in Cloudflare and is not declared in this repository.
 
-First, run the development server:
+## Requirements
+
+- Node.js 22.23 or later in the 22.x line, 24.22 or later in the 24.x line, or 26.12 or later in the 26.x line
+- npm 10.9.3 (the repository's pinned package manager)
+
+Install the locked dependencies with:
+
+```bash
+npm ci
+```
+
+## Local development
+
+Run the normal Next.js development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Run the Vinext/Vite development server used for Cloudflare compatibility checks:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run dev:vinext
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Build and preview the Cloudflare target
 
-## Learn More
+Create the Cloudflare Workers build:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run build:vinext
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Preview that build locally:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run start:vinext
+```
 
-## Deploy on Vercel
+The build is emitted to Cloudflare's generated Build Output under `.cloudflare/output/`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deploy to Cloudflare Workers
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Deploy the main application Worker (`onexa`) with:
+
+```bash
+npm run deploy:vinext
+```
+
+The project uses the Workers Response Store as a separate auxiliary Worker. Deploy it separately only when setting up that service or changing its implementation/configuration:
+
+```bash
+npm run deploy:response-store
+```
+
+The application deploy command does not deploy or overwrite the response-store Worker. Set or verify custom-domain routing in the Cloudflare dashboard; this repository does not change the `onexa1.com` domain.
+
+## Framework compatibility
+
+Vinext runs the App Router application through Vite and Cloudflare Workers. Its compatibility scan is available with:
+
+```bash
+npx vinext check
+```
+
+This project enables the React Compiler through Vinext's Vite configuration. It does not enable Next.js Cache Components because Vinext support for that behavior is incomplete and this application does not currently use Next.js cache APIs.
