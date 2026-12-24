@@ -159,6 +159,94 @@ function MainDisplay({ project, index, progress }: { project: ExhibitionProject;
   </group>;
 }
 
+function CuibexCore({ project, progress, index, reducedMotion }: { project: ExhibitionProject; progress: { current: number }; index: number; reducedMotion: boolean }) {
+  const assembly = useRef<THREE.Group>(null);
+  const podGroup = useRef<THREE.Group>(null);
+  const shell = useRef<THREE.Mesh>(null);
+  const [dragging, setDragging] = useState(false);
+  const rotation = useRef({ x: 0, y: 0 });
+  const last = useRef({ x: 0, y: 0 });
+  const exploded = useRef(0);
+  const pods = useMemo(() => Array.from({ length: 8 }, (_, i) => {
+    const angle = (i / 8) * Math.PI * 2;
+    return { angle, x: Math.cos(angle), z: Math.sin(angle), y: (i % 2 ? 1 : -1) * 0.48 };
+  }), []);
+
+  useFrame((state, delta) => {
+    const local = THREE.MathUtils.clamp(progress.current - index + 0.5, 0, 1);
+    const focus = focusAt(progress.current, index, 1.1);
+    exploded.current = THREE.MathUtils.damp(exploded.current, local, delta * 2.4);
+    if (!assembly.current) return;
+    const amount = exploded.current;
+    assembly.current.rotation.x = rotation.current.x + (dragging ? 0 : Math.sin(state.clock.elapsedTime * 0.16) * 0.035);
+    assembly.current.rotation.y = rotation.current.y + (dragging ? 0 : state.clock.elapsedTime * 0.055);
+    assembly.current.scale.setScalar(0.82 + focus * 0.18);
+    if (shell.current) {
+      const material = shell.current.material as THREE.MeshPhysicalMaterial;
+      material.opacity = 0.12 + focus * 0.12;
+      material.emissiveIntensity = 0.22 + focus * 0.5;
+    }
+    podGroup.current?.children.forEach((child, i) => {
+      const pod = pods[i];
+      const distance = 1.05 + amount * 1.45;
+      child.position.set(pod.x * distance, 1.9 + pod.y * (1 + amount * 0.8), pod.z * distance);
+    });
+  });
+
+  return <group
+    ref={assembly}
+    position={[0, -0.55, 0.15]}
+    onPointerDown={(event) => { event.stopPropagation(); setDragging(true); last.current = { x: event.clientX, y: event.clientY }; }}
+    onPointerMove={(event) => {
+      if (!dragging) return;
+      event.stopPropagation();
+      rotation.current.y += (event.clientX - last.current.x) * 0.009;
+      rotation.current.x += (event.clientY - last.current.y) * 0.006;
+      last.current = { x: event.clientX, y: event.clientY };
+    }}
+    onPointerUp={(event) => { event.stopPropagation(); setDragging(false); }}
+    onPointerLeave={() => setDragging(false)}
+  >
+    <mesh position={[0, 1.9, 0]} ref={shell}>
+      <icosahedronGeometry args={[0.92, 2]} />
+      <meshPhysicalMaterial color="#102d43" emissive={project.accent} emissiveIntensity={0.5} metalness={0.78} roughness={0.16} transmission={0.12} transparent opacity={0.2} clearcoat={1} />
+    </mesh>
+    <mesh position={[0, 1.9, 0]}>
+      <icosahedronGeometry args={[0.56, 1]} />
+      <meshPhysicalMaterial color="#1674a8" emissive="#00a8ff" emissiveIntensity={1.25} metalness={0.5} roughness={0.18} />
+    </mesh>
+    <mesh position={[0, 1.9, 0]} rotation={[0.7, 0.2, 0]}>
+      <torusGeometry args={[1.18, 0.018, 8, 96]} />
+      <meshBasicMaterial color={project.accent} toneMapped={false} />
+    </mesh>
+    <mesh position={[0, 1.9, 0]} rotation={[1.2, -0.45, 0]}>
+      <torusGeometry args={[1.38, 0.012, 8, 96]} />
+      <meshBasicMaterial color={project.secondary} transparent opacity={0.72} toneMapped={false} />
+    </mesh>
+    <group ref={podGroup}>
+    {pods.map((pod, i) => <group key={i} position={[pod.x * 1.05, 1.9 + pod.y, pod.z * 1.05]}>
+      <mesh castShadow>
+        <octahedronGeometry args={[0.19, 0]} />
+        <meshPhysicalMaterial color={i % 2 ? "#173e59" : "#1b5a7c"} emissive={project.accent} emissiveIntensity={0.85} metalness={0.65} roughness={0.2} />
+      </mesh>
+      <mesh scale={1.45}>
+        <sphereGeometry args={[0.19, 12, 8]} />
+        <meshBasicMaterial color={project.secondary} wireframe transparent opacity={0.32} />
+      </mesh>
+    </group>)}
+    {pods.map((pod, i) => <Line key={`link-${i}`} points={[[0, 1.9, 0], [pod.x * 1.05, 1.9 + pod.y, pod.z * 1.05]]} color={project.accent} transparent opacity={0.62} lineWidth={1} />)}
+    </group>
+    <mesh position={[0, 0.42, 0]}>
+      <cylinderGeometry args={[0.72, 0.9, 0.12, 48]} />
+      <meshStandardMaterial color="#101b27" metalness={0.92} roughness={0.2} />
+    </mesh>
+    <mesh position={[0, 0.49, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <torusGeometry args={[0.78, 0.018, 8, 72]} />
+      <meshBasicMaterial color={project.accent} toneMapped={false} />
+    </mesh>
+  </group>;
+}
+
 function ProjectVisualization({ project, index, progress, reducedMotion }: {
   project: ExhibitionProject; index: number; progress: { current: number }; reducedMotion: boolean;
 }) {
@@ -205,13 +293,7 @@ function ProjectVisualization({ project, index, progress, reducedMotion }: {
           <mesh><sphereGeometry args={[0.13 + (i % 3) * 0.025, 16, 12]} /><meshStandardMaterial color={project.secondary} emissive={project.accent} emissiveIntensity={0.9} /></mesh>
           <Line points={[[0, 2, 0], [x, y, z]]} color={project.accent} transparent opacity={0.55} lineWidth={1} />
         </group>)}
-      </> : <>
-        <mesh position={[0, 2, 0]}><icosahedronGeometry args={[0.48, 1]} /><meshPhysicalMaterial color="#183d43" emissive={project.accent} emissiveIntensity={1.2} metalness={0.65} roughness={0.2} /></mesh>
-        {nodePositions.map(([x, y, z], i) => <group key={i} position={[x, y, z]}>
-          <mesh><sphereGeometry args={[i === 0 ? 0.23 : 0.105 + (i % 3) * 0.025, 16, 12]} /><meshStandardMaterial color={i % 3 ? project.accent : project.secondary} emissive={i % 3 ? project.accent : project.secondary} emissiveIntensity={1.2} metalness={0.4} roughness={0.2} /></mesh>
-        </group>)}
-        {nodePositions.slice(1).map(([x, y, z], i) => <Line key={i} points={[[0, 2, 0], [x, y, z]]} color={i % 3 ? project.accent : project.secondary} transparent opacity={0.75} lineWidth={1} />)}
-        <mesh position={[0, 2, 0]} rotation={[0.7, 0.2, 0]}><torusGeometry args={[1.1, 0.018, 8, 72]} /><meshBasicMaterial color={project.accent} transparent opacity={0.9} toneMapped={false} /></mesh>
+      </> : <CuibexCore project={project} index={index} progress={progress} reducedMotion={reducedMotion} />
       </>}
     </group>
   </group>;
