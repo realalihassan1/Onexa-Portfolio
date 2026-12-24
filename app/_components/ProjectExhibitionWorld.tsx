@@ -161,6 +161,7 @@ function MainDisplay({ project, index, progress }: { project: ExhibitionProject;
 
 function CuibexCore({ project, progress, index, reducedMotion }: { project: ExhibitionProject; progress: { current: number }; index: number; reducedMotion: boolean }) {
   const assembly = useRef<THREE.Group>(null);
+  const podGroup = useRef<THREE.Group>(null);
   const shell = useRef<THREE.Mesh>(null);
   const [dragging, setDragging] = useState(false);
   const rotation = useRef({ x: 0, y: 0 });
@@ -185,12 +186,10 @@ function CuibexCore({ project, progress, index, reducedMotion }: { project: Exhi
       material.opacity = 0.12 + focus * 0.12;
       material.emissiveIntensity = 0.22 + focus * 0.5;
     }
-    assembly.current.children.forEach((child, i) => {
-      if (i < pods.length) {
-        const pod = pods[i];
-        const distance = 1.05 + amount * 1.45;
-        child.position.set(pod.x * distance, 1.9 + pod.y * (1 + amount * 0.8), pod.z * distance);
-      }
+    podGroup.current?.children.forEach((child, i) => {
+      const pod = pods[i];
+      const distance = 1.05 + amount * 1.45;
+      child.position.set(pod.x * distance, 1.9 + pod.y * (1 + amount * 0.8), pod.z * distance);
     });
   });
 
@@ -224,6 +223,7 @@ function CuibexCore({ project, progress, index, reducedMotion }: { project: Exhi
       <torusGeometry args={[1.38, 0.012, 8, 96]} />
       <meshBasicMaterial color={project.secondary} transparent opacity={0.72} toneMapped={false} />
     </mesh>
+    <group ref={podGroup}>
     {pods.map((pod, i) => <group key={i} position={[pod.x * 1.05, 1.9 + pod.y, pod.z * 1.05]}>
       <mesh castShadow>
         <octahedronGeometry args={[0.19, 0]} />
@@ -235,6 +235,7 @@ function CuibexCore({ project, progress, index, reducedMotion }: { project: Exhi
       </mesh>
     </group>)}
     {pods.map((pod, i) => <Line key={`link-${i}`} points={[[0, 1.9, 0], [pod.x * 1.05, 1.9 + pod.y, pod.z * 1.05]]} color={project.accent} transparent opacity={0.62} lineWidth={1} />)}
+    </group>
     <mesh position={[0, 0.42, 0]}>
       <cylinderGeometry args={[0.72, 0.9, 0.12, 48]} />
       <meshStandardMaterial color="#101b27" metalness={0.92} roughness={0.2} />
