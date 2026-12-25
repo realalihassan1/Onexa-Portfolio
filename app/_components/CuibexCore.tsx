@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { placeAtStation, useStationLayout } from "./stationLayout";
+import { useStudioReflections } from "./useStudioReflections";
 
 type CuibexCoreProps = {
   /** 0 when another project is in view, 1 when CUIBEX is centred. */
   getFocus: () => number;
+  stationIndex: number;
   reducedMotion: boolean;
   accent: string;
 };
@@ -23,61 +26,17 @@ const POD_RADIUS = 2.3;
 /** Radius of everything, in model units. Used to fit the assembly into the free screen area. */
 const ASSEMBLY_RADIUS = 2.6;
 const MAX_TILT = THREE.MathUtils.degToRad(6);
-/** The assembly sits close to the camera, but should leave the frame as if it stood this deep in the hall. */
-const APPARENT_DEPTH = 11;
-
 const RINGS = [
   { tilt: [0.42, 0, 0.3], secondsPerTurn: 40 },
   { tilt: [1.12, 0, -0.52], secondsPerTurn: -60 },
   { tilt: [-0.62, 0, 0.72], secondsPerTurn: 90 },
 ] as const;
 
-/**
- * On desktop the camera rests outside the corridor's glass wall, which writes depth and hides any
- * see-through object drawn after it. Negative orders draw these parts first.
- */
-const ORDER = { strands: -2, plates: -1 };
-
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** Eased 0..1 progress of one stage inside the overall reveal. */
 function stage(value: number, from: number, to: number) {
   return THREE.MathUtils.smootherstep(value, from, to);
-}
-
-/**
- * Fits the assembly into the part of the screen the project card leaves free,
- * based on where the exhibition camera rests at this station (see CameraRig).
- */
-function getLayout(width: number, height: number, fov: number) {
-  const compact = width < 700;
-  const camera = new THREE.PerspectiveCamera(fov, width / height, 0.1, 100);
-  camera.position.set(-8, compact ? 3.65 : 4.15, compact ? 10.5 : 12.8);
-  camera.lookAt(0, compact ? 4.45 : 4.55, -5.8);
-  camera.updateMatrixWorld();
-
-  // Landscape screens have room beside the card; portrait ones only above it.
-  const beside = width >= 640 && width > height;
-  const left = beside ? 512 : 12;
-  const right = width - (width >= 1000 ? 48 : 12);
-  const top = beside ? Math.min(92, height * 0.12) : height < 700 ? 108 : 136;
-  const bottom = height - (beside ? Math.min(84, height * 0.1) : width < 640 ? 352 : 400);
-  const radius = Math.min((right - left) / 2, (bottom - top) / 2, 330);
-
-  const depth = compact ? 2.4 : 4.2;
-  const unitsPerPixel = (2 * depth * Math.tan(THREE.MathUtils.degToRad(fov / 2))) / height;
-  const offsetX = ((left + right) / 2 - width / 2) * unitsPerPixel;
-  const offsetY = (height / 2 - (top + bottom) / 2) * unitsPerPixel;
-  const position = new THREE.Vector3(offsetX, offsetY, -depth).applyMatrix4(camera.matrixWorld);
-  const facing = new THREE.Matrix4().lookAt(camera.position, position, UP);
-
-  return {
-    position,
-    quaternion: new THREE.Quaternion().setFromRotationMatrix(facing),
-    scale: Math.max(0.01, (radius * unitsPerPixel) / ASSEMBLY_RADIUS),
-    restX: camera.position.x,
-    follow: 1 - depth / APPARENT_DEPTH,
-  };
 }
 
 /** Icosphere faces pulled apart into separate plates with even gaps between them. */
@@ -183,34 +142,6 @@ function createMaterials(accent: string) {
   };
 }
 
-/** A small photographic lighting set, baked once so only this object's metals reflect it. */
-function createStudio(gl: THREE.WebGLRenderer) {
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#0b1220");
-  const box = new THREE.PlaneGeometry(1, 1);
-  const panels: [string, number, [number, number, number], [number, number]][] = [
-    ["#eaf2ff", 7, [-4, 5, 4], [5, 3]],
-    ["#5aa2ff", 6, [6, 1, -2], [2, 7]],
-    ["#cfe0ff", 2.4, [5, -1.5, 5], [1.2, 5]],
-    ["#2b5fae", 2, [-6, -2, -3], [2, 5]],
-  ];
-  const materials = panels.map(([color, strength, position, size]) => {
-    const material = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(strength), side: THREE.DoubleSide });
-    const panel = new THREE.Mesh(box, material);
-    panel.position.set(...position);
-    panel.scale.set(size[0], size[1], 1);
-    panel.lookAt(0, 0, 0);
-    scene.add(panel);
-    return material;
-  });
-  const generator = new THREE.PMREMGenerator(gl);
-  const target = generator.fromScene(scene, 0.03);
-  generator.dispose();
-  box.dispose();
-  materials.forEach((material) => material.dispose());
-  return target;
-}
-
 function createPods(compact: boolean) {
   return POD_STEPS.map((step, i) => {
     const angle = Math.PI / 2 - ((i + 0.5) / POD_STEPS.length) * Math.PI * 2;
@@ -234,13 +165,10 @@ function createPods(compact: boolean) {
   });
 }
 
-export default function CuibexCore({ getFocus, reducedMotion, accent }: CuibexCoreProps) {
-  const gl = useThree((state) => state.gl);
-  const size = useThree((state) => state.size);
-  const fov = useThree((state) => (state.camera as THREE.PerspectiveCamera).fov);
-  const compact = size.width < 700;
-
-  const layout = useMemo(() => getLayout(size.width, size.height, fov), [size.width, size.height, fov]);
+export default function CuibexCore({ getFocus, stationIndex, reducedMotion, accent }: CuibexCoreProps) {
+  const studio = useStudioReflections();
+  const layout = useStationLayout();
+  const { compact } = layout;
   const geometry = useMemo(() => createGeometries(compact), [compact]);
   const pods = useMemo(() => createPods(compact), [compact]);
   const material = useMemo(() => createMaterials(accent), [accent]);
@@ -255,14 +183,11 @@ export default function CuibexCore({ getFocus, reducedMotion, accent }: CuibexCo
   const reveal = useRef(0);
 
   useEffect(() => {
-    const studio = createStudio(gl);
-    const reflective = [material.graphite, material.podShell, material.steel, material.frame, material.plate, material.link];
-    reflective.forEach((item) => { item.envMap = studio.texture; item.needsUpdate = true; });
-    return () => {
-      reflective.forEach((item) => { item.envMap = null; });
-      studio.dispose();
-    };
-  }, [gl, material]);
+    [material.graphite, material.podShell, material.steel, material.frame, material.plate, material.link].forEach((item) => {
+      item.envMap = studio;
+      item.needsUpdate = true;
+    });
+  }, [studio, material]);
   useEffect(() => () => Object.values(geometry).forEach((item) => item.dispose()), [geometry]);
   useEffect(() => () => pods.forEach((pod) => pod.link.dispose()), [pods]);
   useEffect(() => () => Object.values(material).forEach((item) => item.dispose()), [material]);
@@ -276,8 +201,7 @@ export default function CuibexCore({ getFocus, reducedMotion, accent }: CuibexCo
     root.current.visible = amount > 0.01;
     if (!root.current.visible) return;
 
-    root.current.position.copy(layout.position);
-    root.current.position.x += (state.camera.position.x - layout.restX) * layout.follow;
+    placeAtStation(root.current, layout, state.camera, stationIndex);
 
     const time = reducedMotion ? 0 : state.clock.elapsedTime;
     const pointerX = reducedMotion ? 0 : state.pointer.x;
@@ -324,14 +248,14 @@ export default function CuibexCore({ getFocus, reducedMotion, accent }: CuibexCo
     });
   });
 
-  return <group ref={root} name="CUIBEX intelligence core" visible={false} quaternion={layout.quaternion} scale={layout.scale}>
+  return <group ref={root} name="CUIBEX intelligence core" visible={false} quaternion={layout.quaternion} scale={layout.radius / ASSEMBLY_RADIUS}>
     <group ref={tilt}>
       <group ref={heart}>
         <mesh geometry={geometry.heart} material={material.graphite} />
         <mesh geometry={geometry.seam} material={material.light} />
       </group>
       <group ref={shell}>
-        <mesh geometry={geometry.plates} material={material.plate} renderOrder={ORDER.plates} />
+        <mesh geometry={geometry.plates} material={material.plate} />
         <mesh geometry={geometry.frame} material={material.frame} />
       </group>
 
@@ -347,15 +271,15 @@ export default function CuibexCore({ getFocus, reducedMotion, accent }: CuibexCo
             <mesh geometry={geometry.ringTicks} material={material.frame} />
           </>}
           {i === 2 && <>
-            <mesh geometry={geometry.ringLine} material={material.line} renderOrder={ORDER.strands} />
+            <mesh geometry={geometry.ringLine} material={material.line} />
             {[0, 2.1, 3.9].map((angle) => <mesh key={angle} geometry={geometry.bead} material={material.steel} position={[Math.cos(angle) * 1.9, 0, Math.sin(angle) * 1.9]} />)}
           </>}
         </group>
       </group>)}
 
       {pods.map((pod, i) => <group key={pod.step} name={pod.step} ref={(node) => { podArms.current[i] = node; }}>
-        <mesh geometry={pod.link} material={material.link} renderOrder={ORDER.strands} />
-        <mesh ref={(node) => { pulses.current[i] = node; }} geometry={geometry.pulse} material={material.pulse} renderOrder={ORDER.strands} visible={false} />
+        <mesh geometry={pod.link} material={material.link} />
+        <mesh ref={(node) => { pulses.current[i] = node; }} geometry={geometry.pulse} material={material.pulse} visible={false} />
         <group position={pod.position} quaternion={pod.quaternion} scale={1.4}>
           <mesh geometry={geometry.podBody} material={material.podShell} />
           <mesh geometry={geometry.podCollar} material={material.steel} position={[0, -0.06, 0]} />
