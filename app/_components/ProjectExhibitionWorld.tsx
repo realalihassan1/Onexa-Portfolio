@@ -4,7 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
+import CuibexCore from "./CuibexCore";
+import { placeAtStation, STATION_SPACING, useStationLayout } from "./stationLayout";
 import { getAdaptiveDpr } from "./useSceneVisibility";
+import { useStudioReflections } from "./useStudioReflections";
 import type { ExhibitionProject } from "./SelectedWork";
 
 type WorldProps = {
@@ -14,11 +17,9 @@ type WorldProps = {
   active: boolean;
 };
 
-const stationSpacing = 22;
-
 function focusAt(progress: number, index: number, range: number) {
   const proximity = THREE.MathUtils.clamp(1 - Math.abs(progress - index) / range, 0, 1);
-  return THREE.MathUtils.smoothstep(0, 1, proximity);
+  return THREE.MathUtils.smoothstep(proximity, 0, 1);
 }
 
 type ProjectTexture = THREE.Texture<HTMLImageElement>;
@@ -50,6 +51,9 @@ function loadProjectTexture(source: string) {
   return request;
 }
 
+/** A material built before its image arrives never shows it, so it is remounted once the image loads. */
+const artworkKey = (texture: ProjectTexture | null) => texture ? "loaded" : "initial";
+
 function ScreenArtwork({ image, activation, width, height }: { image: string; activation: { current: number }; width: number; height: number }) {
   const material = useRef<THREE.MeshBasicMaterial>(null);
   const [texture, setTexture] = useState<ProjectTexture | null>(null);
@@ -70,7 +74,7 @@ function ScreenArtwork({ image, activation, width, height }: { image: string; ac
   });
   return <mesh position={[0, 0, 0.112]}>
     <planeGeometry args={[width - 0.32, height - 0.3]} />
-    <meshBasicMaterial ref={material} map={texture} color="#ffffff" transparent opacity={0} toneMapped={false} />
+    <meshBasicMaterial key={artworkKey(texture)} ref={material} map={texture} color="#ffffff" transparent opacity={0} toneMapped={false} />
   </mesh>;
 }
 
@@ -140,7 +144,7 @@ function MainDisplay({ project, index, progress }: { project: ExhibitionProject;
     activation.current = focus;
     if (glass.current) glass.current.opacity = 0.28 + focus * 0.24;
     if (edge.current) edge.current.emissiveIntensity = 0.12 + focus * (0.92 + Math.sin(state.clock.elapsedTime * 1.1) * 0.08);
-    if (artwork.current) artwork.current.opacity = texture ? 0.3 + focus * 0.7 : 0;
+    if (artwork.current) artwork.current.opacity = texture ? 0.3 - focus * 0.08 : 0;
     if (root.current) root.current.scale.setScalar(0.98 + focus * 0.02);
   });
 
@@ -156,95 +160,80 @@ function MainDisplay({ project, index, progress }: { project: ExhibitionProject;
     <mesh position={[width / 2 - 0.22, height / 2 - 0.2, 0.15]}><boxGeometry args={[0.12, 0.12, 0.025]} /><meshBasicMaterial color={project.secondary} toneMapped={false} /></mesh>
     <mesh position={[0, 0, 0.145]}>
       <planeGeometry args={[(height - 0.16) * (2752 / 1536), height - 0.16]} />
-      <meshBasicMaterial ref={artwork} map={texture} transparent opacity={0} depthWrite={false} toneMapped={false} />
+      <meshBasicMaterial key={artworkKey(texture)} ref={artwork} map={texture} transparent opacity={0} depthWrite={false} toneMapped={false} />
     </mesh>
   </group>;
 }
+
+/** Size and vertical centre of the project objects, in their own units. */
+const VISUALIZATION_RADIUS = 2.5;
+const VISUALIZATION_CENTRE = 2.2;
 
 function ProjectVisualization({ project, index, progress, reducedMotion }: {
   project: ExhibitionProject; index: number; progress: { current: number }; reducedMotion: boolean;
 }) {
   const root = useRef<THREE.Group>(null);
   const phase = useRef<THREE.Group>(null);
+  const layout = useStationLayout();
+  const studio = useStudioReflections();
   useFrame((state) => {
     if (!root.current) return;
     const focus = focusAt(progress.current, index, project.revealRange);
     root.current.visible = focus > 0.012;
-    root.current.scale.setScalar(0.72 + focus * 0.28);
-    if (phase.current && !reducedMotion) phase.current.rotation.y = state.clock.elapsedTime * 0.11;
+    root.current.scale.setScalar((0.72 + focus * 0.28) * (layout.radius / VISUALIZATION_RADIUS));
+    placeAtStation(root.current, layout, state.camera, index);
+    // Swaying rather than spinning: these objects are mostly flat and vanish when seen edge-on.
+    if (phase.current && !reducedMotion) phase.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.3) * 0.38;
   });
 
-  const nodePositions = project.visualization === "business-network"
-    ? [[0, 1.9, 0], [-1.35, 0.8, 0.45], [1.45, 0.85, -0.15], [-0.75, 2.9, -0.3], [0.85, 3.05, 0.35], [-2.1, 2, -0.5], [2.15, 2.1, 0.4], [0, 1.1, 1.1]]
-    : project.visualization === "medical-intelligence"
+  const nodePositions = project.visualization === "medical-intelligence"
       ? [[0, 1.95, 0], [-1.3, 0.95, 0], [1.3, 0.95, 0], [-0.75, 2.95, 0], [0.75, 2.95, 0], [0, 3.7, 0], [-2.05, 2.1, 0], [2.05, 2.1, 0]]
       : project.visualization === "financial-globe"
         ? [[0, 1.85, 0], [-1.4, 1.5, 0], [1.4, 2.2, 0], [-0.7, 2.9, 0], [0.85, 0.9, 0], [0, 3.05, 0], [-2, 2.3, 0], [2, 1.1, 0]]
         : [[0, 1.9, 0], [-1.65, 0.8, 0], [1.55, 0.8, 0], [-1.2, 2.85, 0], [1.2, 2.85, 0], [0, 3.7, 0], [-2.35, 1.9, 0], [2.35, 1.95, 0]];
 
-  return <group ref={root} position={[0, -0.55, 0.15]}>
-    <group ref={phase}>
+  return <group ref={root} quaternion={layout.quaternion}>
+    <group ref={phase}><group position={[0, -VISUALIZATION_CENTRE, 0]}>
       {project.visualization === "financial-globe" ? <>
         <mesh position={[0, 2.15, 0]}>
-          <sphereGeometry args={[1.35, 32, 24]} /><meshPhysicalMaterial color="#15395a" emissive={project.accent} emissiveIntensity={0.55} metalness={0.74} roughness={0.28} transparent opacity={0.78} />
+          <sphereGeometry args={[1.35, 32, 24]} /><meshPhysicalMaterial envMap={studio} color="#15395a" emissive={project.accent} emissiveIntensity={0.08} metalness={0.74} roughness={0.28} transparent opacity={0.78} />
         </mesh>
         <mesh position={[0, 2.15, 0]}><sphereGeometry args={[1.39, 24, 16]} /><meshBasicMaterial color={project.accent} wireframe transparent opacity={0.25} /></mesh>
         <mesh position={[0, 2.15, 0]} rotation={[0.6, 0.3, 0]}><torusGeometry args={[1.8, 0.022, 8, 96]} /><meshBasicMaterial color={project.accent} transparent opacity={0.9} toneMapped={false} /></mesh>
         <mesh position={[0, 2.15, 0]} rotation={[1.15, -0.6, 0]}><torusGeometry args={[2.05, 0.012, 8, 96]} /><meshBasicMaterial color={project.secondary} transparent opacity={0.65} toneMapped={false} /></mesh>
-        {Array.from({ length: 11 }, (_, i) => <mesh key={i} position={[-1.6 + i * 0.31, 0.55 + ((i * 7) % 5) * 0.16, 1.15]}><boxGeometry args={[0.1, 0.45 + ((i * 11) % 8) * 0.11, 0.1]} /><meshStandardMaterial color={i % 3 === 0 ? project.secondary : project.accent} emissive={project.accent} emissiveIntensity={0.7} metalness={0.5} /></mesh>)}
+        {Array.from({ length: 11 }, (_, i) => <mesh key={i} position={[-1.6 + i * 0.31, 0.55 + ((i * 7) % 5) * 0.16, 1.15]}><boxGeometry args={[0.1, 0.45 + ((i * 11) % 8) * 0.11, 0.1]} /><meshStandardMaterial envMap={studio} color={i % 3 === 0 ? project.secondary : project.accent} emissive={project.accent} emissiveIntensity={0.12} metalness={0.75} roughness={0.3} /></mesh>)}
       </> : project.visualization === "knowledge-graph" ? <>
         {nodePositions.map(([x, y, z], i) => <group key={i} position={[x, y, z]} rotation={[0, (i % 2 ? 0.16 : -0.16), i % 2 ? -0.08 : 0.08]}>
-          <mesh castShadow><boxGeometry args={[0.55, 0.72, 0.12]} /><meshPhysicalMaterial color="#122235" emissive={i === 0 ? project.accent : "#1d5571"} emissiveIntensity={i === 0 ? 0.64 : 0.3} metalness={0.5} roughness={0.25} transparent opacity={0.94} /></mesh>
+          <mesh castShadow><boxGeometry args={[0.55, 0.72, 0.12]} /><meshPhysicalMaterial envMap={studio} color="#33557c" emissive={i === 0 ? project.accent : "#1d5571"} emissiveIntensity={i === 0 ? 0.3 : 0.12} metalness={0.5} roughness={0.25} transparent opacity={0.94} /></mesh>
           <mesh position={[0, 0.18, 0.071]}><planeGeometry args={[0.35, 0.035]} /><meshBasicMaterial color={project.accent} /></mesh>
           {[0, 1, 2].map((row) => <mesh key={row} position={[-0.02, 0.07 - row * 0.1, 0.072]}><planeGeometry args={[0.31 - row * 0.035, 0.012]} /><meshBasicMaterial color={project.secondary} transparent opacity={0.65} /></mesh>)}
         </group>)}
         {nodePositions.slice(1).map(([x, y, z], i) => <Line key={i} points={[[0, 1.95, 0], [x, y, z]]} color={project.accent} transparent opacity={0.48} lineWidth={1} />)}
       </> : project.visualization === "medical-intelligence" ? <>
-        <mesh position={[0, 2, 0]}><icosahedronGeometry args={[0.88, 2]} /><meshPhysicalMaterial color="#1a4355" emissive={project.accent} emissiveIntensity={0.65} metalness={0.45} roughness={0.23} transparent opacity={0.8} /></mesh>
+        <mesh position={[0, 2, 0]}><icosahedronGeometry args={[0.88, 2]} /><meshPhysicalMaterial envMap={studio} color="#1a4355" emissive={project.accent} emissiveIntensity={0.1} metalness={0.45} roughness={0.23} transparent opacity={0.8} /></mesh>
         <mesh position={[0, 2, 0]}><icosahedronGeometry args={[1.02, 1]} /><meshBasicMaterial color={project.secondary} wireframe transparent opacity={0.35} /></mesh>
         <mesh position={[0, 2, 0]} rotation={[0.4, 0.6, 0]}><torusGeometry args={[1.45, 0.022, 8, 80]} /><meshBasicMaterial color={project.accent} transparent opacity={0.9} toneMapped={false} /></mesh>
         {nodePositions.slice(1).map(([x, y, z], i) => <group key={i} position={[x, y, z]}>
-          <mesh><sphereGeometry args={[0.13 + (i % 3) * 0.025, 16, 12]} /><meshStandardMaterial color={project.secondary} emissive={project.accent} emissiveIntensity={0.9} /></mesh>
-          <Line points={[[0, 2, 0], [x, y, z]]} color={project.accent} transparent opacity={0.55} lineWidth={1} />
+          <mesh><sphereGeometry args={[0.13 + (i % 3) * 0.025, 16, 12]} /><meshStandardMaterial envMap={studio} color={project.secondary} emissive={project.accent} emissiveIntensity={0.12} metalness={0.7} roughness={0.28} /></mesh>
+          <Line points={[[-x, 2 - y, -z], [0, 0, 0]]} color={project.accent} transparent opacity={0.55} lineWidth={1} />
         </group>)}
-      </> : <>
-        <mesh position={[0, 2, 0]}><icosahedronGeometry args={[0.48, 1]} /><meshPhysicalMaterial color="#183d43" emissive={project.accent} emissiveIntensity={1.2} metalness={0.65} roughness={0.2} /></mesh>
-        {nodePositions.map(([x, y, z], i) => <group key={i} position={[x, y, z]}>
-          <mesh><sphereGeometry args={[i === 0 ? 0.23 : 0.105 + (i % 3) * 0.025, 16, 12]} /><meshStandardMaterial color={i % 3 ? project.accent : project.secondary} emissive={i % 3 ? project.accent : project.secondary} emissiveIntensity={1.2} metalness={0.4} roughness={0.2} /></mesh>
-        </group>)}
-        {nodePositions.slice(1).map(([x, y, z], i) => <Line key={i} points={[[0, 2, 0], [x, y, z]]} color={i % 3 ? project.accent : project.secondary} transparent opacity={0.75} lineWidth={1} />)}
-        <mesh position={[0, 2, 0]} rotation={[0.7, 0.2, 0]}><torusGeometry args={[1.1, 0.018, 8, 72]} /><meshBasicMaterial color={project.accent} transparent opacity={0.9} toneMapped={false} /></mesh>
-      </>}
-    </group>
+      </> : null}
+    </group></group>
   </group>;
 }
 
-function ProjectionPlatform({ project, index, progress, reducedMotion }: { project: ExhibitionProject; index: number; progress: { current: number }; reducedMotion: boolean }) {
-  const rings = useRef<THREE.Group>(null);
-  const beam = useRef<THREE.MeshBasicMaterial>(null);
-  useFrame((state) => {
-    const focus = focusAt(progress.current, index, project.revealRange);
-    if (rings.current) rings.current.scale.setScalar(0.65 + focus * 0.35);
-    if (beam.current) beam.current.opacity = focus * 0.12;
-    if (rings.current && focus > 0.01) rings.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.18) * 0.025;
-  });
-  return <group>
-    <mesh position={[0, -0.98, 0.1]} rotation={[-Math.PI / 2, 0, 0]}><cylinderGeometry args={[2.15, 2.4, 0.22, 48]} /><meshStandardMaterial color="#0b131a" metalness={0.9} roughness={0.2} /></mesh>
-    <group ref={rings} position={[0, -0.84, 0.1]}>
-      {[2.4, 1.85, 1.22].map((radius, i) => <mesh key={radius} rotation={[-Math.PI / 2, 0, 0]}><torusGeometry args={[radius, i === 0 ? 0.024 : 0.012, 8, 96]} /><meshBasicMaterial color={i === 1 ? project.secondary : project.accent} transparent opacity={0.68} toneMapped={false} /></mesh>)}
-    </group>
-    <mesh position={[0, 1.25, 0.08]}>
-      <cylinderGeometry args={[0.15, 1.85, 4.2, 40, 1, true]} />
-      <meshBasicMaterial ref={beam} color={project.accent} transparent opacity={0} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
-    </mesh>
-    <ProjectVisualization project={project} index={index} progress={progress} reducedMotion={reducedMotion} />
+/** A low plinth lying flat on the floor; the project's object is placed for the camera, not on the plinth. */
+function StationPlatform({ project }: { project: ExhibitionProject }) {
+  return <group position={[0, -0.96, 0.1]}>
+    <mesh><cylinderGeometry args={[2.25, 2.4, 0.08, 64]} /><meshStandardMaterial color="#141d29" metalness={0.8} roughness={0.35} /></mesh>
+    <mesh position={[0, 0.045, 0]} rotation={[-Math.PI / 2, 0, 0]}><torusGeometry args={[2.05, 0.012, 6, 96]} /><meshBasicMaterial color={project.accent} transparent opacity={0.5} /></mesh>
   </group>;
 }
 
 function ProjectZone({ project, index, progress, reducedMotion }: {
   project: ExhibitionProject; index: number; progress: { current: number }; reducedMotion: boolean;
 }) {
-  const x = index * stationSpacing;
+  const x = index * STATION_SPACING;
   const glow = useRef<THREE.PointLight>(null);
   useFrame((state) => {
     const focus = focusAt(progress.current, index, project.revealRange);
@@ -256,7 +245,10 @@ function ProjectZone({ project, index, progress, reducedMotion }: {
     <pointLight ref={glow} position={[0, 4.7, -3.7]} color={project.accent} intensity={5} distance={19} decay={1.8} />
     <MainDisplay project={project} index={index} progress={progress} />
     {project.supportingDisplays.map((display, i) => <SupportingScreen key={`${project.number}-${display.label}`} index={i} projectIndex={index} progress={progress} project={project} reducedMotion={reducedMotion} />)}
-    <ProjectionPlatform project={project} index={index} progress={progress} reducedMotion={reducedMotion} />
+    <StationPlatform project={project} />
+    {project.visualization === "business-network"
+      ? <CuibexCore getFocus={() => focusAt(progress.current, index, project.revealRange)} stationIndex={index} reducedMotion={reducedMotion} accent={project.accent} />
+      : <ProjectVisualization project={project} index={index} progress={progress} reducedMotion={reducedMotion} />}
     <mesh position={[0, 0.03, 0.15]} rotation={[-Math.PI / 2, 0, 0]}>
       <circleGeometry args={[3.1, 64]} /><meshBasicMaterial color={project.accent} transparent opacity={0.045} side={THREE.DoubleSide} toneMapped={false} />
     </mesh>
@@ -289,14 +281,15 @@ function Corridor({ reducedMotion }: { reducedMotion: boolean }) {
     <mesh position={[32, -1.22, 0]} receiveShadow>
       <boxGeometry args={[112, 0.38, 24]} /><meshPhysicalMaterial color="#202b38" metalness={0.42} roughness={0.28} clearcoat={1} clearcoatRoughness={0.16} />
     </mesh>
-    <mesh position={[32, -1.015, 0]}>
+    <mesh position={[32, -1.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <planeGeometry args={[110, 22]} /><meshBasicMaterial color="#344050" transparent opacity={0.14} side={THREE.DoubleSide} />
     </mesh>
 
     {[-10.55, 10.55].map((z, i) => <group key={z}>
-      <mesh position={[32, 4.35, z]}><boxGeometry args={[110, 8.8, 0.12]} /><meshPhysicalMaterial color={i ? "#152432" : "#182432"} transparent opacity={0.16} metalness={0.36} roughness={0.24} clearcoat={0.8} /></mesh>
+      <mesh position={[32, 4.35, z]}><boxGeometry args={[110, 8.8, 0.12]} /><meshPhysicalMaterial depthWrite={false} color={i ? "#152432" : "#182432"} transparent opacity={0.16} metalness={0.36} roughness={0.24} clearcoat={0.8} /></mesh>
       <mesh position={[32, 1.1, z + (z < 0 ? 0.09 : -0.09)]}><boxGeometry args={[110, 0.045, 0.08]} /><meshBasicMaterial color={i ? "#70B7FF" : "#00A8FF"} transparent opacity={0.62} toneMapped={false} /></mesh>
-      {Array.from({ length: 21 }, (_, panel) => <mesh key={panel} position={[-20 + panel * 5.2, 4.35, z + (z < 0 ? -0.1 : 0.1)]}><boxGeometry args={[0.055, 8.8, 0.06]} /><meshBasicMaterial color="#9ec8de" transparent opacity={0.3} /></mesh>)}
+      {/* Only on the far wall: on the near one these bars smear across the desktop camera. */}
+      {i === 0 && Array.from({ length: 21 }, (_, panel) => <mesh key={panel} position={[-20 + panel * 5.2, 4.35, z + (z < 0 ? -0.1 : 0.1)]}><boxGeometry args={[0.055, 8.8, 0.06]} /><meshBasicMaterial color="#9ec8de" transparent opacity={0.3} /></mesh>)}
     </group>)}
 
     {[-8.6, 8.6].map((z) => <mesh key={z} position={[32, 9.05, z]}><boxGeometry args={[110, 0.35, 0.32]} /><meshStandardMaterial color="#263747" metalness={0.74} roughness={0.24} emissive="#274258" emissiveIntensity={0.18} /></mesh>)}
@@ -305,7 +298,8 @@ function Corridor({ reducedMotion }: { reducedMotion: boolean }) {
       return <group key={i} position={[x, 4.2, 0]}>
         <mesh rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[7.5, 0.095, 8, 80]} /><meshStandardMaterial color="#394b62" metalness={0.78} roughness={0.24} emissive="#293e5c" emissiveIntensity={0.14} /></mesh>
         <mesh position={[0, 0, -10.15]}><boxGeometry args={[0.22, 8.4, 0.22]} /><meshStandardMaterial color="#283948" metalness={0.72} roughness={0.3} /></mesh>
-        <mesh position={[0, 0, 10.15]}><boxGeometry args={[0.22, 8.4, 0.22]} /><meshStandardMaterial color="#283948" metalness={0.72} roughness={0.3} /></mesh>
+        {/* Every fourth pillar would stand directly between the resting camera and a project's object. */}
+        {i % 4 !== 1 && <mesh position={[0, 0, 10.15]}><boxGeometry args={[0.22, 8.4, 0.22]} /><meshStandardMaterial color="#283948" metalness={0.72} roughness={0.3} /></mesh>}
       </group>;
     })}
 
@@ -337,7 +331,7 @@ function CameraRig({ progress, reducedMotion }: { progress: { current: number };
   const destination = useMemo(() => new THREE.Vector3(), []);
   useFrame((_, delta) => {
     const compact = size.width < 700;
-    const x = progress.current * stationSpacing - 8;
+    const x = progress.current * STATION_SPACING - 8;
     const depth = compact ? 10.5 : 12.8;
     destination.set(x, compact ? 3.65 : 4.15, depth + (reducedMotion ? 0 : Math.sin(progress.current * Math.PI) * 0.36));
     const ease = reducedMotion ? 1 : 1 - Math.exp(-delta * 5.5);

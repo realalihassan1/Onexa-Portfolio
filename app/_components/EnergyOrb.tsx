@@ -352,7 +352,9 @@ export default function OnexaOrb({
       const target = document.querySelector<HTMLElement>("[data-onexa-globe-target]");
       if (!target) return false;
       const rect = target.getBoundingClientRect();
-      return rect.bottom > 0 && rect.top < H && rect.right > 0 && rect.left < W;
+      // The halo is drawn beyond the target box, so keep animating until it has left too.
+      const halo = rect.height * 0.25;
+      return rect.bottom + halo > 0 && rect.top - halo < H && rect.right > 0 && rect.left < W;
     }
 
     const onScroll = () => {
@@ -362,7 +364,11 @@ export default function OnexaOrb({
       poster.style.setProperty("--intro-progress", String(transition));
       if (reduce) draw(0);
       else if (targetInView()) start();
-      else stop();
+      else {
+        stop();
+        // The canvas is fixed over the page: without this the last frame stays on top of later sections.
+        ctx.clearRect(0, 0, W, H);
+      }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });

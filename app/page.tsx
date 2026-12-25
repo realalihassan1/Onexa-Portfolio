@@ -21,8 +21,8 @@ export default function Home() {
         <AboutSection />
         <Contact />
         <TechnologySection />
-        {/* <SelectedWork /> */}
-        {/* <ContactSection /> */}
+         <SelectedWork />
+        <ContactSection />
       </main>
     </>
   );

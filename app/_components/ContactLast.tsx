@@ -4,6 +4,9 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 
+// TODO: confirm this address before deploying; the site's domain is onexa1.com.
+const CONTACT_EMAIL = "info@onexa.com";
+
 export default function ContactSection() {
   const reducedMotion = useReducedMotion();
 
@@ -27,7 +30,7 @@ export default function ContactSection() {
     );
 
     window.location.href =
-      `mailto:info@onexa.com?subject=${subject}&body=${body}`;
+      `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
   };
 
   const fadeUp = {
@@ -94,7 +97,7 @@ export default function ContactSection() {
 
             {/* Email */}
             <a
-              href="mailto:info@onexa.com"
+              href={`mailto:${CONTACT_EMAIL}`}
               className="group mb-8 flex items-center gap-5"
             >
               <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--electric-blue)]/20 bg-[var(--secondary-navy)]/20 text-xl text-[var(--electric-blue)] transition-colors group-hover:bg-[var(--secondary-navy)]/40">
@@ -106,7 +109,7 @@ export default function ContactSection() {
                   Email Us
                 </span>
                 <span className="text-base transition-colors group-hover:text-[var(--electric-blue)]">
-                  info@onexa.com
+                  {CONTACT_EMAIL}
                 </span>
               </div>
             </a>
@@ -133,7 +136,7 @@ export default function ContactSection() {
                 Connect with ONEXA
               </span>
 
-              <a href="mailto:info@onexa.com" className="inline-flex items-center gap-2 rounded-full border border-white/10 px-5 py-3 text-xs text-white/55 transition-all duration-300 hover:border-[var(--electric-blue)]/50 hover:text-[var(--electric-blue)]">Email ONEXA <span aria-hidden="true">↗</span></a>
+              <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex items-center gap-2 rounded-full border border-white/10 px-5 py-3 text-xs text-white/55 transition-all duration-300 hover:border-[var(--electric-blue)]/50 hover:text-[var(--electric-blue)]">Email ONEXA <span aria-hidden="true">↗</span></a>
             </div>
           </motion.div>
 
@@ -312,7 +315,6 @@ export default function ContactSection() {
               {[
                 ["Home", "#home"],
                 ["Services", "#services"],
-                ["Work", "#work"],
                 ["About", "#about"],
                 ["Contact", "#contact"],
               ].map(([name, link]) => (
