@@ -21,8 +21,10 @@ function focusAt(progress: number, index: number, range: number) {
   return THREE.MathUtils.smoothstep(0, 1, proximity);
 }
 
-const projectTextures = new Map<string, THREE.Texture>();
-const projectTextureLoads = new Map<string, Promise<THREE.Texture>>();
+type ProjectTexture = THREE.Texture<HTMLImageElement>;
+
+const projectTextures = new Map<string, ProjectTexture>();
+const projectTextureLoads = new Map<string, Promise<ProjectTexture>>();
 
 function loadProjectTexture(source: string) {
   const cached = projectTextures.get(source);
@@ -30,7 +32,7 @@ function loadProjectTexture(source: string) {
   const pending = projectTextureLoads.get(source);
   if (pending) return pending;
 
-  const request = new Promise<THREE.Texture>((resolve, reject) => {
+  const request = new Promise<ProjectTexture>((resolve, reject) => {
     new THREE.TextureLoader().load(source, (texture) => {
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = 4;
@@ -50,7 +52,7 @@ function loadProjectTexture(source: string) {
 
 function ScreenArtwork({ image, activation, width, height }: { image: string; activation: { current: number }; width: number; height: number }) {
   const material = useRef<THREE.MeshBasicMaterial>(null);
-  const [texture, setTexture] = useState<THREE.Texture | null>(null);
+  const [texture, setTexture] = useState<ProjectTexture | null>(null);
   useEffect(() => {
     if (texture) console.log("screen material state", image, Boolean(material.current?.map), material.current?.opacity);
   }, [image, texture]);
@@ -121,7 +123,7 @@ function MainDisplay({ project, index, progress }: { project: ExhibitionProject;
   const glass = useRef<THREE.MeshPhysicalMaterial>(null);
   const edge = useRef<THREE.MeshStandardMaterial>(null);
   const artwork = useRef<THREE.MeshBasicMaterial>(null);
-  const [texture, setTexture] = useState<THREE.Texture | null>(null);
+  const [texture, setTexture] = useState<ProjectTexture | null>(null);
   const activation = useRef(0);
   const [width, height] = [12.3, 6.3];
   useEffect(() => {
