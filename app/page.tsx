@@ -22,7 +22,7 @@ export default function Home() {
         <Contact />
         <TechnologySection />
         {/* <SelectedWork /> */}
-        {/* <ContactSection /> */}
+        <ContactSection />
       </main>
     </>
   );

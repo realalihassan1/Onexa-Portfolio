@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
+import CuibexCore from "./CuibexCore";
 import { getAdaptiveDpr } from "./useSceneVisibility";
 import type { ExhibitionProject } from "./SelectedWork";
 
@@ -19,6 +20,17 @@ const stationSpacing = 22;
 function focusAt(progress: number, index: number, range: number) {
   const proximity = THREE.MathUtils.clamp(1 - Math.abs(progress - index) / range, 0, 1);
   return THREE.MathUtils.smoothstep(0, 1, proximity);
+}
+
+const isCuibex = (project: ExhibitionProject) => project.visualization === "business-network";
+
+/**
+ * focusAt passes smoothstep its arguments out of order, so it always returns 0. Only CUIBEX uses the
+ * corrected order for now: the other stations were art-directed around the current behaviour.
+ */
+function projectFocus(project: ExhibitionProject, progress: number, index: number) {
+  if (!isCuibex(project)) return focusAt(progress, index, project.revealRange);
+  return THREE.MathUtils.smoothstep(1 - Math.abs(progress - index) / project.revealRange, 0, 1);
 }
 
 type ProjectTexture = THREE.Texture<HTMLImageElement>;
@@ -50,7 +62,12 @@ function loadProjectTexture(source: string) {
   return request;
 }
 
-function ScreenArtwork({ image, activation, width, height }: { image: string; activation: { current: number }; width: number; height: number }) {
+/** A material built before its image arrives never shows it, so CUIBEX remounts the material once loaded. */
+function artworkKey(remount: boolean, texture: ProjectTexture | null) {
+  return remount && texture ? "loaded" : "initial";
+}
+
+function ScreenArtwork({ image, activation, width, height, remount }: { remount: boolean; image: string; activation: { current: number }; width: number; height: number }) {
   const material = useRef<THREE.MeshBasicMaterial>(null);
   const [texture, setTexture] = useState<ProjectTexture | null>(null);
   useEffect(() => {
@@ -70,7 +87,7 @@ function ScreenArtwork({ image, activation, width, height }: { image: string; ac
   });
   return <mesh position={[0, 0, 0.112]}>
     <planeGeometry args={[width - 0.32, height - 0.3]} />
-    <meshBasicMaterial ref={material} map={texture} color="#ffffff" transparent opacity={0} toneMapped={false} />
+    <meshBasicMaterial key={artworkKey(remount, texture)} ref={material} map={texture} color="#ffffff" transparent opacity={0} toneMapped={false} />
   </mesh>;
 }
 
@@ -90,7 +107,7 @@ function SupportingScreen({ index, projectIndex, progress, project, reducedMotio
   useFrame((state) => {
     if (!root.current) return;
     const stagger = (index % 4) * 0.035;
-    const focus = focusAt(progress.current - stagger, projectIndex, project.revealRange);
+    const focus = projectFocus(project, progress.current - stagger, projectIndex);
     activation.current = focus;
     root.current.scale.setScalar(0.86 + focus * 0.14);
     root.current.position.y = y + (reducedMotion ? 0 : Math.sin(state.clock.elapsedTime * 0.42 + index) * 0.025);
@@ -100,7 +117,7 @@ function SupportingScreen({ index, projectIndex, progress, project, reducedMotio
   return <group ref={root} position={[x, y, z]} rotation={[0, rotation, 0]}>
     <mesh castShadow><boxGeometry args={[width, height, 0.18]} /><meshPhysicalMaterial color="#0a121b" metalness={0.82} roughness={0.22} clearcoat={0.9} /></mesh>
     <mesh position={[0, 0, 0.097]}><planeGeometry args={[width - 0.12, height - 0.12]} /><meshBasicMaterial color="#0b1824" /></mesh>
-    <ScreenArtwork image={project.image} activation={activation} width={width} height={height} />
+    <ScreenArtwork remount={isCuibex(project)} image={project.image} activation={activation} width={width} height={height} />
     {[
       [0, height / 2, width, 0.035], [0, -height / 2, width, 0.035],
       [-width / 2, 0, 0.035, height], [width / 2, 0, 0.035, height],
@@ -136,11 +153,11 @@ function MainDisplay({ project, index, progress }: { project: ExhibitionProject;
   }, [project.image]);
 
   useFrame((state) => {
-    const focus = focusAt(progress.current, index, project.revealRange);
+    const focus = projectFocus(project, progress.current, index);
     activation.current = focus;
     if (glass.current) glass.current.opacity = 0.28 + focus * 0.24;
     if (edge.current) edge.current.emissiveIntensity = 0.12 + focus * (0.92 + Math.sin(state.clock.elapsedTime * 1.1) * 0.08);
-    if (artwork.current) artwork.current.opacity = texture ? 0.3 + focus * 0.7 : 0;
+    if (artwork.current) artwork.current.opacity = !texture ? 0 : isCuibex(project) ? 0.3 - focus * 0.08 : 0.3 + focus * 0.7;
     if (root.current) root.current.scale.setScalar(0.98 + focus * 0.02);
   });
 
@@ -154,9 +171,10 @@ function MainDisplay({ project, index, progress }: { project: ExhibitionProject;
     </mesh>)}
     <mesh position={[-width / 2 + 0.22, height / 2 - 0.2, 0.15]}><boxGeometry args={[0.12, 0.12, 0.025]} /><meshBasicMaterial color={project.accent} toneMapped={false} /></mesh>
     <mesh position={[width / 2 - 0.22, height / 2 - 0.2, 0.15]}><boxGeometry args={[0.12, 0.12, 0.025]} /><meshBasicMaterial color={project.secondary} toneMapped={false} /></mesh>
-    <mesh position={[0, 0, 0.145]}>
+    {/* Drawn before the corridor glass, which would otherwise hide it from the desktop camera. */}
+    <mesh position={[0, 0, 0.145]} renderOrder={isCuibex(project) ? -3 : 0}>
       <planeGeometry args={[(height - 0.16) * (2752 / 1536), height - 0.16]} />
-      <meshBasicMaterial ref={artwork} map={texture} transparent opacity={0} depthWrite={false} toneMapped={false} />
+      <meshBasicMaterial key={artworkKey(isCuibex(project), texture)} ref={artwork} map={texture} transparent opacity={0} depthWrite={false} toneMapped={false} />
     </mesh>
   </group>;
 }
@@ -168,15 +186,13 @@ function ProjectVisualization({ project, index, progress, reducedMotion }: {
   const phase = useRef<THREE.Group>(null);
   useFrame((state) => {
     if (!root.current) return;
-    const focus = focusAt(progress.current, index, project.revealRange);
+    const focus = projectFocus(project, progress.current, index);
     root.current.visible = focus > 0.012;
     root.current.scale.setScalar(0.72 + focus * 0.28);
     if (phase.current && !reducedMotion) phase.current.rotation.y = state.clock.elapsedTime * 0.11;
   });
 
-  const nodePositions = project.visualization === "business-network"
-    ? [[0, 1.9, 0], [-1.35, 0.8, 0.45], [1.45, 0.85, -0.15], [-0.75, 2.9, -0.3], [0.85, 3.05, 0.35], [-2.1, 2, -0.5], [2.15, 2.1, 0.4], [0, 1.1, 1.1]]
-    : project.visualization === "medical-intelligence"
+  const nodePositions = project.visualization === "medical-intelligence"
       ? [[0, 1.95, 0], [-1.3, 0.95, 0], [1.3, 0.95, 0], [-0.75, 2.95, 0], [0.75, 2.95, 0], [0, 3.7, 0], [-2.05, 2.1, 0], [2.05, 2.1, 0]]
       : project.visualization === "financial-globe"
         ? [[0, 1.85, 0], [-1.4, 1.5, 0], [1.4, 2.2, 0], [-0.7, 2.9, 0], [0.85, 0.9, 0], [0, 3.05, 0], [-2, 2.3, 0], [2, 1.1, 0]]
@@ -207,14 +223,7 @@ function ProjectVisualization({ project, index, progress, reducedMotion }: {
           <mesh><sphereGeometry args={[0.13 + (i % 3) * 0.025, 16, 12]} /><meshStandardMaterial color={project.secondary} emissive={project.accent} emissiveIntensity={0.9} /></mesh>
           <Line points={[[0, 2, 0], [x, y, z]]} color={project.accent} transparent opacity={0.55} lineWidth={1} />
         </group>)}
-      </> : <>
-        <mesh position={[0, 2, 0]}><icosahedronGeometry args={[0.48, 1]} /><meshPhysicalMaterial color="#183d43" emissive={project.accent} emissiveIntensity={1.2} metalness={0.65} roughness={0.2} /></mesh>
-        {nodePositions.map(([x, y, z], i) => <group key={i} position={[x, y, z]}>
-          <mesh><sphereGeometry args={[i === 0 ? 0.23 : 0.105 + (i % 3) * 0.025, 16, 12]} /><meshStandardMaterial color={i % 3 ? project.accent : project.secondary} emissive={i % 3 ? project.accent : project.secondary} emissiveIntensity={1.2} metalness={0.4} roughness={0.2} /></mesh>
-        </group>)}
-        {nodePositions.slice(1).map(([x, y, z], i) => <Line key={i} points={[[0, 2, 0], [x, y, z]]} color={i % 3 ? project.accent : project.secondary} transparent opacity={0.75} lineWidth={1} />)}
-        <mesh position={[0, 2, 0]} rotation={[0.7, 0.2, 0]}><torusGeometry args={[1.1, 0.018, 8, 72]} /><meshBasicMaterial color={project.accent} transparent opacity={0.9} toneMapped={false} /></mesh>
-      </>}
+      </> : null}
     </group>
   </group>;
 }
@@ -223,7 +232,7 @@ function ProjectionPlatform({ project, index, progress, reducedMotion }: { proje
   const rings = useRef<THREE.Group>(null);
   const beam = useRef<THREE.MeshBasicMaterial>(null);
   useFrame((state) => {
-    const focus = focusAt(progress.current, index, project.revealRange);
+    const focus = projectFocus(project, progress.current, index);
     if (rings.current) rings.current.scale.setScalar(0.65 + focus * 0.35);
     if (beam.current) beam.current.opacity = focus * 0.12;
     if (rings.current && focus > 0.01) rings.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.18) * 0.025;
@@ -241,13 +250,21 @@ function ProjectionPlatform({ project, index, progress, reducedMotion }: { proje
   </group>;
 }
 
+/** A low plinth lying flat on the floor; the core itself is placed for the camera, not on the plinth. */
+function CuibexPlatform({ project }: { project: ExhibitionProject }) {
+  return <group position={[0, -0.96, 0.1]}>
+    <mesh><cylinderGeometry args={[2.25, 2.4, 0.08, 64]} /><meshStandardMaterial color="#141d29" metalness={0.8} roughness={0.35} /></mesh>
+    <mesh position={[0, 0.045, 0]} rotation={[-Math.PI / 2, 0, 0]}><torusGeometry args={[2.05, 0.012, 6, 96]} /><meshBasicMaterial color={project.accent} transparent opacity={0.5} /></mesh>
+  </group>;
+}
+
 function ProjectZone({ project, index, progress, reducedMotion }: {
   project: ExhibitionProject; index: number; progress: { current: number }; reducedMotion: boolean;
 }) {
   const x = index * stationSpacing;
   const glow = useRef<THREE.PointLight>(null);
   useFrame((state) => {
-    const focus = focusAt(progress.current, index, project.revealRange);
+    const focus = projectFocus(project, progress.current, index);
     if (glow.current) glow.current.intensity = 4 + focus * 22;
     if (glow.current && !reducedMotion) glow.current.intensity += Math.sin(state.clock.elapsedTime * 0.8 + index) * focus * 0.45;
   });
@@ -256,7 +273,10 @@ function ProjectZone({ project, index, progress, reducedMotion }: {
     <pointLight ref={glow} position={[0, 4.7, -3.7]} color={project.accent} intensity={5} distance={19} decay={1.8} />
     <MainDisplay project={project} index={index} progress={progress} />
     {project.supportingDisplays.map((display, i) => <SupportingScreen key={`${project.number}-${display.label}`} index={i} projectIndex={index} progress={progress} project={project} reducedMotion={reducedMotion} />)}
-    <ProjectionPlatform project={project} index={index} progress={progress} reducedMotion={reducedMotion} />
+    {isCuibex(project) ? <>
+      <CuibexPlatform project={project} />
+      <CuibexCore getFocus={() => projectFocus(project, progress.current, index)} reducedMotion={reducedMotion} accent={project.accent} />
+    </> : <ProjectionPlatform project={project} index={index} progress={progress} reducedMotion={reducedMotion} />}
     <mesh position={[0, 0.03, 0.15]} rotation={[-Math.PI / 2, 0, 0]}>
       <circleGeometry args={[3.1, 64]} /><meshBasicMaterial color={project.accent} transparent opacity={0.045} side={THREE.DoubleSide} toneMapped={false} />
     </mesh>
@@ -305,7 +325,8 @@ function Corridor({ reducedMotion }: { reducedMotion: boolean }) {
       return <group key={i} position={[x, 4.2, 0]}>
         <mesh rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[7.5, 0.095, 8, 80]} /><meshStandardMaterial color="#394b62" metalness={0.78} roughness={0.24} emissive="#293e5c" emissiveIntensity={0.14} /></mesh>
         <mesh position={[0, 0, -10.15]}><boxGeometry args={[0.22, 8.4, 0.22]} /><meshStandardMaterial color="#283948" metalness={0.72} roughness={0.3} /></mesh>
-        <mesh position={[0, 0, 10.15]}><boxGeometry args={[0.22, 8.4, 0.22]} /><meshStandardMaterial color="#283948" metalness={0.72} roughness={0.3} /></mesh>
+        {/* The second pillar would stand directly between the resting camera and CUIBEX. */}
+        {i !== 1 && <mesh position={[0, 0, 10.15]}><boxGeometry args={[0.22, 8.4, 0.22]} /><meshStandardMaterial color="#283948" metalness={0.72} roughness={0.3} /></mesh>}
       </group>;
     })}
 
