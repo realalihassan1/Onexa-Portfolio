@@ -1,48 +1,77 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { Component, useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useLenis } from "lenis/react";
+import ServicePanel from "./ServicePanel";
+import { services } from "./servicesData";
 import { useSceneVisibility } from "./useSceneVisibility";
 
-const ServicesWorld = dynamic(() => import("./ServicesWorld"), {
-  ssr: false,
-  loading: () => <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,102,255,.16),transparent_62%)]" />,
-});
+const ServicesWorld = dynamic(() => import("./ServicesWorld"), { ssr: false });
 
-const services = [
-  {
-    n: "01",
-    title: "Intelligent systems. Automated workflows.",
-    text: "We build AI-powered solutions that simplify operations, automate repetitive tasks, and improve business efficiency.",
-    kind: "AI & automation",
-  },
-  {
-    n: "02",
-    title: "Engineering ideas into reality.",
-    text: "Scalable, reliable software solutions designed around your business requirements.",
-    kind: "Software development",
-  },
-  {
-    n: "03",
-    title: "Digital experiences that connect.",
-    text: "Modern, responsive, high-performance websites with thoughtful design and seamless functionality.",
-    kind: "Web development",
-  },
-  {
-    n: "04",
-    title: "One vision. Endless possibilities.",
-    text: "Tailored digital products and technology solutions built to solve unique business challenges.",
-    kind: "Custom solutions",
-  },
-];
+const LAST = services.length - 1;
+
+/** Maps scroll progress to a service position, resting on each service before moving to the next. */
+function toPosition(progress: number) {
+  const raw = Math.min(LAST, Math.max(0, progress * services.length - 0.5));
+  const index = Math.floor(raw);
+  const t = Math.min(1, Math.max(0, (raw - index - 0.2) / 0.6));
+  return index + t * t * t * (t * (t * 6 - 15) + 10);
+}
+
+function hasWebGL() {
+  try {
+    const context = document.createElement("canvas").getContext("webgl2");
+    context?.getExtension("WEBGL_lose_context")?.loseContext();
+    return Boolean(context);
+  } catch {
+    return false;
+  }
+}
+
+/** Keeps the section usable if the 3D scene fails while running. */
+class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+
+/** A still, drawn crystal for browsers without WebGL. */
+function StaticCrystal({ accent }: { accent: string }) {
+  return (
+    <div aria-hidden="true" className="absolute inset-x-0 bottom-[262px] top-20 flex items-center justify-center">
+      <svg viewBox="0 0 200 320" className="h-full max-h-[440px]">
+        <defs><linearGradient id="service-crystal" x1="0" y1="0" x2="1" y2="1"><stop stopColor={accent} /><stop offset=".55" stopColor="#1677FF" /><stop offset="1" stopColor="#101725" /></linearGradient></defs>
+        <path d="M82 0 24 84 0 176 26 184Z" fill="#E5EAF3" />
+        <path d="M82 0 26 184 38 270 132 270 170 240 134 66Z" fill="#04060b" />
+        <path d="M82 0 134 66 152 54 104 8Z" fill="#3a4356" />
+        <path d="M152 54 134 66 118 160 176 218 198 150Z" fill="url(#service-crystal)" />
+        <path d="M0 176 26 184 38 270Z" fill="#49546a" />
+        <path d="M118 160 176 218 170 240 132 270Z" fill="#0c1220" />
+        <path d="M38 270 132 270 100 320Z" fill="#171E2C" />
+      </svg>
+    </div>
+  );
+}
 
 export default function ServicesSection() {
   const [active, setActive] = useState(0);
-  const progress = useRef(0);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [webgl, setWebgl] = useState<boolean | null>(null);
+  const position = useRef(0);
+  const activeRef = useRef(0);
   const stage = useRef<HTMLDivElement>(null);
-  const reducedMotion = useReducedMotion();
+  const panel = useRef<HTMLDivElement>(null);
+  const exploreButton = useRef<HTMLButtonElement>(null);
+  /** Whether the panel was already open when the current press began, so the click that opens it cannot also close it. */
+  const pressedWhileOpen = useRef(false);
+  const range = useRef<{ start: number; end: number } | null>(null);
+  const reducedMotion = Boolean(useReducedMotion());
   const scene = useSceneVisibility<HTMLDivElement>();
+  const lenis = useLenis();
+
+  useEffect(() => { setWebgl(hasWebGL()); }, []);
 
   useEffect(() => {
     let ctx: { revert: () => void } | undefined;
@@ -54,85 +83,136 @@ export default function ServicesSection() {
       ]);
       if (cancelled || !stage.current) return;
       gsap.registerPlugin(ScrollTrigger);
+      const update = (trigger: { progress: number; start: number; end: number }) => {
+        range.current = { start: trigger.start, end: trigger.end };
+        position.current = toPosition(trigger.progress);
+        const index = Math.round(position.current);
+        if (index === activeRef.current) return;
+        activeRef.current = index;
+        setActive(index);
+        setPanelOpen(false);
+      };
       ctx = gsap.context(() => {
         ScrollTrigger.create({
           trigger: stage.current,
           start: "top top",
-          end: () => `+=${window.innerHeight * 4}`,
+          end: () => `+=${window.innerHeight * services.length}`,
           pin: stage.current,
           pinSpacing: true,
           // Refresh pinned sections in document order so their spacer heights
           // are included when downstream sections measure their start points.
           refreshPriority: 2,
-          scrub: reducedMotion ? false : 0.8,
           invalidateOnRefresh: true,
-          onUpdate: (trigger) => {
-            progress.current = trigger.progress;
-            const chapter = Math.min(services.length - 1, Math.floor(trigger.progress * services.length));
-            setActive((current) => current === chapter ? current : chapter);
-          },
-          onRefresh: (trigger) => {
-            progress.current = trigger.progress;
-            const chapter = Math.min(services.length - 1, Math.floor(trigger.progress * services.length));
-            setActive((current) => current === chapter ? current : chapter);
-          },
+          onUpdate: update,
+          onRefresh: update,
         });
       }, stage);
       ScrollTrigger.refresh();
     })();
     return () => { cancelled = true; ctx?.revert(); };
-  }, [reducedMotion]);
+  }, []);
+
+  const goTo = useCallback((index: number) => {
+    if (!range.current) return;
+    const { start, end } = range.current;
+    const top = start + ((index + 0.5) / services.length) * (end - start);
+    if (lenis) lenis.scrollTo(top, { immediate: reducedMotion, duration: 1.4 });
+    else window.scrollTo({ top });
+  }, [lenis, reducedMotion]);
+
+  const closePanel = useCallback(() => {
+    setPanelOpen(false);
+    // The button returns once the panel has started to leave.
+    requestAnimationFrame(() => exploreButton.current?.focus({ preventScroll: true }));
+  }, []);
+
+  const onSelect = useCallback((index: number) => {
+    if (index === activeRef.current) setPanelOpen(true);
+    else goTo(index);
+  }, [goTo]);
+
+  const onStageClick = (event: MouseEvent) => {
+    if (pressedWhileOpen.current && !panel.current?.contains(event.target as Node)) closePanel();
+  };
+
+  const onIndicatorKey = (event: KeyboardEvent<HTMLElement>) => {
+    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const buttons = [...event.currentTarget.querySelectorAll("button")];
+    const next = Math.min(LAST, Math.max(0, buttons.indexOf(document.activeElement as HTMLButtonElement) + step));
+    buttons[next].focus({ preventScroll: true });
+    goTo(next);
+  };
+
+  const service = services[active];
+  const fallback = <StaticCrystal accent={service.accent} />;
 
   return (
-    <section id="services" className="relative overflow-x-clip bg-[var(--midnight-black)] px-5 py-24 text-[var(--metallic-silver)] sm:px-8 sm:py-32 lg:px-16">
-      <div aria-hidden="true" className="pointer-events-none absolute -left-64 top-[28rem] h-[42rem] w-[42rem] rounded-full bg-[var(--secondary-navy)]/20 blur-[150px]" />
-      <div className="relative mx-auto max-w-7xl">
-        <header className="mb-12 max-w-3xl sm:mb-16">
-          <div className="mb-6 flex items-center gap-3"><span className="h-px w-10 bg-[var(--electric-blue)]"/><span className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--electric-blue)]">02 / What we do</span></div>
-          <h2 className="text-4xl font-medium leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">IDEAS INTO<br/><span className="text-[var(--electric-blue)]">INTELLIGENCE.</span></h2>
-          <p className="mt-6 max-w-xl text-sm leading-7 text-[var(--cool-steel)] sm:text-base">Transforming complex challenges into intelligent digital solutions.</p>
-        </header>
-
-        <div ref={stage} className="relative grid h-[100svh] min-h-[620px] max-h-[1000px] grid-cols-1 overflow-hidden border-y border-white/[0.07] bg-[var(--midnight-black)] lg:h-[100svh] lg:max-h-none lg:grid-cols-[.9fr_1.1fr] lg:border">
-          <div className="relative order-2 z-10 flex min-h-0 flex-col justify-center px-1 pb-16 sm:px-8 lg:order-1 lg:px-12 lg:pb-8 xl:px-16">
-            <div className="mb-8 flex items-center gap-3 text-[9px] uppercase tracking-[.24em] text-white/35 sm:text-[10px]">
-              <span className="h-px w-8 bg-[var(--electric-blue)]" />
-              <span>ONEXA / SERVICE SYSTEMS</span>
-            </div>
-            <div className="relative min-h-[240px] sm:min-h-[280px]">
-              {services.map((service, index) => (
-                <article
-                  key={service.n}
-                  aria-hidden={active !== index}
-                  className={`absolute inset-0 flex flex-col justify-center transition-[opacity,transform,visibility] duration-700 ease-out ${active === index ? "visible translate-y-0 opacity-100" : "invisible translate-y-5 opacity-0"}`}
-                >
-                  <div className="mb-6 flex items-center gap-4">
-                    <span className="font-mono text-xs tracking-[.16em] text-[var(--electric-blue)]">/{service.n}</span>
-                    <span className="h-px w-8 bg-white/15" />
-                    <span className="text-[9px] uppercase tracking-[.22em] text-white/35">{service.kind}</span>
-                  </div>
-                  <h3 className="max-w-xl text-3xl font-medium leading-[1.08] tracking-tight sm:text-4xl lg:text-[clamp(2rem,3.2vw,3.6rem)]">{service.title}</h3>
-                  <p className="mt-5 max-w-md text-sm leading-7 text-[var(--cool-steel)] sm:text-base">{service.text}</p>
-                  <motion.a href="#contact" whileHover={reducedMotion ? undefined : { x: 5 }} className="mt-8 inline-flex w-fit items-center gap-3 text-[10px] uppercase tracking-[.18em] text-[var(--electric-blue)] transition-colors hover:text-white">Discuss your project <span aria-hidden="true">↗</span></motion.a>
-                </article>
-              ))}
-            </div>
-            <div className="absolute bottom-7 left-1 right-1 flex items-center gap-3 sm:left-8 sm:right-8 lg:left-12 lg:right-12 xl:left-16 xl:right-16">
-              <div className="flex flex-1 gap-1.5" aria-label={`Chapter ${active + 1} of 4`}>
-                {services.map((service, index) => <span key={service.n} className={`h-px flex-1 transition-colors duration-500 ${index <= active ? "bg-[var(--electric-blue)]" : "bg-white/20"}`} />)}
-              </div>
-              <span className="font-mono text-[10px] tracking-[.16em] text-white/45">{services[active].n} / 04</span>
-              <span className="ml-2 hidden text-[9px] uppercase tracking-[.2em] text-white/25 sm:inline">Scroll to explore</span>
-            </div>
-          </div>
-
-          <div ref={scene.ref} className="pointer-events-none absolute inset-0 order-1 lg:relative lg:order-2">
-            {scene.shouldRender && <ServicesWorld progress={progress} reducedMotion={Boolean(reducedMotion)} active={scene.visible} />}
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_50%,rgba(0,102,255,.12),transparent_66%)]" />
-            <div className="absolute right-5 top-5 text-[9px] uppercase tracking-[.2em] text-[var(--electric-blue)]/65 sm:right-8 sm:top-8">Continuous environment</div>
-            <div className="absolute bottom-5 right-5 font-mono text-[9px] tracking-[.18em] text-white/25 sm:bottom-8 sm:right-8">FIG. {services[active].n} — ONEXA</div>
-          </div>
+    // The negative margin cancels the page's scroll padding, so #services lands on the pinned stage.
+    <section id="services" aria-labelledby="services-title" className="relative scroll-mt-[-5rem] overflow-x-clip bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
+      <div ref={stage} onPointerDownCapture={() => { pressedWhileOpen.current = panelOpen; }} onClick={onStageClick} className="relative isolate h-[100svh] min-h-[340px] w-full overflow-hidden bg-[var(--midnight-black)]">
+        <div ref={scene.ref} className="absolute inset-0 z-0">
+          {webgl === false && fallback}
+          {webgl && scene.shouldRender && (
+            <SceneBoundary fallback={fallback}>
+              <ServicesWorld position={position} reducedMotion={reducedMotion} panelOpen={panelOpen} onSelect={onSelect} active={scene.visible} />
+            </SceneBoundary>
+          )}
         </div>
+
+        <h2 id="services-title" className="pointer-events-none absolute left-5 top-24 z-10 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[.28em] text-[var(--electric-blue)] sm:left-8 lg:left-14 [@media(max-height:519px)]:top-20">
+          <span aria-hidden="true" className="h-px w-9 bg-[var(--electric-blue)]" />
+          <span aria-hidden="true">02 / What we do</span>
+          <span className="sr-only">Our services</span>
+        </h2>
+
+        <div
+          inert={panelOpen}
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex h-[268px] flex-col items-center px-6 text-center transition-[opacity,transform] duration-500 sm:h-[262px] [@media(max-height:519px)_and_(orientation:landscape)]:bottom-0 [@media(max-height:519px)_and_(orientation:landscape)]:right-[54%] [@media(max-height:519px)_and_(orientation:landscape)]:top-20 [@media(max-height:519px)_and_(orientation:landscape)]:h-auto [@media(max-height:519px)_and_(orientation:landscape)]:justify-center ${panelOpen ? "translate-y-4 opacity-0" : "opacity-100"}`}
+        >
+          <div aria-live="polite" aria-atomic="true" className="w-full max-w-xl">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={service.number}
+                initial={reducedMotion ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reducedMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -10, transition: { duration: 0.18 } }}
+                transition={{ duration: reducedMotion ? 0 : 0.42, ease: "easeOut" }}
+              >
+                <p className="font-mono text-[11px] tracking-[.2em] text-white/60"><span style={{ color: service.accent }}>{service.number}</span> / 0{services.length}</p>
+                <h3 className="mt-3 text-[1.6rem] font-medium leading-[1.1] tracking-tight text-[var(--pure-white)] sm:text-4xl">{service.title}</h3>
+                <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#a9b4c6]">{service.summary}</p>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+          <button ref={exploreButton} type="button" onClick={() => setPanelOpen(true)} aria-haspopup="dialog" aria-label={`Explore service: ${service.title}`} className="group pointer-events-auto mt-3 inline-flex min-h-11 items-center gap-3 text-[11px] uppercase tracking-[.18em] text-[var(--metallic-silver)] transition-colors hover:text-white">
+            Explore service
+            <span aria-hidden="true" className="h-px w-8 origin-left bg-[var(--electric-blue)] transition-transform duration-300 group-hover:scale-x-150" />
+          </button>
+        </div>
+
+        <nav aria-label="Services" onKeyDown={onIndicatorKey} className={`absolute right-0 top-[42%] z-20 -translate-y-1/2 transition-opacity duration-300 [@media(max-height:519px)_and_(orientation:landscape)]:top-[calc(50%+38px)] sm:right-4 lg:bottom-10 lg:right-10 lg:top-auto lg:translate-y-0 ${panelOpen ? "max-md:pointer-events-none max-md:opacity-0" : ""}`}>
+          <ol>
+            {services.map((item, index) => {
+              const current = index === active;
+              return (
+                <li key={item.number}>
+                  <button type="button" onClick={() => goTo(index)} aria-label={`${item.number}: ${item.title}`} aria-current={current ? "step" : undefined} className="group flex h-11 w-11 items-center justify-end gap-3 pr-3 lg:w-40">
+                    <span className={`hidden text-[10px] uppercase tracking-[.16em] transition-[opacity,transform] duration-300 lg:block ${panelOpen ? "opacity-0" : current ? "opacity-90" : "translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-60 group-focus-visible:translate-x-0 group-focus-visible:opacity-60"}`}>{item.label}</span>
+                    <span aria-hidden="true" className={`relative block w-px overflow-hidden transition-[height,background-color] duration-500 ${current ? "h-9 bg-white/20" : "h-4 bg-white/35 group-hover:bg-white/70"}`}>
+                      <span className={`absolute inset-0 origin-top transition-transform duration-500 ${current ? "scale-y-100" : "scale-y-0"}`} style={{ backgroundColor: item.accent }} />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+
+        <AnimatePresence>
+          {panelOpen && <ServicePanel key={service.number} ref={panel} service={service} reducedMotion={reducedMotion} onClose={closePanel} />}
+        </AnimatePresence>
       </div>
     </section>
   );
