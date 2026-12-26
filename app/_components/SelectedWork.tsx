@@ -122,6 +122,9 @@ export default function SelectedWork() {
   return (
     <section ref={sectionRef} id="work" aria-label="ONEXA immersive project exhibition" className="relative isolate h-[100svh] min-h-[100svh] overflow-hidden bg-[#030609] text-white">
       <div className="pointer-events-none absolute inset-0 z-[2] bg-[linear-gradient(180deg,rgba(3,6,9,.04),transparent_24%,transparent_70%,rgba(3,6,9,.14)),linear-gradient(90deg,rgba(3,6,9,.04),transparent_36%,transparent_70%,rgba(3,6,9,.035)]" />
+      {/* Lets the hall emerge from the page and sink back into it. Sits below the labels and the project card. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-[26%] bg-[linear-gradient(to_bottom,var(--midnight-black)_0%,rgb(8_11_20/.86)_18%,rgb(8_11_20/.55)_42%,rgb(8_11_20/.2)_70%,transparent)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-[24%] bg-[linear-gradient(to_top,var(--midnight-black)_0%,rgb(8_11_20/.86)_18%,rgb(8_11_20/.55)_42%,rgb(8_11_20/.2)_70%,transparent)]" />
       <div ref={scene.ref} className="absolute inset-0 z-0">
         {scene.shouldRender && <ExhibitionWorld progress={progress} reducedMotion={Boolean(reducedMotion)} projects={exhibitionProjects} active={scene.visible} />}
       </div>
