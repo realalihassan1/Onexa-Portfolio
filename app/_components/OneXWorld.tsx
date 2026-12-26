@@ -5,7 +5,7 @@ import { PerformanceMonitor } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import {
-  ARCHITECTURE_RADIUS, coreRings, createRibbons, createShell, createSparks, createStructure, FILAMENTS, moduleCentres, moduleDirections, MODULES, POINTS,
+  ARCHITECTURE_RADIUS, coreRings, createRibbons, createShell, createSparks, createStructure, FILAMENTS, moduleCentres, moduleDirections, MODULES, POINTS, type Structure,
 } from "./onexShapes";
 import { beats, morphAt, presenceAt, restAt, smooth } from "./onexTimeline";
 import { getAdaptiveDpr } from "./useSceneVisibility";
@@ -22,14 +22,14 @@ type SceneProps = {
 };
 type Props = SceneProps & { active: boolean };
 
-const BACKGROUND = "#080B14";
+export const BACKGROUND = "#080B14";
 const FOV = 35;
-const CAMERA_Z = 10;
+export const CAMERA_Z = 10;
 const HALF_HEIGHT = Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * CAMERA_Z;
-const TITLE_Z = -2.2;
+export const TITLE_Z = -2.2;
 
 /** Quiet studio: white softboxes for the highlights, one blue edge, a dark room between them. */
-const STUDIO: StudioPanel[] = [
+export const STUDIO: StudioPanel[] = [
   ["#ffffff", 13, [-4, 5, 4], [3.2, 1.3]],
   ["#dbe7fb", 6, [6, 1, 3], [0.5, 6]],
   ["#ffffff", 5, [-6, -1, 1], [0.4, 5]],
@@ -267,7 +267,7 @@ const shellPlacement = /* glsl */ `
 /* ---------- scene ---------- */
 
 /** "ABOUT US" as light on the back wall, so the glass in front of it really refracts the letters. */
-function useTitle(stacked: boolean) {
+export function useTitle(stacked: boolean) {
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = stacked ? 1024 : 2048;
@@ -317,6 +317,42 @@ const titleFragment = /* glsl */ `
     #include <colorspace_fragment>
   }`;
 
+export function createOrbUniforms(structure: Structure) {
+  return {
+    uShape: { value: structure.texture }, uMorph: { value: 0 }, uTime: { value: 0 }, uYaw: { value: 0.6 }, uReach: { value: 0 }, uOrder: { value: 0 },
+    uCrack: { value: 0 }, uShake: { value: 0 }, uFocus: { value: 0 }, uNodes: { value: 0 }, uActive: { value: new Array<number>(MODULES).fill(0) },
+    uScreen: { value: new THREE.Vector2(1, 1) }, uWidth: { value: 1 }, uPixel: { value: 1 },
+  };
+}
+
+/** Glass, metal and light of the orb. Also used by the orb inside the hero globe. */
+export function createOrbMaterials(rich: boolean, uniforms: ReturnType<typeof createOrbUniforms>, titleUniforms: Record<string, THREE.IUniform>) {
+  const glass = new THREE.MeshPhysicalMaterial(rich
+    ? { color: "#f2f7ff", roughness: 0, transmission: 1, thickness: 1, ior: 1.24, dispersion: 0.6, clearcoat: 1, clearcoatRoughness: 0.02, attenuationColor: "#6fa6ff", attenuationDistance: 3.5 }
+    : { color: "#2c4a7c", roughness: 0.04, metalness: 0.2, transparent: true, depthWrite: false, clearcoat: 1 });
+  glass.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>\n${shellMotion}`)
+      .replace("#include <beginnormal_vertex>", shellPlacement)
+      .replace("#include <begin_vertex>", "vec3 transformed = shellPoint;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vEdge, vGlow, vRim;")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.1, 0.42, 1.0) * smoothstep(0.93, 1.0, vEdge) * vGlow;\nfloat facing = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);\ntotalEmissiveRadiance += vec3(0.09, 0.22, 0.52) * pow(1.0 - facing, 4.5) * vRim + vec3(0.003, 0.007, 0.019) * (0.6 + vGlow * 2.0);");
+    // Without refraction, glass is told by its edges and highlights: keep the middle clear.
+    if (!rich) shader.fragmentShader = shader.fragmentShader.replace("#include <tonemapping_fragment>", `
+      gl_FragColor.a = clamp(0.1 + 0.55 * pow(1.0 - facing, 2.5) + smoothstep(0.93, 1.0, vEdge) * vGlow * 1.4 + dot(gl_FragColor.rgb, vec3(0.5)), 0.0, 0.92);
+      #include <tonemapping_fragment>`);
+  };
+  const metal = new THREE.MeshStandardMaterial({ color: "#b4bfd0", metalness: 0.85, roughness: 0.3 });
+  // Built here rather than in JSX, where the shared uniforms would be copied and stop updating.
+  // Opaque on purpose: only opaque objects are seen, and refracted, through the glass.
+  const light = (vertexShader: string, fragmentShader: string, own: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({
+    vertexShader, fragmentShader, uniforms: own, transparent: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  });
+  return { glass, metal, ribbons: light(ribbonVertex, ribbonFragment, uniforms), sparks: light(sparkVertex, sparkFragment, uniforms), wall: light(titleVertex, titleFragment, titleUniforms) };
+}
+
 function Universe({ scroll, reducedMotion, selected, onSelect, tags }: SceneProps) {
   const { size, gl } = useThree();
   const compact = window.innerWidth < 768;
@@ -334,39 +370,10 @@ function Universe({ scroll, reducedMotion, selected, onSelect, tags }: SceneProp
     member: new THREE.CylinderGeometry(1, 1, 1, 8).translate(0, 0.5, 0), joint: new THREE.OctahedronGeometry(1),
     rings: coreRings.slice(0, 3).map(({ radius }) => new THREE.TubeGeometry(circle(radius + 0.035), 160, 0.018, 8, true)),
   }), [structure, compact]);
-  const uniforms = useMemo(() => ({
-    uShape: { value: structure.texture }, uMorph: { value: 0 }, uTime: { value: 0 }, uYaw: { value: 0.6 }, uReach: { value: 0 }, uOrder: { value: 0 },
-    uCrack: { value: 0 }, uShake: { value: 0 }, uFocus: { value: 0 }, uNodes: { value: 0 }, uActive: { value: new Array<number>(MODULES).fill(0) },
-    uScreen: { value: new THREE.Vector2(1, 1) }, uWidth: { value: 1 }, uPixel: { value: 1 },
-  }), [structure]);
+  const uniforms = useMemo(() => createOrbUniforms(structure), [structure]);
   const titleUniforms = useMemo(() => ({ uMap: { value: title }, uAlpha: { value: 0 } }), [title]);
 
-  const material = useMemo(() => {
-    const glass = new THREE.MeshPhysicalMaterial(rich
-      ? { color: "#f2f7ff", roughness: 0, transmission: 1, thickness: 1, ior: 1.24, dispersion: 0.6, clearcoat: 1, clearcoatRoughness: 0.02, attenuationColor: "#6fa6ff", attenuationDistance: 3.5 }
-      : { color: "#2c4a7c", roughness: 0.04, metalness: 0.2, transparent: true, depthWrite: false, clearcoat: 1 });
-    glass.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, uniforms);
-      shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", `#include <common>\n${shellMotion}`)
-        .replace("#include <beginnormal_vertex>", shellPlacement)
-        .replace("#include <begin_vertex>", "vec3 transformed = shellPoint;");
-      shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", "#include <common>\nvarying float vEdge, vGlow, vRim;")
-        .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.1, 0.42, 1.0) * smoothstep(0.93, 1.0, vEdge) * vGlow;\nfloat facing = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);\ntotalEmissiveRadiance += vec3(0.09, 0.22, 0.52) * pow(1.0 - facing, 4.5) * vRim + vec3(0.003, 0.007, 0.019) * (0.6 + vGlow * 2.0);");
-      // Without refraction, glass is told by its edges and highlights: keep the middle clear.
-      if (!rich) shader.fragmentShader = shader.fragmentShader.replace("#include <tonemapping_fragment>", `
-        gl_FragColor.a = clamp(0.1 + 0.55 * pow(1.0 - facing, 2.5) + smoothstep(0.93, 1.0, vEdge) * vGlow * 1.4 + dot(gl_FragColor.rgb, vec3(0.5)), 0.0, 0.92);
-        #include <tonemapping_fragment>`);
-    };
-    const metal = new THREE.MeshStandardMaterial({ color: "#b4bfd0", metalness: 0.85, roughness: 0.3 });
-    // Built here rather than in JSX, where the shared uniforms would be copied and stop updating.
-    // Opaque on purpose: only opaque objects are seen, and refracted, through the glass.
-    const light = (vertexShader: string, fragmentShader: string, own: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({
-      vertexShader, fragmentShader, uniforms: own, transparent: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    });
-    return { glass, metal, ribbons: light(ribbonVertex, ribbonFragment, uniforms), sparks: light(sparkVertex, sparkFragment, uniforms), wall: light(titleVertex, titleFragment, titleUniforms) };
-  }, [rich, uniforms, titleUniforms]);
+  const material = useMemo(() => createOrbMaterials(rich, uniforms, titleUniforms), [rich, uniforms, titleUniforms]);
 
   useEffect(() => {
     [material.glass, material.metal].forEach((item) => { item.envMap = studio; item.needsUpdate = true; });

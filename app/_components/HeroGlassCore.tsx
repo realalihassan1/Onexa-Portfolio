@@ -1,79 +1,42 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { createSculptureKit } from "./serviceMaterials";
-import { GlassEnergyOrb, GLASS_ORB_RADIUS } from "./ServiceSculptures";
-import { STUDIO } from "./ServicesWorld";
-import { services } from "./servicesData";
+import { BACKGROUND, CAMERA_Z, createOrbMaterials, createOrbUniforms, STUDIO, TITLE_Z, useTitle } from "./OneXWorld";
+import { createRibbons, createShell, createSparks, createStructure, SHELL_RADIUS } from "./onexShapes";
 import { getAdaptiveDpr } from "./useSceneVisibility";
 import { useStudioReflections } from "./useStudioReflections";
-import { CAMERA_DISTANCE, GLASS_OUTLINE, GLASS_RADIUS, VIEW_HALF, type GlassLink } from "./heroGlass";
+import type { GlassLink } from "./heroGlass";
 
-const ACCENT = services[0].accent;
+/** The orb's size and the wall behind it, as they are in About Us on a wide screen. */
+const ORB_SCALE = 1.4;
+const WALL_WIDTH = 15.7;
+const EDGE = ORB_SCALE * SHELL_RADIUS;
+/** Half the height of the view: the glass exactly fills it, and the element is cut to a circle. */
+const VIEW_HALF = (CAMERA_Z * EDGE) / Math.sqrt(CAMERA_Z ** 2 - EDGE ** 2) * 0.997;
 
-/**
- * The filaments that pass behind the glass, drawn as its background so the real refraction
- * bends them. With refraction the sheet only exists for the glass to look through; on the
- * simpler glass it is shown directly, cut to the outline of the orb.
- */
-const sheetVertex = /* glsl */ `
-  varying vec2 vUv;
-  void main() { vUv = uv; gl_Position = vec4(position.xy * 2.0, 0.9999, 1.0); }`;
-const sheetFragment = /* glsl */ `
-  varying vec2 vUv;
-  uniform sampler2D uBehind;
-  uniform float uShown, uMasked, uOutline, uHalf;
-  void main() {
-    vec2 p = (vUv * 2.0 - 1.0) * uHalf;
-    float inside = mix(1.0, 1.0 - smoothstep(uOutline - 0.012, uOutline, length(p)), uMasked);
-    float cover = uShown * inside;
-    if (cover <= 0.0) { gl_FragColor = vec4(0.0); return; }
-    vec4 behind = texture2D(uBehind, vUv);
-    vec3 color = vec3(0.0024, 0.0033, 0.007) + vec3(0.09, 0.32, 1.0) * 0.05 * exp(-dot(p, p) * 7.0);
-    color += behind.rgb * behind.a * 1.5;
-    gl_FragColor = vec4(color, 1.0);
-    #include <colorspace_fragment>
-    gl_FragColor *= cover;
-  }`;
-
-function Core({ link, still, rich, compact }: { link: RefObject<GlassLink>; still: boolean; rich: boolean; compact: boolean }) {
-  const { gl, invalidate } = useThree();
-  const studio = useStudioReflections(STUDIO, "#0a101c");
-  const kit = useMemo(() => createSculptureKit(ACCENT, rich), [rich]);
-  const root = useRef<THREE.Group>(null);
+function Orb({ link, still, light }: { link: RefObject<GlassLink>; still: boolean; light: boolean }) {
+  const { gl, size, invalidate } = useThree();
+  const studio = useStudioReflections(STUDIO, "#060911");
+  const title = useTitle(false);
+  const structure = useMemo(() => createStructure(), []);
+  const geometry = useMemo(() => ({ ribbons: createRibbons(structure), sparks: createSparks(structure, light), shell: createShell() }), [structure, light]);
+  const uniforms = useMemo(() => createOrbUniforms(structure), [structure]);
+  // The letters behind the orb give the glass its blue body and dark heart.
+  const titleUniforms = useMemo(() => ({ uMap: { value: title }, uAlpha: { value: 1 } }), [title]);
+  const material = useMemo(() => createOrbMaterials(true, uniforms, titleUniforms), [uniforms, titleUniforms]);
   const frames = useRef(0);
 
-  const sheet = useMemo(() => {
-    const behind = new THREE.CanvasTexture(link.current.behind);
-    behind.colorSpace = THREE.SRGBColorSpace;
-    behind.generateMipmaps = false;
-    behind.minFilter = THREE.LinearFilter;
-    const material = new THREE.ShaderMaterial({
-      vertexShader: sheetVertex, fragmentShader: sheetFragment, depthWrite: false,
-      uniforms: { uBehind: { value: behind }, uShown: { value: 1 }, uMasked: { value: rich ? 0 : 1 }, uOutline: { value: GLASS_OUTLINE }, uHalf: { value: VIEW_HALF } },
-    });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
-    mesh.frustumCulled = false;
-    mesh.renderOrder = -1;
-    mesh.onBeforeRender = (renderer) => {
-      // The glass looks at the scene through an off-screen picture; the page itself has no render target.
-      material.uniforms.uShown.value = !rich || renderer.getRenderTarget() ? 1 : 0;
-      material.uniformsNeedUpdate = true;
-    };
-    return { mesh, behind, dispose() { behind.dispose(); material.dispose(); mesh.geometry.dispose(); } };
-  }, [link, rich]);
-
-  useEffect(() => () => sheet.dispose(), [sheet]);
-  useEffect(() => () => kit.dispose(), [kit]);
   useEffect(() => {
-    kit.setEnvironment(studio);
-    kit.setBrightness(1);
+    material.glass.envMap = studio;
+    material.glass.needsUpdate = true;
     frames.current = 0;
     invalidate();
-  }, [kit, studio, invalidate]);
-  useEffect(() => { gl.transmissionResolutionScale = 0.6; }, [gl]);
+  }, [material, studio, invalidate]);
+  useEffect(() => () => Object.values(material).forEach((item) => item.dispose()), [material]);
+  useEffect(() => () => Object.values(geometry).forEach((item) => item.dispose()), [geometry]);
+  useEffect(() => () => structure.texture.dispose(), [structure]);
 
   // The filament loop asks for each frame, so both layers always show the same moment.
   useEffect(() => {
@@ -83,12 +46,15 @@ function Core({ link, still, rich, compact }: { link: RefObject<GlassLink>; stil
   }, [link, invalidate]);
 
   useFrame((state) => {
-    sheet.behind.needsUpdate = true;
-    if (root.current) {
-      const time = still ? 0 : state.clock.elapsedTime;
-      // The same slow sway the orb has in Services.
-      root.current.rotation.set(Math.sin(time * 0.27) * 0.05, Math.sin(time * 0.16) * 0.42, 0);
-    }
+    const time = still ? 0 : state.clock.elapsedTime;
+    uniforms.uTime.value = time;
+    // Slower than the globe around it, and the other way, so the two layers part in depth.
+    uniforms.uYaw.value = 0.6 - time * 0.1;
+    uniforms.uScreen.value.set(size.width, size.height);
+    uniforms.uWidth.value = THREE.MathUtils.clamp((ORB_SCALE / (2 * VIEW_HALF)) * size.height / 120, 0.7, 1.5);
+    uniforms.uPixel.value = (size.height * gl.getPixelRatio() * CAMERA_Z) / (2 * VIEW_HALF);
+    material.glass.thickness = ORB_SCALE;
+
     if (!studio || link.current.live) return;
     // Wait until the lit glass has really been drawn before the filaments make room for it.
     if (++frames.current > 2) { link.current.live = true; link.current.redraw?.(); }
@@ -96,36 +62,33 @@ function Core({ link, still, rich, compact }: { link: RefObject<GlassLink>; stil
   });
 
   return <>
-    <directionalLight position={[-4, 5, 6]} color="#eef4ff" intensity={1.6} />
-    <directionalLight position={[5, -1, 3]} color="#1677FF" intensity={1.2} />
-    <primitive object={sheet.mesh} />
-    <group ref={root} scale={GLASS_RADIUS / GLASS_ORB_RADIUS}>
-      <GlassEnergyOrb kit={kit} compact={compact} still={still} />
+    <color attach="background" args={[BACKGROUND]} />
+    <directionalLight position={[-3, 5, 6]} intensity={1.6} color="#dbe8ff" />
+    <mesh material={material.wall} position={[0, 0, TITLE_Z]} renderOrder={-1}>
+      <planeGeometry args={[WALL_WIDTH, WALL_WIDTH * 0.25]} />
+    </mesh>
+    <group scale={ORB_SCALE}>
+      <mesh geometry={geometry.ribbons} material={material.ribbons} frustumCulled={false} renderOrder={1} />
+      <points geometry={geometry.sparks} material={material.sparks} frustumCulled={false} renderOrder={2} />
+      <mesh geometry={geometry.shell} material={material.glass} frustumCulled={false} />
     </group>
   </>;
 }
 
-const PHONE = "(max-width: 767px)";
-const watchPhone = (changed: () => void) => {
-  const query = window.matchMedia(PHONE);
-  query.addEventListener("change", changed);
-  return () => query.removeEventListener("change", changed);
-};
-
-/** The glass orb from Services, at the heart of the hero's filament globe. One unit is the globe's radius. */
+/** The glass orb from About Us, filling the hero's filament globe. */
 export default function HeroGlassCore({ link, still }: { link: RefObject<GlassLink>; still: boolean }) {
-  const compact = useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE).matches, () => false);
   const [lowest, highest] = getAdaptiveDpr();
-  // The same rule Services uses to choose between refracting and simpler glass.
-  const rich = !compact && lowest === 1;
+  // This view is small enough for real refraction everywhere; weak devices just draw it more coarsely.
+  const light = lowest < 1;
   return <Canvas
     style={{ pointerEvents: "none" }}
-    dpr={[lowest, Math.min(highest, 1.25)]}
-    camera={{ position: [0, 0, CAMERA_DISTANCE], fov: THREE.MathUtils.radToDeg(2 * Math.atan(VIEW_HALF / CAMERA_DISTANCE)), near: 0.5, far: 10 }}
+    dpr={light ? lowest : [lowest, Math.min(highest, 1.25)]}
+    camera={{ position: [0, 0, CAMERA_Z], fov: THREE.MathUtils.radToDeg(2 * Math.atan(VIEW_HALF / CAMERA_Z)), near: 0.5, far: 40 }}
     frameloop="demand"
     resize={{ scroll: false, offsetSize: true }}
-    gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
+    gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
+    onCreated={({ gl }) => { gl.transmissionResolutionScale = light ? 0.5 : 0.7; }}
   >
-    <Core link={link} still={still} rich={rich} compact={compact} />
+    <Orb link={link} still={still} light={light} />
   </Canvas>;
 }

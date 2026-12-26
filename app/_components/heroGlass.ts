@@ -1,19 +1,21 @@
-/** Shared by the filament globe and the glass core inside it. Lengths are fractions of the globe's radius. */
+/** Shared by the filament globe and the glass orb inside it. Lengths are fractions of the globe's radius. */
 
-/** Distance of the viewer, used by both layers so they agree on perspective. */
+/** Distance from which the globe is seen. */
 export const CAMERA_DISTANCE = 3.4;
-/** Clear of the innermost filaments, which start at about half the globe's radius. */
-export const GLASS_RADIUS = 0.47;
-/** How large the glass looks from the viewer's distance. */
-export const GLASS_OUTLINE = (CAMERA_DISTANCE * GLASS_RADIUS) / Math.sqrt(CAMERA_DISTANCE ** 2 - GLASS_RADIUS ** 2);
-/** Half the side of the square the glass is drawn in; just wider than the glass itself. */
-export const VIEW_HALF = 0.54;
-/** Side of the picture holding the filaments that pass behind the glass, in pixels. */
-export const BEHIND_SIZE = 512;
+/** How large a sphere looks from that distance: slightly more than its real radius. */
+const outline = (radius: number) => (CAMERA_DISTANCE * radius) / Math.sqrt(CAMERA_DISTANCE ** 2 - radius ** 2);
+
+/** The orb fills about nine tenths of the globe. */
+export const GLASS_RADIUS = 0.93;
+export const GLASS_OUTLINE = outline(GLASS_RADIUS);
+
+/** With the glass in place every filament wraps around it, in the thin space between these radii. */
+const NEAREST = 0.958;
+const FURTHEST = 1.032;
+/** Moves a filament from its own distance (about 0.5 to 1.02) into that space, keeping the order of the layers. */
+export const wrapRadius = (radius: number) => NEAREST + (FURTHEST - NEAREST) * Math.min(1, Math.max(0, (radius - 0.5) / 0.52));
 
 export type GlassLink = {
-  /** Filaments behind the glass, drawn by the globe and refracted by the glass. */
-  behind: HTMLCanvasElement;
   /** True once the glass has been drawn. */
   live: boolean;
   /** Asks the glass for a new frame. */
