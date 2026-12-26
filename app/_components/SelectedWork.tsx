@@ -5,12 +5,13 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { hasWebGL, SceneBoundary } from "./Services";
 import { useSceneVisibility } from "./useSceneVisibility";
 
-const ExhibitionWorld = dynamic(() => import("./ProjectExhibitionWorld"), {
-  ssr: false,
-  loading: () => <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_52%_45%,rgba(65,130,157,.22),transparent_58%)]" />,
-});
+/** Shown while the exhibition loads, and in its place in browsers without WebGL. */
+const Backdrop = () => <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_52%_45%,rgba(65,130,157,.22),transparent_58%)]" />;
+
+const ExhibitionWorld = dynamic(() => import("./ProjectExhibitionWorld"), { ssr: false, loading: Backdrop });
 
 export type DisplayKind = "analytics" | "table" | "conversation" | "chart" | "documents" | "network" | "interface";
 export type SupportingDisplay = { label: string; kind: DisplayKind };
@@ -86,7 +87,10 @@ export default function SelectedWork() {
   const progress = useRef(0);
   const sectionRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
+  const [webgl, setWebgl] = useState<boolean | null>(null);
   const scene = useSceneVisibility<HTMLDivElement>();
+
+  useEffect(() => { setWebgl(hasWebGL()); }, []);
 
   useEffect(() => {
     if (!sectionRef.current) return;
@@ -126,18 +130,23 @@ export default function SelectedWork() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-[26%] bg-[linear-gradient(to_bottom,var(--midnight-black)_0%,rgb(8_11_20/.86)_18%,rgb(8_11_20/.55)_42%,rgb(8_11_20/.2)_70%,transparent)]" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-[24%] bg-[linear-gradient(to_top,var(--midnight-black)_0%,rgb(8_11_20/.86)_18%,rgb(8_11_20/.55)_42%,rgb(8_11_20/.2)_70%,transparent)]" />
       <div ref={scene.ref} className="absolute inset-0 z-0">
-        {scene.shouldRender && <ExhibitionWorld progress={progress} reducedMotion={Boolean(reducedMotion)} projects={exhibitionProjects} active={scene.visible} />}
+        {webgl === false && <Backdrop />}
+        {webgl && scene.shouldRender && (
+          <SceneBoundary fallback={<Backdrop />}>
+            <ExhibitionWorld progress={progress} reducedMotion={Boolean(reducedMotion)} projects={exhibitionProjects} active={scene.visible} />
+          </SceneBoundary>
+        )}
       </div>
 
-      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between px-5 pb-5 pt-24 sm:px-8 sm:pb-8 lg:px-12 lg:pt-10">
+      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between px-5 pb-5 pt-24 sm:px-8 sm:pb-8 lg:px-12">
         <div className="flex items-start justify-between gap-6">
           <div className="flex items-center gap-3 text-[9px] font-medium uppercase tracking-[.28em] text-[var(--cool-steel)]/75 sm:text-[10px]"><span className="h-px w-8 bg-[var(--cyan-blue)]"/>ONEXA / IMMERSIVE PROJECT ARCHIVE</div>
           <div className="text-right font-mono text-[9px] tracking-[.2em] text-white/55 sm:text-[10px]">{project.number} <span className="text-white/25">/ {String(exhibitionProjects.length).padStart(2, "0")}</span><div className="mt-2 flex justify-end gap-1">{exhibitionProjects.map((item, i) => <span key={item.number} className={`h-px w-5 transition-colors ${i === active ? "bg-[var(--cyan-blue)]" : "bg-white/25"}`} />)}</div></div>
         </div>
       </div>
 
-      <div aria-live="polite" aria-atomic="true" className="pointer-events-none absolute bottom-5 left-4 z-20 w-[calc(100%-2rem)] max-w-[440px] border border-white/15 bg-[#03090d]/75 p-4 shadow-[0_18px_60px_rgba(0,0,0,.38)] backdrop-blur-md sm:bottom-10 sm:left-8 sm:p-5 lg:bottom-12 lg:left-12">
-        <AnimatePresence initial={false}>
+      <div aria-live="polite" aria-atomic="true" className="pointer-events-none absolute bottom-5 left-4 z-20 w-[calc(100%-2rem)] max-w-[440px] border border-white/15 bg-[#03090d]/75 p-4 shadow-[0_18px_60px_rgba(0,0,0,.38)] backdrop-blur-md sm:bottom-10 sm:left-8 sm:p-5 lg:bottom-12 lg:left-12 [@media(max-height:519px)_and_(orientation:landscape)]:bottom-3 [@media(max-height:519px)_and_(orientation:landscape)]:p-4">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.article key={project.number} initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={reducedMotion ? undefined : { opacity: 0, y: -6 }} transition={{ duration: reducedMotion ? 0 : .24 }}>
             <div className="flex items-center gap-2 text-[8px] font-medium uppercase tracking-[.2em] text-white/50 sm:text-[9px]">
               <span className="h-px w-5" style={{ backgroundColor: project.accent }} />
@@ -151,7 +160,7 @@ export default function SelectedWork() {
                 {project.technologies.slice(0, 7).map((technology) => <span key={technology} className="border border-white/10 bg-white/[.045] px-2 py-1 text-[8px] leading-none text-white/75 sm:text-[9px]">{technology}</span>)}
               </div>
             </div>
-            <div className="mt-3 hidden sm:block">
+            <div className="mt-3 hidden sm:block [@media(max-height:519px)_and_(orientation:landscape)]:hidden">
               <p className="mb-1.5 text-[8px] font-medium uppercase tracking-[.18em] text-white/45 sm:text-[9px]">What it does</p>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1">
                 {project.features.slice(0, 4).map((feature) => <span key={feature} className="text-[9px] leading-snug text-white/70"><span className="mr-1.5" style={{ color: project.accent }}>+</span>{feature}</span>)}

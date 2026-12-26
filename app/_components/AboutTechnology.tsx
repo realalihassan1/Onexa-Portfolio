@@ -130,7 +130,7 @@ export default function AboutTechnology() {
 
             <article {...layer(0)} className={`${reading} lg:inset-x-[6vw] lg:bottom-14 lg:flex-row lg:items-end lg:justify-between lg:gap-12`}>
               <div>
-                <Label>About Us / 05</Label>
+                <Label>About Us / 04</Label>
                 <h3 data-line className={`text-[clamp(1.9rem,8.4vw,3.25rem)] font-medium leading-[1.02] tracking-[-.035em] text-[var(--pure-white)] lg:text-[clamp(2.5rem,4.2vw,5rem)] ${shortTitle}`}>{about.title[0]}<br />{about.title[1]}</h3>
               </div>
               <div data-line className="mt-4 max-w-md lg:mt-0">
@@ -167,7 +167,7 @@ export default function AboutTechnology() {
             ))}
 
             <div {...layer(TECHNOLOGY)} className="pointer-events-none absolute inset-x-5 bottom-6 z-10 flex flex-col sm:inset-x-8 lg:inset-y-0 lg:left-[6vw] lg:right-auto lg:w-[38vw] lg:justify-center lg:pt-[76px] [@media(max-height:519px)_and_(orientation:landscape)]:inset-y-0 [@media(max-height:519px)_and_(orientation:landscape)]:left-8 [@media(max-height:519px)_and_(orientation:landscape)]:right-auto [@media(max-height:519px)_and_(orientation:landscape)]:w-[52%] [@media(max-height:519px)_and_(orientation:landscape)]:justify-center [@media(max-height:519px)_and_(orientation:landscape)]:pt-[76px]">
-              <div className="[@media(max-height:519px)_and_(orientation:landscape)]:hidden"><Label>Technology / 06</Label></div>
+              <div className="[@media(max-height:519px)_and_(orientation:landscape)]:hidden"><Label>Technology / 05</Label></div>
               <h2 id="technology-title" data-line className="text-[clamp(1.6rem,7vw,2.75rem)] font-medium leading-[1.04] tracking-[-.035em] text-[var(--pure-white)] lg:text-[clamp(2.25rem,3.6vw,4.25rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.35rem]">{technology.title[0]}<br />{technology.title[1]}</h2>
               <p data-line className={`mt-3 hidden max-w-sm sm:block lg:mt-4 ${body} [@media(max-height:719px)]:hidden`}>{technology.introduction}</p>
 

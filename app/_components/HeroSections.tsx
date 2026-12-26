@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 export default function Hero() {
   const reducedMotion = useReducedMotion();
 
-  return <section id="home" className="relative isolate flex min-h-[100svh] w-full items-center overflow-hidden bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
+  return <section id="home" className="relative isolate scroll-mt-[-5rem] flex min-h-[100svh] w-full items-center overflow-hidden bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_75%_48%,rgba(65,115,180,0.09),transparent_38%),radial-gradient(ellipse_at_8%_90%,rgba(22,119,255,0.07),transparent_35%)] [mask-image:linear-gradient(to_bottom,black_50%,transparent)]" />
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-[0.075] [background-image:linear-gradient(rgba(255,255,255,0.12)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.12)_1px,transparent_1px)] [background-size:90px_90px] [mask-image:linear-gradient(to_bottom,black,transparent_90%)]" />
 
