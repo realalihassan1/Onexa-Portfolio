@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import { BEHIND_SIZE, CAMERA_DISTANCE, GLASS_OUTLINE, VIEW_HALF, type GlassLink } from "./heroGlass";
+import { CAMERA_DISTANCE, GLASS_OUTLINE, wrapRadius, type GlassLink } from "./heroGlass";
 import { hasWebGL, SceneBoundary } from "./Services";
 import styles from "../OnexaOrb.module.css";
 
@@ -29,6 +29,7 @@ type Star = {
   x: number;
   y: number;
   z: number;
+  r: number;
   size: number;
   tw: number;
   tr: number;
@@ -58,11 +59,9 @@ export default function OnexaOrb({
     const ctx = cv.getContext("2d");
     if (!ctx) return;
 
-    /* The glass core is a separate 3D layer under this canvas; see HeroGlassCore. */
-    link.current ??= { behind: document.createElement("canvas"), live: false, invalidate: null, redraw: null };
+    /* The glass orb is a separate 3D layer under this canvas; see HeroGlassCore. */
+    link.current ??= { live: false, invalidate: null, redraw: null };
     const shared = link.current;
-    shared.behind.width = shared.behind.height = BEHIND_SIZE;
-    const back = shared.behind.getContext("2d");
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const lowPower =
@@ -183,6 +182,7 @@ export default function OnexaOrb({
         x: r * Math.sin(ph) * Math.cos(th),
         y: r * Math.cos(ph),
         z: r * Math.sin(ph) * Math.sin(th),
+        r,
         size: 0.4 + rand() * rand() * 1.5,
         tw: rand() * 6.283,
         tr: 0.8 + rand() * 2.4,
@@ -273,16 +273,15 @@ export default function OnexaOrb({
       const elapsed = Math.min(0.1, Math.max(0, t - lastTime));
       lastTime = t;
       glassAmount = !shared.live ? 0 : reduce ? 1 : Math.min(1, glassAmount + elapsed / 0.9);
-      const size = Math.round(restRadius * VIEW_HALF * 2);
-      const half = R * VIEW_HALF;
+      const glassEdge = R * GLASS_OUTLINE;
+      const size = Math.round(restRadius * GLASS_OUTLINE * 2);
       if (size !== coreSize) {
         coreSize = size;
         core.style.width = core.style.height = `${size}px`;
       }
-      core.style.transform = `translate3d(${cx - half}px, ${cy - half}px, 0) scale(${(half * 2) / size})`;
+      core.style.transform = `translate3d(${cx - glassEdge}px, ${cy - glassEdge}px, 0) scale(${(glassEdge * 2) / size})`;
       core.style.opacity = String(glassAmount);
       core.style.visibility = "visible";
-      const glassEdge = R * GLASS_OUTLINE;
 
       ctx.globalCompositeOperation = "source-over";
       ctx.clearRect(0, 0, W, H);
@@ -304,13 +303,19 @@ export default function OnexaOrb({
       ctx.arc(cx, cy, halo, 0, 6.2832);
       ctx.fill();
 
+      const settled = glassAmount * glassAmount * (3 - 2 * glassAmount);
       // filaments: where each one runs this frame
       for (let ci = 0; ci < curves.length; ci++) {
         const pts = curves[ci].pts;
         const base = ci * STRIDE;
         for (let i = 0; i <= N; i++) {
           const k = (i % N) * 3;
-          const x = pts[k] * breathe, y = pts[k + 1] * breathe, z = pts[k + 2] * breathe;
+          let swell = breathe;
+          if (glassAmount > 0) {
+            const radius = Math.hypot(pts[k], pts[k + 1], pts[k + 2]);
+            swell *= 1 + (wrapRadius(radius) / radius - 1) * settled;
+          }
+          const x = pts[k] * swell, y = pts[k + 1] * swell, z = pts[k + 2] * swell;
           const x1 = x * cyw + z * syw;
           const z1 = -x * syw + z * cyw;
           const y2 = y * cp - z1 * sp;
@@ -336,37 +341,24 @@ export default function OnexaOrb({
             let alpha = cu.a * (0.2 + 0.8 * Math.pow(dm, 1.2)) * (0.3 + 1.1 * h);
             if (alpha > 1) alpha = 1;
             const distance = Math.hypot(X[middle] - cx, Y[middle] - cy) / glassEdge;
-            // Strands crossing in front soften over the glass, so its surface stays readable.
-            if (near) alpha *= 1 - 0.5 * glassAmount * Math.min(1, Math.max(0, (1.15 - distance) / 0.5));
-            const path = new Path2D();
-            path.moveTo(X[base + a], Y[base + a]);
-            for (let q = a + 1; q <= b; q++) path.lineTo(X[base + q], Y[base + q]);
-            const stroke = (surface: CanvasRenderingContext2D) => {
-              surface.lineWidth = cu.w * lw * 4.5;
-              surface.strokeStyle = `rgba(87,205,255,${(alpha * 0.21).toFixed(3)})`;
-              surface.stroke(path);
-              surface.lineWidth = cu.w * lw;
-              surface.strokeStyle = `rgba(236,243,255,${alpha.toFixed(3)})`;
-              surface.stroke(path);
-            };
-            stroke(ctx);
-            if (!near && back && shared.invalidate && distance < 2) stroke(back);
+            // Strands crossing in front soften towards the middle of the glass, so its surface stays readable.
+            if (near) alpha *= 1 - 0.88 * settled * Math.min(1, Math.max(0, (1 - distance) / 0.3));
+            ctx.beginPath();
+            ctx.moveTo(X[base + a], Y[base + a]);
+            for (let q = a + 1; q <= b; q++) ctx.lineTo(X[base + q], Y[base + q]);
+            ctx.lineWidth = cu.w * lw * 4.5;
+            ctx.strokeStyle = `rgba(87,205,255,${(alpha * 0.21).toFixed(3)})`;
+            ctx.stroke();
+            ctx.lineWidth = cu.w * lw;
+            ctx.strokeStyle = `rgba(236,243,255,${alpha.toFixed(3)})`;
+            ctx.stroke();
           }
         }
       };
 
-      if (back && shared.invalidate) {
-        const scale = BEHIND_SIZE / (half * 2);
-        back.setTransform(1, 0, 0, 1, 0, 0);
-        back.globalCompositeOperation = "source-over";
-        back.clearRect(0, 0, BEHIND_SIZE, BEHIND_SIZE);
-        back.globalCompositeOperation = "lighter";
-        back.lineJoin = "round";
-        back.setTransform(scale, 0, 0, scale, (half - cx) * scale, (half - cy) * scale);
-      }
       strands(false);
       if (glassAmount > 0) {
-        // The glass shows its own bent view of what is behind it, so clear that area here.
+        // The glass hides the far half of the globe, so clear that area here.
         ctx.globalCompositeOperation = "destination-out";
         ctx.fillStyle = `rgba(0,0,0,${glassAmount})`;
         ctx.beginPath();
@@ -380,16 +372,19 @@ export default function OnexaOrb({
       // stardust
       for (let si = 0; si < stars.length; si++) {
         const st = stars[si];
+        // The orb has stardust of its own, so the globe's moves out to the filaments.
+        const swell = 1 + (wrapRadius(0.5 + st.r * 0.52) / Math.max(0.05, st.r) - 1) * settled;
         const sx1 = st.x * cyw + st.z * syw;
         const sz1 = -st.x * syw + st.z * cyw;
         const sy2 = st.y * cp - sz1 * sp;
         const sz2 = st.y * sp + sz1 * cp;
         const sf = D_CAM / (D_CAM - sz2);
-        const px = cx + sx1 * R * sf;
-        const py = cy - sy2 * R * sf;
+        const px = cx + sx1 * swell * R * sf;
+        const py = cy - sy2 * swell * R * sf;
         const dd = Math.max(0, Math.min(1, (sz2 + 1) * 0.5));
         const tw = 0.5 + 0.5 * Math.sin(t * st.tr + st.tw);
-        const al = (0.2 + 0.8 * tw) * (0.3 + 0.7 * dd);
+        const covered = sz2 < 0 && Math.hypot(px - cx, py - cy) < glassEdge ? 1 - settled : 1;
+        const al = (0.2 + 0.8 * tw) * (0.3 + 0.7 * dd) * covered;
         const rad = st.size * lw;
         ctx.fillStyle = `rgba(225,241,255,${al.toFixed(3)})`;
         ctx.beginPath();
