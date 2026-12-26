@@ -1,147 +1,223 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "framer-motion";
+import { useLenis } from "lenis/react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { processSteps } from "./processSteps";
+import { hasWebGL, SceneBoundary } from "./Services";
 import { useSceneVisibility } from "./useSceneVisibility";
 
-const WorkflowWorld = dynamic(() => import("./WorkflowWorld"), {
-  ssr: false,
-  loading: () => <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_58%_48%,rgba(0,102,255,.12),transparent_60%)]" />,
-});
+const WorkflowWorld = dynamic(() => import("./WorkflowWorld"), { ssr: false });
 
-const stages = [
-  {
-    number: "01",
-    title: "Understanding Before Building.",
-    description: "We explore your business, understand your challenges, and identify opportunities where technology can create meaningful impact.",
-    support: "Business / Challenges / Opportunity",
-  },
-  {
-    number: "02",
-    title: "Turning Ideas Into Direction.",
-    description: "We define the right strategy, architecture, technologies, and implementation roadmap for your project.",
-    support: "Strategy / Architecture / Roadmap",
-  },
-  {
-    number: "03",
-    title: "Giving Ideas Their Identity.",
-    description: "We create thoughtful interfaces, intuitive experiences, and structured product designs aligned with your vision.",
-    support: "Interface / Experience / Identity",
-  },
-  {
-    number: "04",
-    title: "Engineering What Matters.",
-    description: "We build reliable, scalable, and intelligent digital solutions using carefully selected technologies.",
-    support: "Engineering / Integration / Quality",
-  },
-  {
-    number: "05",
-    title: "Built to Perform. Ready to Grow.",
-    description: "We launch, test, optimize, and continuously improve solutions to support your evolving business needs.",
-    support: "Launch / Optimization / Growth",
-  },
+const COUNT = processSteps.length;
+const LAST = COUNT - 1;
+
+const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+const smooth = (value: number) => { const t = clamp(value); return t * t * (3 - 2 * t); };
+
+/** Maps scroll progress to a journey position, resting at each step before travelling on. */
+function toPosition(progress: number) {
+  const raw = clamp(progress * COUNT - 0.5, 0, LAST);
+  const index = Math.floor(raw);
+  const t = clamp((raw - index - 0.22) / 0.56);
+  return index + t * t * t * (t * (t * 6 - 15) + 10);
+}
+
+/**
+ * Desktop composition of each step. Below `lg` every step shares one reading position under
+ * the 3D scene; on short landscape screens the text sits beside it.
+ */
+const LAYOUTS = [
+  { article: "lg:inset-y-0 lg:left-[6vw] lg:right-auto lg:w-[43vw] lg:justify-center", title: "lg:text-[clamp(2.75rem,5vw,6rem)]", body: "lg:mt-8 lg:max-w-md" },
+  { article: "lg:inset-x-[6vw] lg:bottom-[132px] lg:flex-row lg:items-end lg:justify-between", title: "lg:max-w-[11ch] lg:text-[clamp(2.5rem,4.6vw,5.5rem)]", body: "lg:max-w-sm" },
+  { article: "lg:inset-y-0 lg:left-[53vw] lg:right-[5vw] lg:justify-center", title: "lg:text-[clamp(2.75rem,4.9vw,6rem)]", body: "lg:mt-8 lg:max-w-md lg:self-end" },
+  { article: "lg:inset-x-[6vw] lg:bottom-[132px] lg:top-[150px] lg:justify-between", title: "lg:max-w-[12ch] lg:text-[clamp(3.25rem,7.2vw,8.5rem)]", body: "lg:max-w-md" },
+  { article: "lg:inset-x-[6vw] lg:bottom-[122px] lg:items-center lg:text-center", title: "lg:text-[clamp(2.5rem,4.8vw,5.75rem)]", body: "lg:mt-6 lg:max-w-lg" },
 ];
 
+/** A drawn version of each installation for browsers without WebGL. */
+function StaticInstallation({ index }: { index: number }) {
+  const turn = (count: number, draw: (angle: number, i: number) => React.ReactNode) => Array.from({ length: count }, (_, i) => draw((i / count) * 360, i));
+  return (
+    <div aria-hidden="true" className="absolute inset-x-0 top-20 flex h-[42%] items-center justify-center opacity-70 lg:h-[78%] lg:opacity-40">
+      <svg viewBox="-110 -110 220 220" className="h-full" fill="none" stroke="#8995A8" strokeWidth="1">
+        {index === 0 && <><circle r="72" stroke="#E5EAF3" strokeWidth="5" /><circle r="86" />{turn(36, (a) => <path key={a} d="M0-86v-8" transform={`rotate(${a})`} />)}{turn(6, (a) => <circle key={a} cx="30" r="4" fill="#1677FF" stroke="none" transform={`rotate(${a})`} />)}</>}
+        {index === 1 && <>{turn(49, (_, i) => <rect key={i} x={(i % 7) * 24 - 81} y={Math.floor(i / 7) * 24 - 81} width="17" height="17" fill={(i * 7) % 5 ? "none" : "#2c3546"} />)}<path d="M-100 60H-36V-12H36V-60H100" stroke="#1677FF" strokeWidth="3" /></>}
+        {index === 2 && turn(18, (_, i) => <rect key={i} x="-60" y="-60" width="120" height="120" stroke={i ? "#8995A8" : "#1677FF"} transform={`rotate(${i * 5}) scale(${1.15 - i * 0.035})`} />)}
+        {index === 3 && <>{turn(12, (a) => <path key={a} d="M-22-92A95 95 0 0 1 22-92L17-70A72 72 0 0 0-17-70Z" fill="#171E2C" transform={`rotate(${a})`} />)}{turn(8, (a) => <path key={a} d="M-22-60A64 64 0 0 1 22-60L14-40A42 42 0 0 0-14-40Z" stroke="#E5EAF3" transform={`rotate(${a})`} />)}<circle r="28" stroke="#1677FF" strokeWidth="3" /></>}
+        {index === 4 && <>{turn(24, (a, i) => <path key={a} d="M0-20 8-62 0-100-8-62Z" stroke="#E5EAF3" transform={`rotate(${a}) scale(${i % 2 ? 1 : 0.75})`} />)}<circle r="13" fill="#fff1dc" stroke="none" /></>}
+      </svg>
+    </div>
+  );
+}
+
 export default function ProcessSection() {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = Boolean(useReducedMotion());
   const scene = useSceneVisibility<HTMLDivElement>();
-  const progress = useRef(0);
+  const lenis = useLenis();
+  const position = useRef(0);
+  const activeRef = useRef(0);
+  const range = useRef<{ start: number; end: number } | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const articles = useRef<(HTMLElement | null)[]>([]);
+  const track = useRef<HTMLSpanElement>(null);
   const [active, setActive] = useState(0);
+  const [webgl, setWebgl] = useState<boolean | null>(null);
+
+  useEffect(() => { setWebgl(hasWebGL()); }, []);
 
   useEffect(() => {
     if (!stageRef.current) return;
     gsap.registerPlugin(ScrollTrigger);
-    let refreshTimer: number | undefined;
+
+    /** Moves the type with the camera: words rise into place on arrival and lift away on departure. */
+    const compose = (journey: number) => {
+      articles.current.forEach((article, i) => {
+        if (!article) return;
+        const offset = reducedMotion ? (Math.round(journey) === i ? 0 : 1) : journey - i;
+        const near = Math.abs(offset) < 0.5;
+        article.style.visibility = near ? "visible" : "hidden";
+        if (!near) return;
+        const direction = offset < 0 ? 1 : -1;
+        article.querySelectorAll<HTMLElement>("[data-word]").forEach((word, w) => {
+          const hidden = smooth((Math.abs(offset) - 0.05 - w * 0.025) / 0.27);
+          word.style.transform = `translate3d(0, ${direction * hidden * 112}%, 0)`;
+        });
+        article.querySelectorAll<HTMLElement>("[data-fade]").forEach((line, l) => {
+          const hidden = smooth((Math.abs(offset) - 0.04 - l * 0.02) / 0.24);
+          line.style.opacity = String(1 - hidden);
+          line.style.transform = `translate3d(0, ${direction * hidden * 22}px, 0)`;
+        });
+      });
+      if (track.current) track.current.style.transform = `scaleX(${journey / LAST})`;
+    };
+
+    const update = (trigger: ScrollTrigger) => {
+      range.current = { start: trigger.start, end: trigger.end };
+      position.current = toPosition(trigger.progress);
+      compose(position.current);
+      const index = Math.round(position.current);
+      if (index === activeRef.current) return;
+      activeRef.current = index;
+      setActive(index);
+    };
+
+    compose(position.current);
     const context = gsap.context(() => {
       ScrollTrigger.create({
         trigger: stageRef.current,
         start: "top top",
-        end: () => `+=${window.innerHeight * stages.length}`,
+        end: () => `+=${window.innerHeight * COUNT}`,
         pin: stageRef.current,
         pinSpacing: true,
-        scrub: reducedMotion ? false : 0.7,
         refreshPriority: 1,
         invalidateOnRefresh: true,
-        onUpdate: (trigger) => {
-          progress.current = trigger.progress;
-          const index = Math.min(stages.length - 1, Math.floor(trigger.progress * stages.length));
-          setActive((current) => current === index ? current : index);
-        },
-        onRefresh: (trigger) => {
-          progress.current = trigger.progress;
-          const index = Math.min(stages.length - 1, Math.floor(trigger.progress * stages.length));
-          setActive((current) => current === index ? current : index);
-        },
+        onUpdate: update,
+        onRefresh: update,
       });
     }, stageRef);
     // Services is also pinned and lazy-loads its ScrollTrigger. Refresh after its
     // trigger is registered so this downstream pin measures the true document offset.
-    refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 250);
+    const refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 250);
     return () => {
-      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      window.clearTimeout(refreshTimer);
       context.revert();
     };
   }, [reducedMotion]);
 
-  const current = stages[active];
+  const goTo = useCallback((index: number) => {
+    if (!range.current) return;
+    const { start, end } = range.current;
+    const top = start + ((index + 0.5) / COUNT) * (end - start);
+    if (lenis) lenis.scrollTo(top, { immediate: reducedMotion, duration: 1.6 });
+    else window.scrollTo({ top });
+  }, [lenis, reducedMotion]);
+
+  const onIndicatorKey = (event: KeyboardEvent<HTMLElement>) => {
+    const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const buttons = [...event.currentTarget.querySelectorAll("button")];
+    const next = clamp(buttons.indexOf(document.activeElement as HTMLButtonElement) + step, 0, LAST);
+    buttons[next].focus({ preventScroll: true });
+    goTo(next);
+  };
+
+  const fallback = <StaticInstallation index={active} />;
 
   return (
-    <section id="process" className="relative overflow-x-clip bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
-      <div ref={stageRef} className="relative isolate grid h-[100svh] min-h-[590px] grid-cols-1 overflow-hidden bg-[var(--midnight-black)] lg:grid-cols-[.86fr_1.14fr]">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_76%_48%,rgba(0,102,255,.18),transparent_57%)]" />
-
-        <div ref={scene.ref} className="pointer-events-none absolute inset-0 z-0 lg:left-auto lg:right-0 lg:w-[66%]">
-          {scene.shouldRender && <WorkflowWorld progress={progress} reducedMotion={Boolean(reducedMotion)} active={scene.visible} />}
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--midnight-black)] via-[var(--midnight-black)]/30 to-transparent lg:bg-gradient-to-r lg:from-[var(--midnight-black)] lg:via-[var(--midnight-black)]/20 lg:to-transparent" />
-          <div className="absolute right-5 top-24 text-[9px] uppercase tracking-[.22em] text-[var(--electric-blue)]/65 sm:right-8 lg:right-12 lg:top-10">ONEXA / DIGITAL CREATION ENGINE</div>
-          <div className="absolute bottom-[48%] right-5 font-mono text-[9px] tracking-[.16em] text-white/25 sm:right-8 lg:bottom-10 lg:right-12">FIG. {current.number} — PROCESS IN MOTION</div>
+    <section id="process" aria-labelledby="process-title" className="relative overflow-x-clip bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
+      <div ref={stageRef} className="relative isolate h-[100svh] min-h-[340px] w-full overflow-hidden bg-[var(--midnight-black)]">
+        <div ref={scene.ref} className="pointer-events-none absolute inset-0 z-0">
+          {webgl === false && fallback}
+          {webgl && scene.shouldRender && (
+            <SceneBoundary fallback={fallback}>
+              <WorkflowWorld position={position} reducedMotion={reducedMotion} active={scene.visible} />
+            </SceneBoundary>
+          )}
+          {/* Keeps the reading area calm on stacked layouts, and settles the hall into the page. */}
+          <div className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[var(--midnight-black)] via-[var(--midnight-black)]/85 to-transparent lg:h-[34%] lg:via-[var(--midnight-black)]/45" />
         </div>
 
-        <div className="relative z-10 flex min-h-0 flex-col justify-end px-5 pb-16 pt-[42vh] sm:px-8 sm:pb-20 lg:col-start-1 lg:justify-center lg:px-12 lg:pb-12 lg:pt-24 xl:px-20">
-          <div className="mb-6 flex items-center gap-3 sm:mb-8">
-            <span className="h-px w-9 bg-[var(--electric-blue)]" />
-            <span className="text-[10px] font-semibold uppercase tracking-[.28em] text-[var(--electric-blue)]">Our Process / 03</span>
-          </div>
-          <h2 className="mb-8 text-4xl font-medium leading-[.98] tracking-tight sm:text-5xl lg:mb-12 lg:text-6xl xl:text-7xl">HOW WE<br/><span className="text-[var(--electric-blue)]">WORK.</span></h2>
+        <header className={`pointer-events-none absolute left-5 top-24 z-10 flex items-center gap-3 sm:left-8 lg:left-[6vw] [@media(max-height:519px)_and_(orientation:landscape)]:top-[84px]`}>
+          <span aria-hidden="true" className="h-px w-9 bg-[var(--electric-blue)]" />
+          <p className="text-[10px] font-semibold uppercase tracking-[.28em] text-[var(--electric-blue)]">Our Process / 03</p>
+          <h2 id="process-title" className="text-[10px] font-semibold uppercase tracking-[.28em] text-white/75">How we work.</h2>
+        </header>
 
-          <div className="flex gap-6 sm:gap-8">
-            <div className="relative flex w-8 shrink-0 flex-col items-center">
-              <div className="absolute bottom-2 top-2 w-px bg-white/15" />
-              <div className="absolute top-2 w-px origin-top bg-gradient-to-b from-[var(--electric-blue)] to-[var(--bright-blue)] transition-transform duration-300" style={{ height: "calc(100% - 16px)", transform: `scaleY(${active / (stages.length - 1)})` }} />
-              {stages.map((step, index) => <span key={step.number} className={`relative z-10 mb-auto flex h-4 w-4 items-center justify-center rounded-full border transition-all duration-300 last:mb-0 ${index === active ? "border-[var(--electric-blue)] bg-[var(--electric-blue)] shadow-[0_0_18px_rgba(22,119,255,.5)]" : index < active ? "border-[var(--bright-blue)] bg-[var(--bright-blue)]" : "border-white/25 bg-[var(--midnight-black)]"}`} aria-label={`Stage ${step.number}${index === active ? ", current" : ""}`} />)}
-            </div>
-
-            <div className="min-h-[214px] flex-1 sm:min-h-[230px]">
-              <div className="mb-3 flex items-center gap-4">
-                <span className="font-mono text-sm tracking-[.2em] text-[var(--electric-blue)]">{current.number}</span>
-                <span className="h-px w-8 bg-white/15" />
-                <span className="text-[9px] uppercase tracking-[.22em] text-white/40">{["Discover", "Strategize", "Design", "Develop", "Deploy & Evolve"][active]}</span>
+        {processSteps.map((step, index) => {
+          const layout = LAYOUTS[index];
+          return (
+            <article
+              key={step.number}
+              ref={(node) => { articles.current[index] = node; }}
+              aria-hidden={active !== index}
+              style={{ visibility: index === 0 ? "visible" : "hidden" }}
+              className={`pointer-events-none absolute inset-x-5 bottom-[104px] z-10 flex flex-col sm:inset-x-8 ${layout.article} [@media(max-height:519px)_and_(orientation:landscape)]:inset-y-20 [@media(max-height:519px)_and_(orientation:landscape)]:left-8 [@media(max-height:519px)_and_(orientation:landscape)]:right-auto [@media(max-height:519px)_and_(orientation:landscape)]:w-[48%] [@media(max-height:519px)_and_(orientation:landscape)]:flex-col [@media(max-height:519px)_and_(orientation:landscape)]:items-start [@media(max-height:519px)_and_(orientation:landscape)]:justify-center [@media(max-height:519px)_and_(orientation:landscape)]:text-left`}
+            >
+              <div>
+                <p data-fade className="mb-3 flex items-center gap-3 text-[10px] uppercase tracking-[.22em] text-white/65 lg:mb-5 lg:inline-flex">
+                  <span className="font-mono text-[var(--cyan-blue)]">{step.number}</span>
+                  <span aria-hidden="true" className="h-px w-8 bg-white/25" />
+                  {step.phase}
+                </p>
+                <h3 className={`text-[clamp(2rem,9vw,3.5rem)] font-medium leading-[1] tracking-[-.035em] text-[var(--pure-white)] ${layout.title} [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.75rem]`}>
+                  {step.title.split(" ").map((word, w) => (
+                    <span key={w}>{w > 0 && " "}<span className="-mb-[.14em] inline-block overflow-hidden pb-[.14em] align-top"><span data-word className="inline-block will-change-transform">{word}</span></span></span>
+                  ))}
+                </h3>
               </div>
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={current.number}
-                  initial={reducedMotion ? false : { opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={reducedMotion ? undefined : { opacity: 0, y: -12 }}
-                  transition={{ duration: reducedMotion ? 0 : 0.36, ease: "easeOut" }}
-                >
-                  <h3 className="max-w-xl text-2xl font-medium leading-[1.08] tracking-tight sm:text-3xl lg:text-[clamp(1.75rem,3vw,3.25rem)]">{current.title}</h3>
-                  <p className="mt-4 max-w-lg text-sm leading-7 text-[var(--cool-steel)] sm:mt-5 sm:text-base">{current.description}</p>
-                  <p className="mt-5 text-[9px] uppercase tracking-[.18em] text-white/30 sm:mt-7">{current.support}</p>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </div>
+              <div className={`mt-5 max-w-md ${layout.body} [@media(max-height:519px)_and_(orientation:landscape)]:mt-3`}>
+                <p data-fade className="text-sm leading-6 text-[#aab5c7] lg:text-base lg:leading-7">{step.description}</p>
+                <p data-fade className="mt-4 text-[10px] uppercase leading-5 tracking-[.18em] text-white/55 lg:mt-6">{step.support}</p>
+              </div>
+            </article>
+          );
+        })}
 
-          <div className="mt-8 flex items-center justify-between pl-14 sm:mt-10 sm:pl-16">
-            <span className="text-[9px] uppercase tracking-[.2em] text-white/35">Scroll to move through the system</span>
-            <span className="font-mono text-[10px] tracking-[.18em] text-white/50">{current.number} <span className="text-white/20">/ 05</span></span>
+        <nav aria-label="Process steps" onKeyDown={onIndicatorKey} className={`absolute inset-x-5 bottom-5 z-20 sm:inset-x-8 lg:inset-x-[6vw] lg:bottom-8 [@media(max-height:519px)_and_(orientation:landscape)]:bottom-1`}>
+          <div aria-hidden="true" className="absolute inset-x-[10%] top-[22px] h-px bg-white/15">
+            <span ref={track} className="block h-full origin-left scale-x-0 bg-[var(--electric-blue)]" />
           </div>
-        </div>
+          <ol className="relative grid grid-cols-5">
+            {processSteps.map((step, index) => {
+              const current = index === active;
+              return (
+                <li key={step.number}>
+                  <button type="button" onClick={() => goTo(index)} aria-label={`Step ${step.number}: ${step.phase}`} aria-current={current ? "step" : undefined} className="group flex w-full flex-col items-center">
+                    <span aria-hidden="true" className="flex h-11 items-center justify-center">
+                      <span className={`block rotate-45 border transition-all duration-500 ${current ? "h-3 w-3 border-[var(--cyan-blue)] bg-[var(--electric-blue)]" : index < active ? "h-1.5 w-1.5 border-[var(--electric-blue)] bg-[var(--electric-blue)]" : "h-1.5 w-1.5 border-white/50 bg-[var(--midnight-black)] group-hover:border-white"}`} />
+                    </span>
+                    <span aria-hidden="true" className={`-mt-1 whitespace-nowrap ${index === LAST ? "max-sm:self-end" : ""} text-[9px] uppercase tracking-[.16em] transition-opacity duration-500 sm:text-[10px] ${current ? "opacity-90" : "opacity-0 sm:opacity-45 sm:group-hover:opacity-80"} [@media(max-height:519px)_and_(orientation:landscape)]:hidden`}>{step.phase}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
       </div>
 
       <div className="border-t border-white/[.07] bg-[var(--midnight-black)] px-5 py-7 sm:px-8 lg:px-16">
