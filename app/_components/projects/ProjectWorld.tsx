@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { PerformanceMonitor } from "@react-three/drei";
+import * as THREE from "three";
+import { getAdaptiveDpr } from "../useSceneVisibility";
+import { useStudioReflections, type StudioPanel } from "../useStudioReflections";
+import { compositions, opening, sideways } from "./compositions";
+import { createKit, installations, Opening, type Kit } from "./installations";
+import { projects } from "./projectsData";
+import { seeded, smooth, useBuilt } from "./shapes";
+
+const BACKGROUND = "#080B14";
+const CAMERA_Z = 10;
+const FOV = 35;
+const STARS = 420;
+const STAR_DEPTH = 26;
+
+const STUDIO: StudioPanel[] = [
+  ["#f1f5ff", 6.5, [-4, 5, 4], [5, 2.4]],
+  ["#8fb4ee", 4, [6, 1, -1], [1.6, 7]],
+  ["#dbe6fa", 2.2, [5, -2, 5], [1, 5]],
+  ["#33507f", 1.8, [-6, -2, -3], [2, 5]],
+];
+
+type SceneProps = {
+  /** 0 is the opening; 1 to 9 are the projects. */
+  position: RefObject<number>;
+  /** Set to true to move straight to the current position. */
+  cut: RefObject<boolean>;
+  reducedMotion: boolean;
+};
+type Props = SceneProps & { active: boolean };
+
+function Scene({ position, cut, reducedMotion }: SceneProps) {
+  const { size, scene, invalidate } = useThree();
+  const studio = useStudioReflections(STUDIO, "#0b111d");
+  const kit: Kit = useBuilt(createKit);
+  const stations = useRef<(THREE.Group | null)[]>([]);
+  const stars = useRef<THREE.Points>(null);
+  const glow = useRef<THREE.PointLight>(null);
+  const eased = useRef(position.current);
+  const clock = useRef(0);
+  const pointer = useRef({ x: 0, y: 0, sx: 0, sy: 0 });
+  const accents = useMemo(() => ["#1677ff", ...projects.map((project) => project.accent)].map((accent) => new THREE.Color(accent)), []);
+  const dust = useMemo(() => {
+    const random = seeded(77);
+    return new Float32Array(Array.from({ length: STARS * 3 }, (_, i) => (random() - 0.5) * [26, 15, STAR_DEPTH][i % 3]));
+  }, []);
+
+  const drifting = useMemo(() => new Float32Array(dust), [dust]);
+
+  useEffect(() => {
+    scene.environment = studio;
+    invalidate();
+    return () => { scene.environment = null; };
+  }, [scene, studio, invalidate]);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      // Still scenes are only drawn when the page moves.
+      const redraw = () => invalidate();
+      window.addEventListener("scroll", redraw, { passive: true });
+      return () => window.removeEventListener("scroll", redraw);
+    }
+    if (!window.matchMedia("(hover: hover)").matches) return;
+    const move = (event: PointerEvent) => {
+      pointer.current.x = (event.clientX / window.innerWidth) * 2 - 1;
+      pointer.current.y = (event.clientY / window.innerHeight) * 2 - 1;
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => window.removeEventListener("pointermove", move);
+  }, [invalidate, reducedMotion]);
+
+  useFrame((_, delta) => {
+    const step = Math.min(delta, 0.05);
+    if (reducedMotion) eased.current = Math.round(position.current);
+    else if (cut.current) eased.current = position.current;
+    else eased.current = THREE.MathUtils.damp(eased.current, position.current, 7, step);
+    cut.current = false;
+    if (!reducedMotion) clock.current += step;
+
+    const aim = pointer.current;
+    aim.sx = THREE.MathUtils.damp(aim.sx, aim.x, 3, step);
+    aim.sy = THREE.MathUtils.damp(aim.sy, aim.y, 3, step);
+
+    const viewHeight = 2 * CAMERA_Z * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const viewWidth = (viewHeight * size.width) / size.height;
+    const wide = size.width >= 1024;
+    const low = !wide && size.height < 520 && size.width > size.height;
+    const journey = eased.current;
+
+    stations.current.forEach((station, i) => {
+      if (!station) return;
+      const offset = journey - i;
+      station.visible = Math.abs(offset) < 0.97;
+      if (!station.visible) return;
+      const composition = i === 0 ? opening : compositions[i - 1];
+      const { at, scale } = wide ? composition.desktop : low && i > 0 ? sideways : composition.stacked;
+      const away = smooth(Math.abs(offset));
+      const path = offset < 0 ? composition.from : composition.to;
+      station.position.set((at[0] * viewWidth) / 2 + path[0] * away, (at[1] * viewHeight) / 2 + path[1] * away, path[2] * away);
+      station.rotation.set(aim.sy * 0.06, aim.sx * 0.1 + offset * 0.5, 0);
+      // Sized to the view's height, and to its width where that is the tighter of the two.
+      station.scale.setScalar(scale * (wide ? Math.min(1, viewWidth / 9.6) : Math.min(1, viewWidth / 3.3)));
+    });
+
+    const near = THREE.MathUtils.clamp(Math.round(journey), 0, projects.length);
+    if (glow.current) glow.current.color.lerp(accents[near], reducedMotion ? 1 : 1 - Math.exp(-4 * step));
+    if (stars.current) {
+      stars.current.position.set(-aim.sx * 0.25, aim.sy * 0.18, 0);
+      const attribute = stars.current.geometry.getAttribute("position") as THREE.BufferAttribute;
+      const travel = journey * 5 + clock.current * 0.05;
+      for (let i = 0; i < STARS; i++) attribute.setZ(i, ((((dust[i * 3 + 2] + travel) % STAR_DEPTH) + STAR_DEPTH) % STAR_DEPTH) - STAR_DEPTH + 7);
+      attribute.needsUpdate = true;
+    }
+  });
+
+  const accent = (i: number) => projects[i].accent;
+  return <>
+    <color attach="background" args={[BACKGROUND]} />
+    <fog attach="fog" args={[BACKGROUND, 10.5, 25]} />
+    <directionalLight position={[-4, 6, 6]} intensity={1.5} color="#e6eefc" />
+    <pointLight ref={glow} position={[3, 1.5, 4]} intensity={20} distance={16} decay={1.9} color="#1677ff" />
+    <group ref={(node) => { stations.current[0] = node; }}><Opening kit={kit} accent="#1677ff" clock={clock} /></group>
+    {installations.map((Installation, i) => <group key={projects[i].id} ref={(node) => { stations.current[i + 1] = node; }}>
+      <Installation kit={kit} accent={accent(i)} clock={clock} />
+    </group>)}
+    <points ref={stars} frustumCulled={false}>
+      <bufferGeometry><bufferAttribute attach="attributes-position" args={[drifting, 3]} /></bufferGeometry>
+      <pointsMaterial color="#a9bddc" size={0.028} transparent opacity={0.6} sizeAttenuation depthWrite={false} />
+    </points>
+  </>;
+}
+
+/** The space the projects float in. Only the object on screen, and its neighbour while moving, are drawn. */
+export default function ProjectWorld({ active, ...scene }: Props) {
+  const [lowest, highest] = getAdaptiveDpr();
+  const [smoothEnough, setSmoothEnough] = useState(true);
+  return <Canvas
+    className="!absolute inset-0"
+    style={{ pointerEvents: "none" }}
+    dpr={smoothEnough ? [lowest, highest] : lowest}
+    camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.3, far: 40 }}
+    frameloop={!active ? "never" : scene.reducedMotion ? "demand" : "always"}
+    gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
+  >
+    {/* Draw at a lower resolution on devices that cannot keep up. */}
+    <PerformanceMonitor onDecline={() => setSmoothEnough(false)} />
+    <Scene {...scene} />
+  </Canvas>;
+}
