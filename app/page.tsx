@@ -4,7 +4,7 @@ import ContactSection from "./_components/ContactLast";
 import HeroSections from "./_components/HeroSections";
 import OnexaIntro from "./_components/OnexaIntro";
 import ProcessSection from "./_components/HowWeWork";
-import SelectedWork from "./_components/SelectedWork";
+import ProjectUniverse from "./_components/projects/ProjectUniverse";
 import ServicesSection from "./_components/Services";
 
 export default function Home() {
@@ -17,7 +17,7 @@ export default function Home() {
         <ServicesSection />
         <ProcessSection />
         <AboutTechnology />
-         <SelectedWork />
+        <ProjectUniverse />
         <ContactSection />
       </main>
     </>
