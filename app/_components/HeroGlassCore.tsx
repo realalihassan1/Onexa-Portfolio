@@ -38,7 +38,7 @@ function Orb({ link, still, light }: { link: RefObject<GlassLink>; still: boolea
   useEffect(() => () => Object.values(geometry).forEach((item) => item.dispose()), [geometry]);
   useEffect(() => () => structure.texture.dispose(), [structure]);
 
-  // The filament loop asks for each frame, so both layers always show the same moment.
+  // The glow's loop asks for each frame, so both layers always show the same moment.
   useEffect(() => {
     const shared = link.current;
     shared.invalidate = invalidate;
@@ -48,7 +48,6 @@ function Orb({ link, still, light }: { link: RefObject<GlassLink>; still: boolea
   useFrame((state) => {
     const time = still ? 0 : state.clock.elapsedTime;
     uniforms.uTime.value = time;
-    // Slower than the globe around it, and the other way, so the two layers part in depth.
     uniforms.uYaw.value = 0.6 - time * 0.1;
     uniforms.uScreen.value.set(size.width, size.height);
     uniforms.uWidth.value = THREE.MathUtils.clamp((ORB_SCALE / (2 * VIEW_HALF)) * size.height / 120, 0.7, 1.5);
@@ -56,7 +55,7 @@ function Orb({ link, still, light }: { link: RefObject<GlassLink>; still: boolea
     material.glass.thickness = ORB_SCALE;
 
     if (!studio || link.current.live) return;
-    // Wait until the lit glass has really been drawn before the filaments make room for it.
+    // Wait until the lit glass has really been drawn before it fades in.
     if (++frames.current > 2) { link.current.live = true; link.current.redraw?.(); }
     else invalidate();
   });
@@ -75,7 +74,7 @@ function Orb({ link, still, light }: { link: RefObject<GlassLink>; still: boolea
   </>;
 }
 
-/** The glass orb from About Us, filling the hero's filament globe. */
+/** The glass orb from About Us, shown in the hero. */
 export default function HeroGlassCore({ link, still }: { link: RefObject<GlassLink>; still: boolean }) {
   const [lowest, highest] = getAdaptiveDpr();
   // This view is small enough for real refraction everywhere; weak devices just draw it more coarsely.

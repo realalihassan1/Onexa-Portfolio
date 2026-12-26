@@ -31,7 +31,7 @@
   opacity: calc(1 - var(--intro-progress, 0));
 }
 
-/* The glass orb, placed under the filaments and moved with them. */
+/* The glass orb, placed under the glow and moved with it. */
 .core {
   position: absolute;
   left: 0;
