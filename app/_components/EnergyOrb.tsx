@@ -1,7 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "framer-motion";
+import { BEHIND_SIZE, CAMERA_DISTANCE, GLASS_OUTLINE, VIEW_HALF, type GlassLink } from "./heroGlass";
+import { hasWebGL, SceneBoundary } from "./Services";
 import styles from "../OnexaOrb.module.css";
+
+const HeroGlassCore = dynamic(() => import("./HeroGlassCore"), { ssr: false });
 
 type Props = {
   /** Wordmark shown at the bottom of the poster. */
@@ -37,13 +43,26 @@ export default function OnexaOrb({
 }: Props) {
   const posterRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const coreRef = useRef<HTMLDivElement>(null);
+  const link = useRef<GlassLink>(null!);
+  const reducedMotion = Boolean(useReducedMotion());
+  const [glass, setGlass] = useState(false);
+
+  useEffect(() => { setGlass(hasWebGL()); }, []);
 
   useEffect(() => {
     const poster = posterRef.current;
     const cv = canvasRef.current;
-    if (!poster || !cv) return;
+    const core = coreRef.current;
+    if (!poster || !cv || !core) return;
     const ctx = cv.getContext("2d");
     if (!ctx) return;
+
+    /* The glass core is a separate 3D layer under this canvas; see HeroGlassCore. */
+    link.current ??= { behind: document.createElement("canvas"), live: false, invalidate: null, redraw: null };
+    const shared = link.current;
+    shared.behind.width = shared.behind.height = BEHIND_SIZE;
+    const back = shared.behind.getContext("2d");
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const lowPower =
@@ -182,10 +201,16 @@ export default function OnexaOrb({
     let visible = true;
     let running = false;
     const FRAME_INTERVAL = 1000 / 24;
-    const X = new Float32Array(N + 1);
-    const Y = new Float32Array(N + 1);
-    const D = new Float32Array(N + 1);
-    const D_CAM = 3.4;
+    // Projected points of every filament: the far half is drawn first, then the near half.
+    const STRIDE = N + 1;
+    const X = new Float32Array(curves.length * STRIDE);
+    const Y = new Float32Array(curves.length * STRIDE);
+    const D = new Float32Array(curves.length * STRIDE);
+    const D_CAM = CAMERA_DISTANCE;
+    /** 0 without the glass core, 1 when it is fully shown. */
+    let glassAmount = 0;
+    let lastTime = 0;
+    let coreSize = 0;
 
     const resize = () => {
       const r = poster.getBoundingClientRect();
@@ -220,9 +245,11 @@ export default function OnexaOrb({
     /* ---------- draw ---------- */
     const draw = (t: number) => {
       const target = document.querySelector<HTMLElement>("[data-onexa-globe-target]");
+      let restRadius = startR;
       if (target) {
         const rect = target.getBoundingClientRect();
         const targetRadius = Math.min(rect.width, rect.height) * 0.43;
+        restRadius = Math.max(startR, targetRadius);
         const arrivedX = rect.left + rect.width / 2;
         const arrivedY = rect.top + window.scrollY + rect.height / 2 - window.innerHeight;
         const progress = transition * transition * (3 - 2 * transition);
@@ -242,6 +269,21 @@ export default function OnexaOrb({
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
       const breathe = 1 + 0.012 * Math.sin(t * 1.3);
 
+      // Keep the glass core centred in the globe. It is laid out at its largest size and only ever scaled down.
+      const elapsed = Math.min(0.1, Math.max(0, t - lastTime));
+      lastTime = t;
+      glassAmount = !shared.live ? 0 : reduce ? 1 : Math.min(1, glassAmount + elapsed / 0.9);
+      const size = Math.round(restRadius * VIEW_HALF * 2);
+      const half = R * VIEW_HALF;
+      if (size !== coreSize) {
+        coreSize = size;
+        core.style.width = core.style.height = `${size}px`;
+      }
+      core.style.transform = `translate3d(${cx - half}px, ${cy - half}px, 0) scale(${(half * 2) / size})`;
+      core.style.opacity = String(glassAmount);
+      core.style.visibility = "visible";
+      const glassEdge = R * GLASS_OUTLINE;
+
       ctx.globalCompositeOperation = "source-over";
       ctx.clearRect(0, 0, W, H);
       ctx.globalCompositeOperation = "lighter";
@@ -249,20 +291,23 @@ export default function OnexaOrb({
       ctx.lineJoin = "round";
 
       // soft halo hugging the shell
-      const g = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, R * (1.6 + transition * 0.16));
+      // The gradient must end where the filled circle does, or its rim shows as a hard edge.
+      const halo = R * 1.66;
+      const g = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, halo);
       g.addColorStop(0, "rgba(90,210,255,0)");
       g.addColorStop(0.28, `rgba(90,210,255,${0.11 + transition * 0.06})`);
       g.addColorStop(0.62, `rgba(22,119,255,${0.07 + transition * 0.035})`);
-      g.addColorStop(1, "rgba(90,210,255,0)");
+      g.addColorStop(0.82, `rgba(22,119,255,${0.024 + transition * 0.012})`);
+      g.addColorStop(1, "rgba(22,119,255,0)");
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(cx, cy, R * 1.6, 0, 6.2832);
+      ctx.arc(cx, cy, halo, 0, 6.2832);
       ctx.fill();
 
-      // filaments
+      // filaments: where each one runs this frame
       for (let ci = 0; ci < curves.length; ci++) {
-        const cu = curves[ci];
-        const pts = cu.pts;
+        const pts = curves[ci].pts;
+        const base = ci * STRIDE;
         for (let i = 0; i <= N; i++) {
           const k = (i % N) * 3;
           const x = pts[k] * breathe, y = pts[k + 1] * breathe, z = pts[k + 2] * breathe;
@@ -271,28 +316,66 @@ export default function OnexaOrb({
           const y2 = y * cp - z1 * sp;
           const z2 = y * sp + z1 * cp;
           const f = D_CAM / (D_CAM - z2);
-          X[i] = cx + x1 * R * f;
-          Y[i] = cy - y2 * R * f;
-          D[i] = Math.max(0, Math.min(1, (z2 + 1) * 0.5));
-        }
-        for (let a = 0; a < N; a += CH) {
-          const b = Math.min(a + CH, N);
-          const dm = D[(a + b) >> 1];
-          let h = 0.5 + 0.5 * Math.sin(cu.phase + (a / N) * 6.2832 * cu.freq + t * cu.rate * 2);
-          h = h * h * h * h;
-          let alpha = cu.a * (0.2 + 0.8 * Math.pow(dm, 1.2)) * (0.3 + 1.1 * h);
-          if (alpha > 1) alpha = 1;
-          ctx.beginPath();
-          ctx.moveTo(X[a], Y[a]);
-          for (let q = a + 1; q <= b; q++) ctx.lineTo(X[q], Y[q]);
-          ctx.lineWidth = cu.w * lw * 4.5;
-          ctx.strokeStyle = `rgba(87,205,255,${(alpha * 0.21).toFixed(3)})`;
-          ctx.stroke();
-          ctx.lineWidth = cu.w * lw;
-          ctx.strokeStyle = `rgba(236,243,255,${alpha.toFixed(3)})`;
-          ctx.stroke();
+          X[base + i] = cx + x1 * R * f;
+          Y[base + i] = cy - y2 * R * f;
+          D[base + i] = Math.max(0, Math.min(1, (z2 + 1) * 0.5));
         }
       }
+
+      const strands = (near: boolean) => {
+        for (let ci = 0; ci < curves.length; ci++) {
+          const cu = curves[ci];
+          const base = ci * STRIDE;
+          for (let a = 0; a < N; a += CH) {
+            const b = Math.min(a + CH, N);
+            const middle = base + ((a + b) >> 1);
+            const dm = D[middle];
+            if (dm >= 0.5 !== near) continue;
+            let h = 0.5 + 0.5 * Math.sin(cu.phase + (a / N) * 6.2832 * cu.freq + t * cu.rate * 2);
+            h = h * h * h * h;
+            let alpha = cu.a * (0.2 + 0.8 * Math.pow(dm, 1.2)) * (0.3 + 1.1 * h);
+            if (alpha > 1) alpha = 1;
+            const distance = Math.hypot(X[middle] - cx, Y[middle] - cy) / glassEdge;
+            // Strands crossing in front soften over the glass, so its surface stays readable.
+            if (near) alpha *= 1 - 0.5 * glassAmount * Math.min(1, Math.max(0, (1.15 - distance) / 0.5));
+            const path = new Path2D();
+            path.moveTo(X[base + a], Y[base + a]);
+            for (let q = a + 1; q <= b; q++) path.lineTo(X[base + q], Y[base + q]);
+            const stroke = (surface: CanvasRenderingContext2D) => {
+              surface.lineWidth = cu.w * lw * 4.5;
+              surface.strokeStyle = `rgba(87,205,255,${(alpha * 0.21).toFixed(3)})`;
+              surface.stroke(path);
+              surface.lineWidth = cu.w * lw;
+              surface.strokeStyle = `rgba(236,243,255,${alpha.toFixed(3)})`;
+              surface.stroke(path);
+            };
+            stroke(ctx);
+            if (!near && back && shared.invalidate && distance < 2) stroke(back);
+          }
+        }
+      };
+
+      if (back && shared.invalidate) {
+        const scale = BEHIND_SIZE / (half * 2);
+        back.setTransform(1, 0, 0, 1, 0, 0);
+        back.globalCompositeOperation = "source-over";
+        back.clearRect(0, 0, BEHIND_SIZE, BEHIND_SIZE);
+        back.globalCompositeOperation = "lighter";
+        back.lineJoin = "round";
+        back.setTransform(scale, 0, 0, scale, (half - cx) * scale, (half - cy) * scale);
+      }
+      strands(false);
+      if (glassAmount > 0) {
+        // The glass shows its own bent view of what is behind it, so clear that area here.
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = `rgba(0,0,0,${glassAmount})`;
+        ctx.beginPath();
+        ctx.arc(cx, cy, glassEdge, 0, 6.2832);
+        ctx.fill();
+        ctx.globalCompositeOperation = "lighter";
+      }
+      strands(true);
+      shared.invalidate?.();
 
       // stardust
       for (let si = 0; si < stars.length; si++) {
@@ -321,6 +404,8 @@ export default function OnexaOrb({
       }
       ctx.globalCompositeOperation = "source-over";
     };
+
+    shared.redraw = () => { if (reduce) draw(0); };
 
     const frame = (now: number) => {
       if (!running) return;
@@ -368,6 +453,7 @@ export default function OnexaOrb({
         stop();
         // The canvas is fixed over the page: without this the last frame stays on top of later sections.
         ctx.clearRect(0, 0, W, H);
+        core.style.visibility = "hidden";
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -385,6 +471,7 @@ export default function OnexaOrb({
 
     return () => {
       stop();
+      shared.redraw = null;
       ro.disconnect();
       visibility.disconnect();
       document.removeEventListener("visibilitychange", onDocumentVisibility);
@@ -395,12 +482,19 @@ export default function OnexaOrb({
 
   return (
     <div ref={posterRef} className={`${styles.poster} ${className}`}>
+      <div ref={coreRef} aria-hidden="true" className={styles.core}>
+        {glass && (
+          <SceneBoundary fallback={null}>
+            <HeroGlassCore link={link} still={reducedMotion} />
+          </SceneBoundary>
+        )}
+      </div>
       <canvas
         ref={canvasRef}
         className={styles.canvas}
         tabIndex={0}
         role="img"
-        aria-label="A slowly rotating sphere of interwoven glowing filaments and stardust."
+        aria-label="A glass energy core inside a slowly rotating sphere of interwoven glowing filaments and stardust."
       />
       <div className={styles.label}>
         <span className={styles.wordmark}>{label}</span>

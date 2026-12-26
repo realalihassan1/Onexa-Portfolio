@@ -29,7 +29,7 @@ const BACKDROP_Z = -14;
 const NAV_HEIGHT = 80;
 
 /** Dark room, hard-edged softboxes, and small warm and violet accents against the brand blue. */
-const STUDIO: StudioPanel[] = [
+export const STUDIO: StudioPanel[] = [
   ["#f4f7ff", 9, [-5, 4, 3], [2.2, 6]],
   ["#ffffff", 7, [1, 7, 1], [6, 1.4]],
   ["#1677ff", 9, [6, 0.5, -1], [1.6, 8]],

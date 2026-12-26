@@ -159,6 +159,8 @@ export default function ServicesSection() {
               <ServicesWorld position={position} reducedMotion={reducedMotion} panelOpen={panelOpen} onSelect={onSelect} active={scene.visible} />
             </SceneBoundary>
           )}
+          {/* Lets the stars and the blue light come up gradually out of the hero above. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[24%] bg-[linear-gradient(to_bottom,var(--midnight-black)_0%,rgb(8_11_20/.88)_16%,rgb(8_11_20/.58)_42%,rgb(8_11_20/.2)_72%,transparent)]" />
         </div>
 
         <h2 id="services-title" className="pointer-events-none absolute left-5 top-24 z-10 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[.28em] text-[var(--electric-blue)] sm:left-8 lg:left-14 [@media(max-height:519px)]:top-20">

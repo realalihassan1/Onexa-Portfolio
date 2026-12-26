@@ -31,6 +31,16 @@
   opacity: calc(1 - var(--intro-progress, 0));
 }
 
+/* The glass core, placed under the filaments and moved with them. */
+.core {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .canvas {
   position: absolute;
   inset: 0;
