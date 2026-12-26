@@ -27,8 +27,9 @@ export default function Navigation() {
   return (
     <header aria-hidden={!introPassed} inert={!introPassed} className={`fixed inset-x-0 top-0 z-50 border-b transition-all duration-500 ${introPassed ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0 pointer-events-none"} ${scrolled ? "border-white/10 bg-[var(--midnight-black)]/85 shadow-lg shadow-black/10 backdrop-blur-xl" : "border-transparent bg-transparent"}`}>
       <nav aria-label="Main navigation" className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-14">
-        <a href="#home" onClick={() => setOpen(false)} className="text-xl font-semibold tracking-[0.18em] text-[var(--metallic-silver)]" aria-label="ONEXA home">
-          ONE<span className="text-[var(--electric-blue)]">XA</span><span className="text-[var(--electric-blue)]">.</span>
+        <a href="#home" onClick={() => setOpen(false)} className="flex min-h-11 items-center" aria-label="ONEXA home">
+          {/* eslint-disable-next-line @next/next/no-img-element -- small static brand file, no resizing needed */}
+          <img src="/onexa-logo.png" alt="" width={992} height={303} className="h-7 w-auto" />
         </a>
 
         <div className="hidden items-center gap-8 md:flex">
