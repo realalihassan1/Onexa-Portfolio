@@ -164,6 +164,31 @@ export function AutomationSculpture({ kit, compact, still }: SculptureProps) {
   </>;
 }
 
+/** Radius of the glass shell in the sculpture above. */
+export const GLASS_ORB_RADIUS = 0.56;
+
+/** The part of each link that runs from the core to the inside of the glass. */
+const innerLinks = automationLinks.map((curve) => {
+  const [start, middle, end] = [0, 0.16, 0.32].map((t) => curve.getPoint(t));
+  return new THREE.QuadraticBezierCurve3(start, middle, end);
+});
+
+function createGlassOrb(compact: boolean) {
+  const { core, shell, ...rest } = createAutomation(compact);
+  Object.values(rest).forEach((item) => item.dispose());
+  return { core, shell };
+}
+
+/** Only the centre of the sculpture above: its glass, cut core and travelling lights. Used by the hero. */
+export function GlassEnergyOrb({ kit, compact, still }: SculptureProps) {
+  const geometry = useGeometry(createGlassOrb, compact);
+  return <>
+    <Spin speed={-0.22} still={still}><mesh geometry={geometry.core} material={kit.obsidian} /></Spin>
+    <mesh geometry={geometry.shell} material={kit.bubble} />
+    <Energy curves={innerLinks} kit={kit} still={still} size={0.017} perCurve={2} />
+  </>;
+}
+
 /* 02: Custom Software. Interlocking machined frames around a chamfered block and glass layers. */
 
 /** The twelve edges of a cube, cut as square bars with corner blocks. */
