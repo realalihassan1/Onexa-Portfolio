@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import { CAMERA_DISTANCE, GLASS_OUTLINE, wrapRadius, type GlassLink } from "./heroGlass";
+import { CAMERA_DISTANCE, GLASS_OUTLINE, type GlassLink } from "./heroGlass";
 import { hasWebGL, SceneBoundary } from "./Services";
 import styles from "../OnexaOrb.module.css";
 
@@ -29,7 +29,6 @@ type Star = {
   x: number;
   y: number;
   z: number;
-  r: number;
   size: number;
   tw: number;
   tr: number;
@@ -59,7 +58,9 @@ export default function OnexaOrb({
     const ctx = cv.getContext("2d");
     if (!ctx) return;
 
-    /* The glass orb is a separate 3D layer under this canvas; see HeroGlassCore. */
+    /* The glass orb is a separate 3D layer under this canvas; see HeroGlassCore.
+       Without WebGL it cannot be shown, so a globe of filaments is drawn here instead. */
+    const filaments = !hasWebGL();
     link.current ??= { live: false, invalidate: null, redraw: null };
     const shared = link.current;
 
@@ -123,7 +124,7 @@ export default function OnexaOrb({
     };
 
     // 1. Wave bands: weave above and below a tilted equator (the knotted look).
-    for (let c = 0; c < (lowPower ? 9 : 13); c++) {
+    for (let c = 0; filaments && c < (lowPower ? 9 : 13); c++) {
       const mm = randRot();
       const k = 2 + Math.floor(rand() * 4);
       const A = 0.45 + rand() * 0.75;
@@ -142,7 +143,7 @@ export default function OnexaOrb({
     }
 
     // 2. Small circles: flat rings pressed onto the sphere at random tilts (the rosette).
-    for (let c = 0; c < (lowPower ? 6 : 8); c++) {
+    for (let c = 0; filaments && c < (lowPower ? 6 : 8); c++) {
       const mm = randRot();
       const al = 0.55 + rand() * 0.8;
       const sc = 0.8 + rand() * 0.22;
@@ -157,7 +158,7 @@ export default function OnexaOrb({
     }
 
     // 3. Inner filaments: smaller and dimmer, they give the orb its depth.
-    for (let c = 0; c < (lowPower ? 2 : 3); c++) {
+    for (let c = 0; filaments && c < (lowPower ? 2 : 3); c++) {
       const mm = randRot();
       const al = 0.7 + rand() * 0.7;
       const sc = 0.52 + rand() * 0.24;
@@ -173,7 +174,7 @@ export default function OnexaOrb({
 
     /* ---------- stardust ---------- */
     const stars: Star[] = [];
-    for (let i = 0; i < (lowPower ? 55 : 90); i++) {
+    for (let i = 0; filaments && i < (lowPower ? 55 : 90); i++) {
       const u = rand(), v = rand(), w = rand();
       const th = u * 6.283;
       const ph = Math.acos(2 * v - 1);
@@ -182,7 +183,6 @@ export default function OnexaOrb({
         x: r * Math.sin(ph) * Math.cos(th),
         y: r * Math.cos(ph),
         z: r * Math.sin(ph) * Math.sin(th),
-        r,
         size: 0.4 + rand() * rand() * 1.5,
         tw: rand() * 6.283,
         tr: 0.8 + rand() * 2.4,
@@ -201,13 +201,13 @@ export default function OnexaOrb({
     let visible = true;
     let running = false;
     const FRAME_INTERVAL = 1000 / 24;
-    // Projected points of every filament: the far half is drawn first, then the near half.
+    // Projected points of every filament.
     const STRIDE = N + 1;
     const X = new Float32Array(curves.length * STRIDE);
     const Y = new Float32Array(curves.length * STRIDE);
     const D = new Float32Array(curves.length * STRIDE);
     const D_CAM = CAMERA_DISTANCE;
-    /** 0 without the glass core, 1 when it is fully shown. */
+    /** 0 before the glass has been drawn, 1 when it is fully shown. */
     let glassAmount = 0;
     let lastTime = 0;
     let coreSize = 0;
@@ -269,7 +269,7 @@ export default function OnexaOrb({
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
       const breathe = 1 + 0.012 * Math.sin(t * 1.3);
 
-      // Keep the glass core centred in the globe. It is laid out at its largest size and only ever scaled down.
+      // Keep the glass core centred in the glow. It is laid out at its largest size and only ever scaled down.
       const elapsed = Math.min(0.1, Math.max(0, t - lastTime));
       lastTime = t;
       glassAmount = !shared.live ? 0 : reduce ? 1 : Math.min(1, glassAmount + elapsed / 0.9);
@@ -303,19 +303,13 @@ export default function OnexaOrb({
       ctx.arc(cx, cy, halo, 0, 6.2832);
       ctx.fill();
 
-      const settled = glassAmount * glassAmount * (3 - 2 * glassAmount);
       // filaments: where each one runs this frame
       for (let ci = 0; ci < curves.length; ci++) {
         const pts = curves[ci].pts;
         const base = ci * STRIDE;
         for (let i = 0; i <= N; i++) {
           const k = (i % N) * 3;
-          let swell = breathe;
-          if (glassAmount > 0) {
-            const radius = Math.hypot(pts[k], pts[k + 1], pts[k + 2]);
-            swell *= 1 + (wrapRadius(radius) / radius - 1) * settled;
-          }
-          const x = pts[k] * swell, y = pts[k + 1] * swell, z = pts[k + 2] * swell;
+          const x = pts[k] * breathe, y = pts[k + 1] * breathe, z = pts[k + 2] * breathe;
           const x1 = x * cyw + z * syw;
           const z1 = -x * syw + z * cyw;
           const y2 = y * cp - z1 * sp;
@@ -327,38 +321,30 @@ export default function OnexaOrb({
         }
       }
 
-      const strands = (near: boolean) => {
-        for (let ci = 0; ci < curves.length; ci++) {
-          const cu = curves[ci];
-          const base = ci * STRIDE;
-          for (let a = 0; a < N; a += CH) {
-            const b = Math.min(a + CH, N);
-            const middle = base + ((a + b) >> 1);
-            const dm = D[middle];
-            if (dm >= 0.5 !== near) continue;
-            let h = 0.5 + 0.5 * Math.sin(cu.phase + (a / N) * 6.2832 * cu.freq + t * cu.rate * 2);
-            h = h * h * h * h;
-            let alpha = cu.a * (0.2 + 0.8 * Math.pow(dm, 1.2)) * (0.3 + 1.1 * h);
-            if (alpha > 1) alpha = 1;
-            const distance = Math.hypot(X[middle] - cx, Y[middle] - cy) / glassEdge;
-            // Strands crossing in front soften towards the middle of the glass, so its surface stays readable.
-            if (near) alpha *= 1 - 0.88 * settled * Math.min(1, Math.max(0, (1 - distance) / 0.3));
-            ctx.beginPath();
-            ctx.moveTo(X[base + a], Y[base + a]);
-            for (let q = a + 1; q <= b; q++) ctx.lineTo(X[base + q], Y[base + q]);
-            ctx.lineWidth = cu.w * lw * 4.5;
-            ctx.strokeStyle = `rgba(87,205,255,${(alpha * 0.21).toFixed(3)})`;
-            ctx.stroke();
-            ctx.lineWidth = cu.w * lw;
-            ctx.strokeStyle = `rgba(236,243,255,${alpha.toFixed(3)})`;
-            ctx.stroke();
-          }
+      for (let ci = 0; ci < curves.length; ci++) {
+        const cu = curves[ci];
+        const base = ci * STRIDE;
+        for (let a = 0; a < N; a += CH) {
+          const b = Math.min(a + CH, N);
+          const dm = D[base + ((a + b) >> 1)];
+          let h = 0.5 + 0.5 * Math.sin(cu.phase + (a / N) * 6.2832 * cu.freq + t * cu.rate * 2);
+          h = h * h * h * h;
+          let alpha = cu.a * (0.2 + 0.8 * Math.pow(dm, 1.2)) * (0.3 + 1.1 * h);
+          if (alpha > 1) alpha = 1;
+          ctx.beginPath();
+          ctx.moveTo(X[base + a], Y[base + a]);
+          for (let q = a + 1; q <= b; q++) ctx.lineTo(X[base + q], Y[base + q]);
+          ctx.lineWidth = cu.w * lw * 4.5;
+          ctx.strokeStyle = `rgba(87,205,255,${(alpha * 0.21).toFixed(3)})`;
+          ctx.stroke();
+          ctx.lineWidth = cu.w * lw;
+          ctx.strokeStyle = `rgba(236,243,255,${alpha.toFixed(3)})`;
+          ctx.stroke();
         }
-      };
+      }
 
-      strands(false);
       if (glassAmount > 0) {
-        // The glass hides the far half of the globe, so clear that area here.
+        // The glow belongs around the glass, not over it.
         ctx.globalCompositeOperation = "destination-out";
         ctx.fillStyle = `rgba(0,0,0,${glassAmount})`;
         ctx.beginPath();
@@ -366,25 +352,21 @@ export default function OnexaOrb({
         ctx.fill();
         ctx.globalCompositeOperation = "lighter";
       }
-      strands(true);
       shared.invalidate?.();
 
       // stardust
       for (let si = 0; si < stars.length; si++) {
         const st = stars[si];
-        // The orb has stardust of its own, so the globe's moves out to the filaments.
-        const swell = 1 + (wrapRadius(0.5 + st.r * 0.52) / Math.max(0.05, st.r) - 1) * settled;
         const sx1 = st.x * cyw + st.z * syw;
         const sz1 = -st.x * syw + st.z * cyw;
         const sy2 = st.y * cp - sz1 * sp;
         const sz2 = st.y * sp + sz1 * cp;
         const sf = D_CAM / (D_CAM - sz2);
-        const px = cx + sx1 * swell * R * sf;
-        const py = cy - sy2 * swell * R * sf;
+        const px = cx + sx1 * R * sf;
+        const py = cy - sy2 * R * sf;
         const dd = Math.max(0, Math.min(1, (sz2 + 1) * 0.5));
         const tw = 0.5 + 0.5 * Math.sin(t * st.tr + st.tw);
-        const covered = sz2 < 0 && Math.hypot(px - cx, py - cy) < glassEdge ? 1 - settled : 1;
-        const al = (0.2 + 0.8 * tw) * (0.3 + 0.7 * dd) * covered;
+        const al = (0.2 + 0.8 * tw) * (0.3 + 0.7 * dd);
         const rad = st.size * lw;
         ctx.fillStyle = `rgba(225,241,255,${al.toFixed(3)})`;
         ctx.beginPath();
@@ -489,7 +471,7 @@ export default function OnexaOrb({
         className={styles.canvas}
         tabIndex={0}
         role="img"
-        aria-label="A glass energy core inside a slowly rotating sphere of interwoven glowing filaments and stardust."
+        aria-label="A glowing glass orb with ribbons of blue light moving inside it."
       />
       <div className={styles.label}>
         <span className={styles.wordmark}>{label}</span>
