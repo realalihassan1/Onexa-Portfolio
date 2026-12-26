@@ -58,12 +58,8 @@ function ScreenArtwork({ image, activation, width, height }: { image: string; ac
   const material = useRef<THREE.MeshBasicMaterial>(null);
   const [texture, setTexture] = useState<ProjectTexture | null>(null);
   useEffect(() => {
-    if (texture) console.log("screen material state", image, Boolean(material.current?.map), material.current?.opacity);
-  }, [image, texture]);
-  useEffect(() => {
     let cancelled = false;
     loadProjectTexture(image).then((loadedTexture) => {
-      console.log("project panel texture ready", image, loadedTexture.image.width, loadedTexture.image.height);
       if (!cancelled) setTexture(loadedTexture);
     }).catch(() => undefined);
     return () => { cancelled = true; };
@@ -133,7 +129,6 @@ function MainDisplay({ project, index, progress }: { project: ExhibitionProject;
   useEffect(() => {
     let cancelled = false;
     loadProjectTexture(project.image).then((loadedTexture) => {
-      console.log("main project texture ready", project.image, loadedTexture.image.width, loadedTexture.image.height);
       if (!cancelled) setTexture(loadedTexture);
     }).catch(() => undefined);
     return () => { cancelled = true; };
@@ -344,7 +339,6 @@ function CameraRig({ progress, reducedMotion }: { progress: { current: number };
 
 export default function ProjectExhibitionWorld({ progress, reducedMotion, projects, active }: WorldProps) {
   useEffect(() => {
-    console.log("project exhibition mounted", projects.length);
     return () => {
       projectTextures.forEach((texture) => texture.dispose());
       projectTextures.clear();

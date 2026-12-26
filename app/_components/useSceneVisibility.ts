@@ -2,10 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** Preloads a scene just before it enters view and stops its render loop offscreen. */
+/** Keeps a scene ready while it is near the view, and stops its render loop offscreen. */
 export function useSceneVisibility<T extends HTMLElement>() {
   const ref = useRef<T>(null);
-  const hasBeenVisible = useRef(false);
   const [shouldRender, setShouldRender] = useState(false);
   const [visible, setVisible] = useState(false);
 
@@ -14,16 +13,12 @@ export function useSceneVisibility<T extends HTMLElement>() {
     if (!element) return;
 
     const preloadObserver = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      setShouldRender(true);
+      setShouldRender(entry.isIntersecting);
     }, { rootMargin: "700px 0px" });
 
     const visibilityObserver = new IntersectionObserver(([entry]) => {
       setVisible(entry.isIntersecting);
-      if (entry.isIntersecting) {
-        hasBeenVisible.current = true;
-        setShouldRender(true);
-      }
+      if (entry.isIntersecting) setShouldRender(true);
     });
 
     preloadObserver.observe(element);
@@ -33,11 +28,6 @@ export function useSceneVisibility<T extends HTMLElement>() {
       visibilityObserver.disconnect();
     };
   }, []);
-
-  useEffect(() => {
-    if (!shouldRender || visible || !hasBeenVisible.current) return;
-    setShouldRender(false);
-  }, [shouldRender, visible]);
 
   return { ref, shouldRender, visible };
 }
