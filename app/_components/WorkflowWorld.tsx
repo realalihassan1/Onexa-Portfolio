@@ -1,275 +1,380 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef, type MutableRefObject } from "react";
+import { PerformanceMonitor } from "@react-three/drei";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
+import {
+  createJourneyMaterials, DesignInstallation, DevelopInstallation, DiscoverInstallation, EvolveInstallation, INSTALLATION_RADIUS, StrategyInstallation,
+} from "./JourneyInstallations";
+import { processSteps } from "./processSteps";
 import { getAdaptiveDpr } from "./useSceneVisibility";
+import { useStudioReflections, type StudioPanel } from "./useStudioReflections";
 
-type SceneProps = { progress: MutableRefObject<number>; reducedMotion: boolean };
+type SceneProps = {
+  /** Continuous position in the journey: 0 is the first step, 4 the last. */
+  position: RefObject<number>;
+  reducedMotion: boolean;
+};
 type Props = SceneProps & { active: boolean };
-type Pose = readonly [number, number, number, number];
 
-const corePoses: Pose[] = [
-  [0, 0, 0, 0.76], [0, 0, 0, 0.82], [0, 0, 0, 0.72], [0, 0, 0, 0.75], [0, 0, 0, 0.82],
-];
-const framePoses: Pose[] = [
-  [0, 0, -0.25, 0.52], [0, 0, -0.18, 0.72], [0, 0, -0.12, 0.9], [0, 0, -0.05, 1], [0, 0, 0, 1.12],
-];
-const centerPoses: Pose[] = [
-  [0, 0, 0, 0.25], [0, 0, 0, 0.48], [0, 0, 0, 0.62], [0, 0, 0, 0.68], [0, 0, 0, 0.88],
+const INSTALLATIONS = [DiscoverInstallation, StrategyInstallation, DesignInstallation, DevelopInstallation, EvolveInstallation];
+const LAST = INSTALLATIONS.length - 1;
+const BACKGROUND = "#080B14";
+const FOV = 38;
+const HALF_TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+/** Distance travelled between two steps. */
+const SPACING = 17;
+const FLOOR = -2.9;
+
+/** Where each installation stands across the hall, so the path weaves. */
+const STATION_X = [0, 1.6, -2.2, 1.4, -0.6];
+
+/**
+ * Where each installation sits on screen, as fractions of half the view (x right, y up),
+ * and its size as a fraction of the view height. The HTML layouts leave these areas free.
+ * The last step is fitted above its centred text instead.
+ */
+const WIDE = [
+  { x: 0.42, y: 0.0, size: 0.35 },
+  { x: 0.0, y: 0.2, size: 0.31 },
+  { x: -0.46, y: -0.05, size: 0.3 },
+  { x: 0.45, y: -0.13, size: 0.32 },
 ];
 
-function applyPose(group: THREE.Group | null, poses: Pose[], progress: number) {
-  if (!group) return;
-  const frame = Math.min(4, progress * 5);
-  const index = Math.min(3, Math.floor(frame));
-  const mix = frame >= 4 ? 1 : frame - index;
-  const from = poses[index];
-  const to = poses[index + 1];
-  group.position.set(
-    THREE.MathUtils.lerp(from[0], to[0], mix),
-    THREE.MathUtils.lerp(from[1], to[1], mix),
-    THREE.MathUtils.lerp(from[2], to[2], mix),
-  );
-  group.scale.setScalar(THREE.MathUtils.lerp(from[3], to[3], mix));
+/** Neutral gallery light: broad white panels, a dark room, and one blue edge. */
+const STUDIO: StudioPanel[] = [
+  ["#ffffff", 5, [-3, 6, 2], [7, 2]],
+  ["#dfe8f7", 4, [6, 2, 4], [1.2, 7]],
+  ["#fff0dc", 2.6, [-6, 0, 4], [1, 6]],
+  ["#1677ff", 5, [5, -2, -4], [2, 5]],
+  ["#33435f", 0.9, [0, 0, 8], [10, 5]],
+];
+
+type Station = { x: number; camera: THREE.Vector3 };
+
+/** Centres an installation in the free band between the navigation and the text below it (all in pixels). */
+function fitAbove(top: number, bottom: number, height: number, largest: number, smallest = 0) {
+  const radius = Math.max(smallest, Math.min(largest, (bottom - top) / 2.12));
+  const centre = Math.max(top + radius, (top + bottom) / 2);
+  return { y: 1 - (centre / height) * 2, size: radius / height };
 }
 
-function ProjectSeed({ progress, reducedMotion }: SceneProps) {
-  const root = useRef<THREE.Group>(null);
-  const crystal = useRef<THREE.Group>(null);
-  const scanRing = useRef<THREE.Mesh>(null);
-  const scanSheet = useRef<THREE.Mesh>(null);
-  const nodes = useMemo(() => Array.from({ length: 17 }, (_, index) => {
-    const phi = Math.acos(-1 + (2 * index) / 17);
-    const theta = Math.sqrt(17 * Math.PI) * phi;
-    return new THREE.Vector3(Math.cos(theta) * Math.sin(phi), Math.sin(theta) * Math.sin(phi), Math.cos(phi));
-  }), []);
-  const links = useMemo(() => {
-    const points: number[] = [];
-    nodes.forEach((a, i) => nodes.forEach((b, j) => {
-      if (j > i && a.distanceTo(b) < 0.82) points.push(a.x * 0.95, a.y * 0.95, a.z * 0.95, b.x * 0.95, b.y * 0.95, b.z * 0.95);
-    }));
-    return new Float32Array(points);
-  }, [nodes]);
-  useFrame((state, delta) => {
-    const p = progress.current;
-    applyPose(root.current, corePoses, p);
-    const scan = 1 - THREE.MathUtils.smoothstep(p, 0.12, 0.39);
-    if (scanRing.current) {
-      scanRing.current.rotation.x = 0.55 + p * 0.8;
-      scanRing.current.rotation.z = state.clock.elapsedTime * (reducedMotion ? 0 : 0.15);
-      scanRing.current.scale.setScalar(1 + (1 - scan) * 0.45);
-    }
-    if (scanSheet.current) {
-      scanSheet.current.position.y = Math.sin(p * Math.PI * 5) * 0.75;
-      const material = scanSheet.current.material as THREE.MeshBasicMaterial;
-      material.opacity = 0.28 * scan;
-    }
-    if (!reducedMotion && crystal.current) {
-      crystal.current.rotation.y += delta * 0.1;
-      crystal.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.18) * 0.06;
-    }
+function getStations(width: number, height: number): Station[] {
+  const aspect = width / height;
+  const beside = height < 520 && aspect > 1;
+  // Matches the CSS breakpoint, which counts the scrollbar while the canvas width does not.
+  const stacked = window.innerWidth < 1024 && !beside;
+  return STATION_X.map((x, i) => {
+    const pose = beside ? { x: 0.48, y: -0.12, size: 0.32 }
+      : stacked ? { x: [0.12, 0, -0.1, 0.1, 0][i], ...fitAbove(118, height - 400, height, Math.min(height * 0.24, width * 0.4), height * 0.16) }
+        : i === LAST ? { x: 0, ...fitAbove(92, height - 296 - width * 0.048, height, height * 0.235, 70) } : WIDE[i];
+    // Never wider than the screen allows, however tall it is.
+    const size = stacked ? pose.size : Math.min(pose.size, 0.25 * aspect);
+    const distance = INSTALLATION_RADIUS / (2 * HALF_TAN * size);
+    return { x, camera: new THREE.Vector3(x - pose.x * HALF_TAN * distance * aspect, -pose.y * HALF_TAN * distance, -i * SPACING + distance) };
   });
-  return <group ref={root}>
-    <group ref={crystal}>
-      <mesh>
-        <icosahedronGeometry args={[0.78, 1]} />
-        <meshPhysicalMaterial color="#101725" emissive="#082b55" emissiveIntensity={0.48} metalness={0.62} roughness={0.26} clearcoat={0.75} />
-      </mesh>
-      <mesh scale={1.03} rotation={[0.2, 0.42, 0.1]}>
-        <icosahedronGeometry args={[0.78, 1]} />
-        <meshBasicMaterial color="#00A8FF" wireframe transparent opacity={0.38} />
-      </mesh>
-      <lineSegments>
-        <bufferGeometry><bufferAttribute attach="attributes-position" args={[links, 3]} /></bufferGeometry>
-        <lineBasicMaterial color="#1677FF" transparent opacity={0.56} />
-      </lineSegments>
-      {nodes.map((point, i) => <mesh key={i} position={point.clone().multiplyScalar(0.95).toArray()}>
-        <sphereGeometry args={[i % 3 === 0 ? 0.045 : 0.026, 10, 10]} />
-        <meshBasicMaterial color={i % 3 === 0 ? "#00A8FF" : "#1677FF"} />
-      </mesh>)}
-    </group>
-    <mesh ref={scanRing} rotation={[0.55, 0.2, 0]}>
-      <torusGeometry args={[1.42, 0.018, 8, 144]} />
-      <meshPhysicalMaterial color="#1677FF" emissive="#0066FF" emissiveIntensity={0.75} metalness={0.78} roughness={0.22} />
-    </mesh>
-    <mesh ref={scanSheet} rotation={[0, 0, 0]}>
-      <planeGeometry args={[2.25, 0.016]} />
-      <meshBasicMaterial color="#75fff0" transparent opacity={0.28} side={THREE.DoubleSide} depthWrite={false} />
-    </mesh>
-    <pointLight color="#00A8FF" intensity={8} distance={4} />
-  </group>;
 }
 
-function FragmentCloud({ progress, reducedMotion }: SceneProps) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
-  const directions = useMemo(() => Array.from({ length: 36 }, (_, index) => {
-    const phi = Math.acos(-1 + (2 * index) / 36);
-    const theta = Math.sqrt(36 * Math.PI) * phi;
-    return new THREE.Vector3(Math.cos(theta) * Math.sin(phi), Math.sin(theta) * Math.sin(phi), Math.cos(phi));
-  }), []);
-  const dummy = useMemo(() => new THREE.Object3D(), []);
+/** Sideways offsets where the thread enters and leaves each installation, chosen to stay clear of the text. */
+const THREAD_IN = [-1.6, 0.2, -0.5, 1.2];
+const THREAD_OUT = [1.6, -3, 0, 2.4];
+/** Sideways offset of each step number behind its installation. */
+const SIGN_X = [-2.4, 2.4, -2.4, 2.4, 0];
+
+/** The thread runs along the floor, rises through each installation and ends in the last one. */
+const threadCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-5, FLOOR + 0.05, 14), new THREE.Vector3(-3, FLOOR + 0.05, 6),
+  ...STATION_X.flatMap((x, i) => {
+    const z = -i * SPACING;
+    const centre = new THREE.Vector3(x, i === 1 ? -0.5 : 0, z);
+    return i === LAST ? [new THREE.Vector3(x + 4, FLOOR + 0.05, z - 1), new THREE.Vector3(x + 1.4, FLOOR + 0.3, z - 4), centre]
+      : [new THREE.Vector3(x + THREAD_IN[i], FLOOR + 0.5, z + 3.6), centre.clone().add(new THREE.Vector3(0, -2.2, -2.4)), new THREE.Vector3(x + THREAD_OUT[i], FLOOR + 0.05, z - 7)];
+  }),
+], false, "centripetal");
+
+const threadFragment = /* glsl */ `
+  varying vec2 vUv;
+  varying float vDepth;
+  uniform float uTime;
+  void main() {
+    float pulse = pow(0.5 + 0.5 * sin((vUv.x * 70.0 - uTime * 0.7) * 6.28318 / 4.0), 18.0);
+    vec3 color = mix(vec3(0.0, 0.18, 0.72), vec3(0.45, 0.78, 1.0), pulse) * (0.75 + pulse * 1.4);
+    gl_FragColor = vec4(mix(color, vec3(0.0024, 0.0033, 0.007), smoothstep(12.0, 38.0, vDepth)), 1.0);
+    #include <colorspace_fragment>
+  }`;
+
+const floorFragment = /* glsl */ `
+  varying vec3 vWorld;
+  varying float vDepth;
+  uniform vec3 uBase;
+  uniform vec2 uStations[5];
+  uniform vec3 uTint;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  void main() {
+    vec3 color = uBase * 0.72;
+    // Light pools under each installation, stretched towards the viewer like a polished floor.
+    for (int i = 0; i < 5; i++) {
+      vec2 d = (vWorld.xz - uStations[i]) * vec2(0.34, 0.2);
+      color += uTint * exp(-dot(d, d) * 1.7) * 0.055;
+    }
+    // Large stone slabs with fine joints.
+    vec2 cell = abs(fract(vWorld.xz / vec2(4.0, 5.0)) - 0.5);
+    vec2 width = fwidth(vWorld.xz / vec2(4.0, 5.0)) * 1.2;
+    float joint = max(smoothstep(0.5 - width.x, 0.5, cell.x), smoothstep(0.5 - width.y, 0.5, cell.y));
+    color *= 1.0 - joint * 0.45;
+    color = mix(color, uBase, smoothstep(9.0, 34.0, vDepth));
+    gl_FragColor = vec4(color + (hash(gl_FragCoord.xy) - 0.5) / 420.0, 1.0);
+    #include <colorspace_fragment>
+  }`;
+
+const worldVertex = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorld;
+  varying float vDepth;
+  void main() {
+    vUv = uv;
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorld = world.xyz;
+    vec4 view = viewMatrix * world;
+    vDepth = -view.z;
+    gl_Position = projectionMatrix * view;
+  }`;
+
+const dustVertex = /* glsl */ `
+  attribute float aSeed;
+  uniform float uTime, uPixel, uCamera;
+  varying float vAlpha;
+  void main() {
+    vec3 p = position;
+    p.x += sin(uTime * 0.07 + aSeed * 50.0) * 0.6;
+    p.y += sin(uTime * 0.05 + aSeed * 90.0) * 0.5;
+    // Dust repeats along the hall, so a small amount fills the whole journey.
+    p.z = uCamera - mod(uCamera - p.z, 26.0) + 1.0;
+    vec4 view = viewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * view;
+    gl_PointSize = (0.012 + aSeed * aSeed * 0.028) * uPixel / -view.z;
+    vAlpha = (0.12 + 0.4 * fract(aSeed * 17.0)) * smoothstep(1.0, 4.0, -view.z) * smoothstep(25.0, 14.0, -view.z);
+  }`;
+
+const dustFragment = /* glsl */ `
+  varying float vAlpha;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    gl_FragColor = vec4(vec3(0.78, 0.85, 0.96), vAlpha * smoothstep(1.0, 0.0, d));
+  }`;
+
+function Dust({ still, compact }: { still: boolean; compact: boolean }) {
+  const { gl, size } = useThree();
+  const count = compact ? 90 : 220;
+  const data = useMemo(() => {
+    let seed = 11;
+    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const position = new Float32Array(count * 3);
+    const seeds = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      position.set([(random() - 0.5) * 20, FLOOR + random() * 8, -random() * 26], i * 3);
+      seeds[i] = random();
+    }
+    return { position, seeds };
+  }, [count]);
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uPixel: { value: 1 }, uCamera: { value: 0 } }), []);
+  const material = useRef<THREE.ShaderMaterial>(null);
   useFrame((state) => {
-    if (!mesh.current) return;
-    const p = progress.current;
-    const scatter = THREE.MathUtils.smoothstep(p, 0.12, 0.42);
-    const align = THREE.MathUtils.smoothstep(p, 0.48, 0.7);
-    directions.forEach((direction, index) => {
-      const angle = index * 2.399 + (reducedMotion ? 0 : state.clock.elapsedTime * 0.025);
-      const initialRadius = 0.52 + (index % 5) * 0.045;
-      const expandedRadius = 1.55 + (index % 4) * 0.16;
-      const orbitRadius = THREE.MathUtils.lerp(initialRadius, expandedRadius, scatter);
-      const clusteredX = Math.cos(angle) * (0.62 + (index % 4) * 0.2);
-      const clusteredY = ((index % 9) - 4) * 0.23;
-      const x = THREE.MathUtils.lerp(direction.x * orbitRadius, clusteredX, align);
-      const y = THREE.MathUtils.lerp(direction.y * orbitRadius, clusteredY, align);
-      const z = THREE.MathUtils.lerp(direction.z * orbitRadius * 0.72, direction.z * 0.62, align);
-      const size = (0.035 + (index % 4) * 0.018) * (0.7 + scatter * 0.35);
-      dummy.position.set(x, y, z);
-      dummy.rotation.set(angle * 0.4, angle, angle * 0.7);
-      dummy.scale.set(size * (1 + (index % 3) * 0.8), size, size * (1 + (index % 2)));
-      dummy.updateMatrix();
-      mesh.current!.setMatrixAt(index, dummy.matrix);
-    });
-    mesh.current.instanceMatrix.needsUpdate = true;
+    if (!material.current) return;
+    const { uTime, uPixel, uCamera } = material.current.uniforms;
+    uTime.value = still ? 0 : state.clock.elapsedTime;
+    uPixel.value = (size.height * gl.getPixelRatio()) / (2 * HALF_TAN);
+    uCamera.value = state.camera.position.z;
   });
-  return <instancedMesh ref={mesh} args={[undefined, undefined, directions.length]}>
-    <icosahedronGeometry args={[1, 0]} />
-    <meshStandardMaterial color="#101725" emissive="#082b55" emissiveIntensity={0.52} metalness={0.66} roughness={0.27} />
+  return <points key={count} frustumCulled={false} renderOrder={3}>
+    <bufferGeometry>
+      <bufferAttribute attach="attributes-position" args={[data.position, 3]} />
+      <bufferAttribute attach="attributes-aSeed" args={[data.seeds, 1]} />
+    </bufferGeometry>
+    <shaderMaterial ref={material} uniforms={uniforms} vertexShader={dustVertex} fragmentShader={dustFragment} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+  </points>;
+}
+
+/** Step numbers drawn once each, to stand in the hall like exhibition signage. */
+function useNumerals() {
+  const textures = useMemo(() => processSteps.map(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 768;
+    canvas.height = 512;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    return texture;
+  }), []);
+  useEffect(() => {
+    let cancelled = false;
+    const font = `500 560px ${getComputedStyle(document.body).fontFamily}`;
+    const draw = () => {
+      if (cancelled) return;
+      textures.forEach((texture, i) => {
+        const context = (texture.image as HTMLCanvasElement).getContext("2d");
+        if (!context) return;
+        context.clearRect(0, 0, 768, 512);
+        context.font = font;
+        context.letterSpacing = "-24px";
+        context.textAlign = "center";
+        context.textBaseline = "alphabetic";
+        context.fillStyle = "#fff";
+        context.fillText(processSteps[i].number, 372, 456, 760);
+        texture.needsUpdate = true;
+      });
+    };
+    document.fonts.load(font).then(draw, draw);
+    return () => { cancelled = true; };
+  }, [textures]);
+  useEffect(() => () => textures.forEach((texture) => texture.dispose()), [textures]);
+  return textures;
+}
+
+/** Tall fins on both sides give the hall its scale and make the travel readable. */
+function Hall({ compact }: { compact: boolean }) {
+  const fins = useRef<THREE.InstancedMesh>(null);
+  const count = compact ? 32 : 56;
+  useEffect(() => {
+    if (!fins.current) return;
+    const part = new THREE.Object3D();
+    for (let i = 0; i < count; i++) {
+      const side = i % 2 ? 1 : -1;
+      const step = Math.floor(i / 2);
+      part.position.set(side * (compact ? 6.4 : 10.5), FLOOR + 5.5, 12 - step * (compact ? 6.4 : 3.6));
+      part.rotation.y = side * 0.5;
+      part.updateMatrix();
+      fins.current.setMatrixAt(i, part.matrix);
+    }
+    fins.current.instanceMatrix.needsUpdate = true;
+  }, [count, compact]);
+  return <instancedMesh key={count} ref={fins} args={[undefined, undefined, count]} frustumCulled={false}>
+    <boxGeometry args={[0.12, 11, 1.1]} />
+    <meshStandardMaterial color="#1b2436" metalness={0.6} roughness={0.5} />
   </instancedMesh>;
 }
 
-function ArchitecturalFrame({ reducedMotion }: { reducedMotion: boolean }) {
-  const root = useRef<THREE.Group>(null);
-  useFrame((state, delta) => {
-    if (root.current) {
-      root.current.rotation.y = reducedMotion ? 0 : Math.sin(state.clock.elapsedTime * 0.16) * 0.09;
-      root.current.rotation.z = reducedMotion ? 0 : Math.sin(state.clock.elapsedTime * 0.12) * 0.035;
+function Journey({ position, reducedMotion }: SceneProps) {
+  const { size } = useThree();
+  const compact = window.innerWidth < 768;
+  // Refraction needs a second pass over the scene, so small or weak devices get simpler glass.
+  const rich = !compact && getAdaptiveDpr()[0] === 1;
+  const stations = useMemo(() => getStations(size.width, size.height), [size.width, size.height]);
+  const studio = useStudioReflections(STUDIO, "#070a11");
+  const material = useMemo(() => createJourneyMaterials(rich), [rich]);
+  const numerals = useNumerals();
+  const thread = useMemo(() => new THREE.TubeGeometry(threadCurve, compact ? 260 : 520, 0.022, 6), [compact]);
+  const threadUniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
+  const floorUniforms = useMemo(() => ({
+    uBase: { value: new THREE.Color(BACKGROUND) }, uTint: { value: new THREE.Color("#5f8fe0") },
+    uStations: { value: STATION_X.map((x, i) => new THREE.Vector2(x, -i * SPACING + 0.6)) },
+  }), []);
+
+  const presence = useRef(processSteps.map(() => 0));
+  const roots = useRef<(THREE.Group | null)[]>([]);
+  const signs = useRef<(THREE.Mesh | null)[]>([]);
+  const key = useRef<THREE.DirectionalLight>(null);
+  const threadMaterial = useRef<THREE.ShaderMaterial>(null);
+  const floorMaterial = useRef<THREE.ShaderMaterial>(null);
+  const shown = useRef(position.current);
+  const drift = useRef(new THREE.Vector2());
+  const tones = useMemo(() => ["#cfe0ff", "#e6eeff", "#f3f5ff", "#ffffff", "#ffe9cf"].map((tone) => new THREE.Color(tone)), []);
+
+  useEffect(() => { material.setEnvironment(studio); }, [material, studio]);
+  useEffect(() => () => material.dispose(), [material]);
+  useEffect(() => () => thread.dispose(), [thread]);
+
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
+    shown.current = reducedMotion ? Math.round(position.current) : THREE.MathUtils.damp(shown.current, position.current, 7, delta);
+    const p = THREE.MathUtils.clamp(shown.current, 0, LAST);
+    const index = Math.min(LAST - 1, Math.floor(p));
+    const t = p - index;
+    const { camera, pointer, clock } = state;
+
+    // Travel to the next step, swinging clear of the installation being left behind.
+    const from = stations[index].camera;
+    const to = stations[index + 1].camera;
+    const side = from.x <= stations[index].x ? -1 : 1;
+    camera.position.lerpVectors(from, to, t);
+    camera.position.x += side * Math.sin(t * Math.PI) * 1.5;
+    camera.position.y += Math.sin(t * Math.PI) * 0.35;
+    drift.current.x = THREE.MathUtils.damp(drift.current.x, reducedMotion ? 0 : pointer.x, 2, delta);
+    drift.current.y = THREE.MathUtils.damp(drift.current.y, reducedMotion ? 0 : pointer.y, 2, delta);
+    camera.position.x += drift.current.x * 0.16;
+    camera.position.y += drift.current.y * 0.1;
+    camera.rotation.set(0, -side * Math.sin(t * Math.PI) * 0.07 - drift.current.x * 0.012, 0);
+
+    INSTALLATIONS.forEach((_, i) => {
+      const root = roots.current[i];
+      if (!root) return;
+      const offset = p - i;
+      const amount = 1 - THREE.MathUtils.smoothstep(Math.abs(offset), 0.04, 0.8);
+      root.visible = offset < 0.9 && offset > -0.98;
+      presence.current[i] = root.visible ? Math.max(amount, 0.001) : 0;
+      // What has been completed steps aside and recedes; what comes next grows as it nears.
+      const leaving = THREE.MathUtils.smoothstep(offset, 0, 0.75);
+      const away = stations[i].camera.x <= stations[i].x ? 1 : -1;
+      root.position.set(stations[i].x + away * leaving * 3.4, -leaving * 0.5 + (reducedMotion ? 0 : Math.sin(clock.elapsedTime * 0.4 + i) * 0.04), -i * SPACING - leaving * 2.5);
+      const arriving = THREE.MathUtils.smoothstep(offset, -0.98, -0.6);
+      root.scale.setScalar((0.82 + amount * 0.18 - leaving * 0.2) * arriving);
+      const sign = signs.current[i];
+      if (sign) {
+        sign.visible = offset < 0.95 && offset > -1.9;
+        (sign.material as THREE.MeshBasicMaterial).opacity = 0.05 + amount * 0.1;
+      }
+    });
+
+    if (key.current) {
+      key.current.position.set(camera.position.x - 4, 6, camera.position.z + 1);
+      key.current.target.position.set(camera.position.x, 0, camera.position.z - 9);
+      key.current.target.updateMatrixWorld();
+      key.current.color.copy(tones[index]).lerp(tones[index + 1], t);
+      if (floorMaterial.current) floorMaterial.current.uniforms.uTint.value.set("#5f8fe0").lerp(key.current.color, 0.25 + (p / LAST) * 0.45);
     }
-    void delta;
+    if (threadMaterial.current) threadMaterial.current.uniforms.uTime.value = reducedMotion ? 0 : clock.elapsedTime;
   });
-  return <group ref={root}>
-    <mesh rotation={[0.28, 0.35, 0]}><torusGeometry args={[2.2, 0.022, 8, 120]} /><meshStandardMaterial color="#34445F" metalness={0.82} roughness={0.28} /></mesh>
-    <mesh rotation={[1.1, -0.2, 0.55]}><torusGeometry args={[1.75, 0.016, 8, 120]} /><meshBasicMaterial color="#1677FF" transparent opacity={0.55} /></mesh>
-    <mesh rotation={[0.35, 0.75, 0.2]}><torusGeometry args={[1.32, 0.012, 8, 96]} /><meshBasicMaterial color="#1677FF" transparent opacity={0.62} /></mesh>
-    {[0, 1, 2, 3].map((i) => <group key={i} rotation={[0, 0, (i / 4) * Math.PI * 2]}>
-      <mesh position={[1.65, 0, 0]} rotation={[0.2, 0.3, 0]}><boxGeometry args={[0.58, 0.7, 0.28]} /><meshStandardMaterial color="#101725" emissive="#082b55" emissiveIntensity={0.28} metalness={0.74} roughness={0.3} /></mesh>
-      <mesh position={[1.35, 0, 0.12]}><cylinderGeometry args={[0.045, 0.045, 0.56, 12]} /><meshBasicMaterial color="#1677FF" /></mesh>
-    </group>)}
-    {[0, 1, 2].map((i) => <mesh key={`glass-${i}`} position={[(i - 1) * 0.48, 0.3 - i * 0.12, -0.45 + i * 0.22]} rotation={[0.1, 0.24 * (i - 1), -0.12]}>
-      <boxGeometry args={[0.94, 1.2, 0.025]} />
-      <meshPhysicalMaterial color="#101725" transparent opacity={0.2} metalness={0.22} roughness={0.16} transmission={0.16} thickness={0.3} side={THREE.DoubleSide} />
-    </mesh>)}
-  </group>;
-}
 
-function DevelopmentEngine({ reducedMotion }: { reducedMotion: boolean }) {
-  const rotor = useRef<THREE.Group>(null);
-  useFrame((_, delta) => { if (!reducedMotion && rotor.current) rotor.current.rotation.z += delta * 0.18; });
-  return <group>
-    <group ref={rotor}>
-      {[0, 1, 2].map((layer) => <group key={layer} rotation={[0.25 * layer, 0.2 * layer, 0]}>
-        <mesh><torusGeometry args={[0.86 + layer * 0.26, 0.035, 10, 64]} /><meshStandardMaterial color={layer === 1 ? "#1677FF" : "#34445F"} metalness={0.82} roughness={0.24} emissive={layer === 1 ? "#082b55" : "#080B14"} emissiveIntensity={0.5} /></mesh>
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((tooth) => <mesh key={tooth} position={[Math.cos((tooth / 8) * Math.PI * 2) * (0.86 + layer * 0.26), Math.sin((tooth / 8) * Math.PI * 2) * (0.86 + layer * 0.26), 0]} rotation={[0, 0, (tooth / 8) * Math.PI * 2]}>
-          <boxGeometry args={[0.16, 0.1, 0.12]} /><meshStandardMaterial color="#202B3C" metalness={0.8} roughness={0.26} />
-        </mesh>)}
-      </group>)}
-    </group>
-    {[0, 1, 2, 3, 4].map((i) => <group key={`module-${i}`} position={[Math.cos((i / 5) * Math.PI * 2) * 2.05, Math.sin((i / 5) * Math.PI * 2) * 1.35, (i % 2) * 0.42 - 0.2]} rotation={[0.15 * i, 0.22 * i, 0]}>
-      <mesh><boxGeometry args={[0.5, 0.68, 0.5]} /><meshStandardMaterial color="#101725" emissive="#082b55" emissiveIntensity={0.45} metalness={0.68} roughness={0.3} /></mesh>
-      <mesh position={[0, 0, 0.27]}><boxGeometry args={[0.24, 0.08, 0.025]} /><meshBasicMaterial color="#1677FF" /></mesh>
-    </group>)}
-    <mesh rotation={[0.5, 0.2, 0]}><torusGeometry args={[2.52, 0.012, 6, 128]} /><meshBasicMaterial color="#1677FF" transparent opacity={0.38} /></mesh>
-  </group>;
-}
-
-function DataFilaments() {
-  const points = useMemo(() => {
-    const vector: number[] = [];
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const x = Math.cos(a) * 1.3;
-      const y = Math.sin(a) * 1.3;
-      vector.push(x, y, 0, x * 1.38, y * 1.38, 0.2, x * 1.72, y * 1.72, 0.05);
-    }
-    return new Float32Array(vector);
-  }, []);
-  return <lineSegments>
-    <bufferGeometry><bufferAttribute attach="attributes-position" args={[points, 3]} /></bufferGeometry>
-    <lineBasicMaterial color="#1677FF" transparent opacity={0.58} />
-  </lineSegments>;
-}
-
-function CreationSystem({ progress, reducedMotion }: SceneProps) {
-  const center = useRef<THREE.Group>(null);
-  const frame = useRef<THREE.Group>(null);
-  const modules = useRef<THREE.Group>(null);
-  const stageLight = useRef<THREE.PointLight>(null);
-  useFrame((state, delta) => {
-    const p = progress.current;
-    applyPose(center.current, centerPoses, p);
-    applyPose(frame.current, framePoses, p);
-    if (!reducedMotion) {
-      if (center.current) center.current.rotation.y += delta * 0.045;
-      if (frame.current) frame.current.rotation.y += delta * 0.02;
-      if (modules.current) modules.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.11) * 0.035;
-    }
-    if (stageLight.current) {
-      const activate = THREE.MathUtils.smoothstep(p, 0.68, 0.92);
-      stageLight.current.intensity = 7 + activate * 8;
-      stageLight.current.color.set(activate > 0.55 ? "#1677FF" : "#00A8FF");
-    }
-  });
   return <>
-    <group ref={center}><ProjectSeed progress={progress} reducedMotion={reducedMotion} /></group>
-    <group ref={frame}><ArchitecturalFrame reducedMotion={reducedMotion} /></group>
-    <group ref={modules}>
-      <DevelopmentEngine reducedMotion={reducedMotion} />
-      <DataFilaments />
-    </group>
-    <mesh position={[0, -2.7, -0.5]} rotation={[-Math.PI / 2, 0, 0]}>
-      <ringGeometry args={[2.15, 2.17, 100]} />
-      <meshBasicMaterial color="#1677FF" transparent opacity={0.24} side={THREE.DoubleSide} />
+    <color attach="background" args={[BACKGROUND]} />
+    <fog attach="fog" args={[BACKGROUND, 9, 36]} />
+    <directionalLight ref={key} intensity={2.4} />
+    <ambientLight intensity={0.25} />
+    <Hall compact={compact} />
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR, -34]}>
+      <planeGeometry args={[60, 130]} />
+      <shaderMaterial ref={floorMaterial} uniforms={floorUniforms} vertexShader={worldVertex} fragmentShader={floorFragment} />
     </mesh>
-    <pointLight ref={stageLight} position={[0.2, 1, 2.7]} color="#00A8FF" intensity={7} distance={7} />
+    <mesh geometry={thread}>
+      <shaderMaterial ref={threadMaterial} uniforms={threadUniforms} vertexShader={worldVertex} fragmentShader={threadFragment} />
+    </mesh>
+    {INSTALLATIONS.map((Installation, i) => <group key={processSteps[i].number}>
+      <group ref={(node) => { roots.current[i] = node; }} name={processSteps[i].phase}>
+        <Installation material={material} presence={presence} index={i} compact={compact} still={reducedMotion} />
+      </group>
+      <mesh ref={(node) => { signs.current[i] = node; }} position={[STATION_X[i] + SIGN_X[i], FLOOR + 2.75, -i * SPACING - 4.6]}>
+        <planeGeometry args={[9, 6]} />
+        <meshBasicMaterial map={numerals[i]} color="#9db4d8" transparent opacity={0.1} depthWrite={false} />
+      </mesh>
+    </group>)}
+    <Dust still={reducedMotion} compact={compact} />
   </>;
 }
 
-function CameraRig({ progress, reducedMotion }: SceneProps) {
-  const { camera, pointer } = useThree();
-  useFrame((_, delta) => {
-    const pullback = THREE.MathUtils.smoothstep(progress.current, 0.76, 1);
-    const parallax = reducedMotion ? 0 : 0.22;
-    const targetX = pointer.x * parallax + THREE.MathUtils.smoothstep(progress.current, 0.18, 0.48) * 0.25;
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, targetX, 2.2, delta);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, pointer.y * parallax, 2.2, delta);
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, 9.1 + pullback * 1.8, 2, delta);
-    camera.lookAt(0, 0, 0);
-  });
-  return null;
-}
-
-function Scene({ progress, reducedMotion }: SceneProps) {
-  return <>
-    <color attach="background" args={["#080B14"]} />
-    <fog attach="fog" args={["#080B14", 12, 27]} />
-    <ambientLight intensity={0.55} />
-    <directionalLight position={[-4, 5, 6]} color="#E5EAF3" intensity={1.4} />
-    <directionalLight position={[4, -2, -4]} color="#0066FF" intensity={0.75} />
-    <CreationSystem progress={progress} reducedMotion={reducedMotion} />
-    <CameraRig progress={progress} reducedMotion={reducedMotion} />
-  </>;
-}
-
-export default function WorkflowWorld({ progress, reducedMotion, active }: Props) {
+export default function WorkflowWorld({ active, ...scene }: Props) {
+  const [smooth, setSmooth] = useState(true);
+  const [lowest, highest] = getAdaptiveDpr();
   return <Canvas
     className="!absolute inset-0"
-    dpr={getAdaptiveDpr()}
+    dpr={smooth ? [lowest, Math.min(highest, 1.2)] : lowest}
+    camera={{ position: [0, 0, 9], fov: FOV, near: 0.3, far: 60 }}
     frameloop={active ? "always" : "never"}
-    camera={{ position: [0, 0, 9.1], fov: 40, near: 0.1, far: 50 }}
-    gl={{ alpha: false, antialias: false, powerPreference: "low-power" }}
-    fallback={<div className="absolute inset-0 bg-[radial-gradient(ellipse_at_58%_48%,rgba(0,102,255,.2),transparent_64%)]" aria-label="ONEXA digital creation environment" />}
+    gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
+    onCreated={({ gl }) => { gl.transmissionResolutionScale = 0.5; }}
   >
-    <Scene progress={progress} reducedMotion={reducedMotion} />
+    {/* Draw at a lower resolution on devices that cannot keep up. */}
+    <PerformanceMonitor onDecline={() => setSmooth(false)} />
+    <Journey {...scene} />
   </Canvas>;
 }

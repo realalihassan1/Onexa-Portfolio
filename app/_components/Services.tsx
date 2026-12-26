@@ -20,7 +20,7 @@ function toPosition(progress: number) {
   return index + t * t * t * (t * (t * 6 - 15) + 10);
 }
 
-function hasWebGL() {
+export function hasWebGL() {
   try {
     const context = document.createElement("canvas").getContext("webgl2");
     context?.getExtension("WEBGL_lose_context")?.loseContext();
@@ -31,7 +31,7 @@ function hasWebGL() {
 }
 
 /** Keeps the section usable if the 3D scene fails while running. */
-class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+export class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
