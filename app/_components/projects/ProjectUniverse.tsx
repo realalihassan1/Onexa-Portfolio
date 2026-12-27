@@ -11,6 +11,8 @@ import { LAST as LAST_STEP, steps, toStep } from "./alaya/story";
 import CuibexStory, { type CuibexHandle } from "./cuibex/CuibexStory";
 import { LAST as LAST_CHAPTER, steps as chapters, toStep as toChapter } from "./cuibex/story";
 import { compositions } from "./compositions";
+import FaceStory, { type FaceHandle } from "./face/FaceStory";
+import { LAST as LAST_STAGE, steps as stages, toStep as toStage } from "./face/story";
 import MediaSlot from "./MediaSlot";
 import ProjectDialog, { type View } from "./ProjectDialog";
 import ProjectMotif from "./ProjectMotif";
@@ -32,8 +34,11 @@ const ALAYA_STORY = steps[LAST_STEP];
 /** CUIBEX CRM, the third project, and its further screens. */
 const CUIBEX = 3;
 const CUIBEX_STORY = chapters[LAST_CHAPTER];
+/** Face Recognition, the fourth project, and its further screens. */
+const FACE = 4;
+const FACE_STORY = stages[LAST_STAGE];
 /** Extra screens at each stop: the opening, then the projects. */
-const extra = (stop: number) => (stop === 1 ? STORY : stop === ALAYA ? ALAYA_STORY : stop === CUIBEX ? CUIBEX_STORY : 0);
+const extra = (stop: number) => (stop === 1 ? STORY : stop === ALAYA ? ALAYA_STORY : stop === CUIBEX ? CUIBEX_STORY : stop === FACE ? FACE_STORY : 0);
 
 /** Rests at each whole number before travelling on to the next. */
 function dwell(raw: number) {
@@ -49,7 +54,7 @@ const toPosition = (screens: number) => {
 };
 const toBeat = (screens: number) => dwell(clamp(screens - 1, 0, STORY));
 /** The screen at which a stop begins. */
-const screenOf = (stop: number) => stop + (stop > 1 ? STORY : 0) + (stop > ALAYA ? ALAYA_STORY : 0) + (stop > CUIBEX ? CUIBEX_STORY : 0);
+const screenOf = (stop: number) => stop + (stop > 1 ? STORY : 0) + (stop > ALAYA ? ALAYA_STORY : 0) + (stop > CUIBEX ? CUIBEX_STORY : 0) + (stop > FACE ? FACE_STORY : 0);
 
 /** Moves the words and media of one layer for its distance from the centre of attention. */
 function settle(layer: HTMLElement, offset: number) {
@@ -106,6 +111,11 @@ export default function ProjectUniverse() {
   const cuibex = useRef<CuibexHandle>(null);
   const chapter = useRef(0);
   const channel = useRef(-1);
+  const face = useRef<FaceHandle>(null);
+  const stageOf = useRef(0);
+  const region = useRef(0);
+  const status = useRef(2);
+  const seen = useRef<HTMLDivElement>(null);
   /** True while Alaya's bright room hides the space behind it, which then need not be drawn. */
   const walledNow = useRef(false);
   const [walled, setWalled] = useState(false);
@@ -137,6 +147,9 @@ export default function ProjectUniverse() {
       const told = toChapter(clamp(screens.current - screenOf(CUIBEX), 0, CUIBEX_STORY));
       chapter.current = told;
       cuibex.current?.move(read - CUIBEX, reducedMotion ? Math.round(told) : told);
+      const reached = toStage(clamp(screens.current - screenOf(FACE), 0, FACE_STORY));
+      stageOf.current = reached;
+      face.current?.move(read - FACE, reducedMotion ? Math.round(reached) : reached);
       const hidden = offset > -0.34 && offset < 0.12;
       // The space has not moved meanwhile, so it picks up at the right place.
       if (!hidden && walledNow.current) cut.current = true;
@@ -212,13 +225,13 @@ export default function ProjectUniverse() {
   };
 
   const still = active > 0 ? compositions[active - 1] : null;
-  const fallback = still && active > CUIBEX && <div aria-hidden="true" className="absolute inset-0">
+  const fallback = still && active > FACE && <div aria-hidden="true" className="absolute inset-0">
     <ProjectMotif index={active - 1} className="absolute left-1/2 top-[25%] h-[34%] -translate-x-1/2 -translate-y-1/2 text-[#9fb4d6] opacity-50 lg:left-[var(--x)] lg:top-[var(--y)] lg:h-[66%]" style={{ "--x": `${50 + still.desktop.at[0] * 50}%`, "--y": `${50 - still.desktop.at[1] * 50}%` } as CSSProperties} />
   </div>;
 
   return (
     <section id="work" aria-labelledby="projects-title" className="relative scroll-mt-[-5rem] bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
-      <div ref={track} className="relative" style={{ height: `${(COUNT + 1 + STORY + ALAYA_STORY + CUIBEX_STORY + REST) * 100}svh` }}>
+      <div ref={track} className="relative" style={{ height: `${(COUNT + 1 + STORY + ALAYA_STORY + CUIBEX_STORY + FACE_STORY + REST) * 100}svh` }}>
         {/* Link targets, such as /#project-onegpt. They cancel the page's scroll padding because the stage fills the screen. */}
         {projects.map((project, i) => <span key={project.id} id={`project-${project.id}`} aria-hidden="true" className="absolute scroll-mt-[-5rem]" style={{ top: `${screenOf(i + 1) * 100}svh` }} />)}
 
@@ -227,7 +240,7 @@ export default function ProjectUniverse() {
             {webgl === false && fallback}
             {webgl && scene.shouldRender && (
               <SceneBoundary fallback={fallback}>
-                <ProjectWorld position={position} beat={beat} chapter={chapter} channel={channel} gaze={gaze} cut={cut} reducedMotion={reducedMotion} active={scene.visible && !covered && !walled} />
+                <ProjectWorld position={position} beat={beat} chapter={chapter} channel={channel} stage={stageOf} region={region} status={status} seen={seen} gaze={gaze} cut={cut} reducedMotion={reducedMotion} active={scene.visible && !covered && !walled} />
               </SceneBoundary>
             )}
             {/* Settles the space into the page above and the controls below. */}
@@ -253,8 +266,10 @@ export default function ProjectUniverse() {
 
           <CuibexStory ref={cuibex} project={projects[CUIBEX - 1]} channel={channel} picture={webgl === false} onStep={(step) => land(screenOf(CUIBEX) + chapters[step], reducedMotion)} onExplore={() => show({ kind: "project", index: CUIBEX - 1, fromGallery: false })} />
 
+          <FaceStory ref={face} project={projects[FACE - 1]} region={region} status={status} frame={seen} picture={webgl === false} playing={scene.visible && !covered} reducedMotion={reducedMotion} onStep={(step) => land(screenOf(FACE) + stages[step], reducedMotion)} onExplore={() => show({ kind: "project", index: FACE - 1, fromGallery: false })} />
+
           {projects.map((project, i) => {
-            if (i < CUIBEX) return null;
+            if (i < FACE) return null;
             const composition = compositions[i];
             return (
               <article key={project.id} ref={(node) => { layers.current[i + 1] = node; }} aria-labelledby={`project-${project.id}-name`} style={{ visibility: "hidden" }}

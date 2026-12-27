@@ -26,4 +26,7 @@ export const projectMedia: Record<string, ProjectMedia | undefined> = {
   "cuibex-main": { type: "image", src: "/projects/cuibex/interface.webp", alt: "CUIBEX CRM lead search with invented companies: search fields, result counts and a map of the businesses found" },
   "cuibex-detail-1": { type: "image", src: "/projects/cuibex/website.webp", alt: "CUIBEX website analysis of an invented company, with the decision, the best-fitting service and quotes from its website" },
   "cuibex-detail-2": { type: "image", src: "/projects/cuibex/email-wide.webp", alt: "CUIBEX email editor with a sample email to an invented company" },
+  "face-recognition-main": { type: "image", src: "/projects/face-recognition/recording.webp", alt: "The camera view with two people recognised: green frames around their faces, marked present, with their names covered" },
+  "face-recognition-detail-1": { type: "image", src: "/projects/face-recognition/attendance.webp", alt: "Attendance page: start a session, the roster of enrolled students and earlier sessions, with names and numbers covered" },
+  "face-recognition-detail-2": { type: "video", src: "/projects/face-recognition/recording.mp4", poster: "/projects/face-recognition/recording.webp", alt: "Recording of two people being framed, asked to blink and marked present" },
 };

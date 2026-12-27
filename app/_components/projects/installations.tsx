@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, type ComponentType, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { circlePieces, clamp, faceDepth, framePieces, linePieces, seeded, smooth, useBuilt } from "./shapes";
+import { circlePieces, clamp, framePieces, linePieces, seeded, smooth, useBuilt } from "./shapes";
 
 /** One abstract object per project, about 2.4 units in radius. None of them depicts a real product screen. */
 
@@ -47,77 +47,6 @@ function place(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: nu
   dummy.scale.set(sx, sy, sz);
   dummy.updateMatrix();
   mesh.setMatrixAt(i, dummy.matrix);
-}
-
-/* 04. A face as contour lines, with measured points and a moving reading line. */
-const LANDMARKS: [number, number][] = [
-  [-0.72, 0.3], [-0.46, 0.36], [-0.22, 0.27], [0.22, 0.27], [0.46, 0.36], [0.72, 0.3],
-  [-0.74, 0.62], [-0.28, 0.66], [0.28, 0.66], [0.74, 0.62], [0, 0.36], [0, -0.3], [-0.2, -0.38], [0.2, -0.38],
-  [-0.36, -0.88], [0, -0.78], [0.36, -0.88], [0, -1.05], [0, -1.52], [-0.72, -0.95], [0.72, -0.95],
-];
-const MEASURES = [[0, 1], [1, 2], [2, 10], [10, 3], [3, 4], [4, 5], [6, 7], [8, 9], [7, 10], [8, 10], [10, 11], [11, 12], [11, 13], [12, 14], [13, 16], [14, 15], [15, 16], [14, 17], [17, 16], [17, 18], [18, 19], [18, 20], [0, 19], [5, 20], [2, 12], [3, 13]];
-const SCAN_POINTS = 90;
-function Contours({ kit, accent, clock }: InstallationProps) {
-  const root = useRef<THREE.Group>(null);
-  const head = useRef<THREE.Group>(null);
-  const points = useRef<THREE.InstancedMesh>(null);
-  const contours = useBuilt(() => {
-    const vertices: number[] = [], colors: number[] = [];
-    const add = (x: number, y: number, z: number) => {
-      // Lit from the upper left, so the relief can be read from the lines alone.
-      const e = 0.02;
-      const slopeX = ((faceDepth(x + e, y) ?? z) - (faceDepth(x - e, y) ?? z)) / (2 * e);
-      const slopeY = ((faceDepth(x, y + e) ?? z) - (faceDepth(x, y - e) ?? z)) / (2 * e);
-      const facing = clamp((0.5 * slopeX - 0.5 * slopeY + 0.72) / Math.hypot(slopeX, slopeY, 1));
-      const light = 0.05 + 0.95 * facing ** 1.7;
-      vertices.push(x, y, z - 0.6);
-      colors.push(0.62 * light, 0.75 * light, light);
-    };
-    for (let row = 0; row < 92; row++) {
-      const y = -1.82 + row * 0.04;
-      let last: [number, number] | null = null;
-      for (let x = -1.26; x <= 1.26; x += 0.028) {
-        const z = faceDepth(x, y);
-        if (z !== null && last) { add(last[0], y, last[1]); add(x, y, z); }
-        last = z === null ? null : [x, z];
-      }
-    }
-    return linePieces(vertices, colors);
-  });
-  const marks = useMemo(() => LANDMARKS.map(([x, y]) => new THREE.Vector3(x, y, (faceDepth(x, y) ?? 0) - 0.56)), []);
-  const measures = useBuilt(() => linePieces(MEASURES.flatMap(([a, b]) => [...marks[a].toArray(), ...marks[b].toArray()])));
-  const corners = useBuilt(() => linePieces([[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([x, y]) => [x * 1.62, y * 2.1, 0, x * 1.28, y * 2.1, 0, x * 1.62, y * 2.1, 0, x * 1.62, y * 1.76, 0])));
-  const scan = useBuilt(() => linePieces(new Array<number>(SCAN_POINTS * 6).fill(0)));
-  useEffect(() => {
-    const mesh = points.current;
-    if (!mesh) return;
-    marks.forEach((mark, i) => place(mesh, i, mark.x, mark.y, mark.z, 0.032));
-    mesh.instanceMatrix.needsUpdate = true;
-  }, [marks]);
-  useMotion(root, clock, (time) => {
-    if (head.current) head.current.rotation.y = -0.34 + Math.sin(time * 0.3) * 0.3;
-    const y = Math.sin(time * 0.45 + 0.4) * 1.5;
-    const position = scan.getAttribute("position");
-    let count = 0;
-    for (let i = 0; i < SCAN_POINTS; i++) {
-      const x1 = -1.25 + (i * 2.5) / SCAN_POINTS, x2 = x1 + 2.5 / SCAN_POINTS;
-      const z1 = faceDepth(x1, y), z2 = faceDepth(x2, y);
-      if (z1 === null || z2 === null) continue;
-      position.setXYZ(count++, x1, y, z1 - 0.575);
-      position.setXYZ(count++, x2, y, z2 - 0.575);
-    }
-    scan.setDrawRange(0, count);
-    position.needsUpdate = true;
-  });
-  return <group ref={root}>
-    <group ref={head} scale={1.12} rotation={[0.3, 0, 0]}>
-      <lineSegments geometry={contours}><lineBasicMaterial vertexColors transparent opacity={0.95} /></lineSegments>
-      <lineSegments geometry={measures}><lineBasicMaterial color={accent} transparent opacity={0.5} /></lineSegments>
-      <lineSegments geometry={scan} frustumCulled={false}><lineBasicMaterial color="#f8faff" /></lineSegments>
-      <instancedMesh ref={points} args={[undefined, undefined, LANDMARKS.length]} frustumCulled={false}><octahedronGeometry /><meshBasicMaterial color="#e5eaf3" /></instancedMesh>
-    </group>
-    <lineSegments geometry={corners} material={kit.hairline} position={[0, 0, 0.4]} />
-  </group>;
 }
 
 /* 05. Paper forms on the left; the same information, in order, on the right. */
@@ -385,7 +314,7 @@ function Language({ kit, clock }: InstallationProps) {
 }
 
 /** Projects 02 to 09. ONEXA Visionary has its own scene, in visionary/Presence.tsx. */
-export const installations: ComponentType<InstallationProps>[] = [Contours, Digitise, Market, Guidance, Ridges, Language];
+export const installations: ComponentType<InstallationProps>[] = [Digitise, Market, Guidance, Ridges, Language];
 
 /* The opening: nine plates, one per project, standing in a spiral that leads into the distance. */
 export function Opening({ kit, accent, clock }: InstallationProps) {
