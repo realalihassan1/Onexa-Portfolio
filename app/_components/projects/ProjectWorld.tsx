@@ -6,6 +6,7 @@ import { PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import { getAdaptiveDpr } from "../useSceneVisibility";
 import { useStudioReflections, type StudioPanel } from "../useStudioReflections";
+import Territory from "./cuibex/Territory";
 import { compositions, opening, sideways } from "./compositions";
 import { createKit, installations, Opening, type Kit } from "./installations";
 import { projects } from "./projectsData";
@@ -31,7 +32,10 @@ type SceneProps = {
   position: RefObject<number>;
   /** The part of ONEXA Visionary's story on screen, 0 to 2. */
   beat: RefObject<number>;
-  /** Where its face looks. */
+  /** The step of CUIBEX's story, 0 to 9, and the outreach channel chosen there. */
+  chapter: RefObject<number>;
+  channel: RefObject<number>;
+  /** Where the face looks. */
   gaze: RefObject<[number, number]>;
   /** Set to true to move straight to the current position. */
   cut: RefObject<boolean>;
@@ -39,8 +43,8 @@ type SceneProps = {
 };
 type Props = SceneProps & { active: boolean };
 
-function Scene({ position, beat, gaze, cut, reducedMotion }: SceneProps) {
-  const { size, scene, invalidate } = useThree();
+function Scene({ position, beat, chapter, channel, gaze, cut, reducedMotion }: SceneProps) {
+  const { size, scene, camera, gl, invalidate } = useThree();
   const studio = useStudioReflections(STUDIO, "#0b111d");
   const kit: Kit = useBuilt(createKit);
   const stations = useRef<(THREE.Group | null)[]>([]);
@@ -48,10 +52,12 @@ function Scene({ position, beat, gaze, cut, reducedMotion }: SceneProps) {
   const glow = useRef<THREE.PointLight>(null);
   const eased = useRef(position.current);
   const easedBeat = useRef(beat.current);
+  const easedChapter = useRef(chapter.current);
   const look = useRef({ x: 0, y: 0 });
   const clock = useRef(0);
   const pointer = useRef({ x: 0, y: 0, sx: 0, sy: 0 });
-  const accents = useMemo(() => ["#1677ff", ...projects.map((project) => project.accent)].map((accent) => new THREE.Color(accent)), []);
+  // CUIBEX is lit in white, which keeps its green, red and yellow true.
+  const accents = useMemo(() => ["#1677ff", ...projects.map((project, i) => (i === 2 ? "#e9eef7" : project.accent))].map((accent) => new THREE.Color(accent)), []);
   const dust = useMemo(() => {
     const random = seeded(77);
     return new Float32Array(Array.from({ length: STARS * 3 }, (_, i) => (random() - 0.5) * [26, 15, STAR_DEPTH][i % 3]));
@@ -61,9 +67,11 @@ function Scene({ position, beat, gaze, cut, reducedMotion }: SceneProps) {
 
   useEffect(() => {
     scene.environment = studio;
+    // Prepares every project's materials now, so that none of them interrupts the journey when it first appears.
+    gl.compile(scene, camera);
     invalidate();
     return () => { scene.environment = null; };
-  }, [scene, studio, invalidate]);
+  }, [scene, studio, camera, gl, invalidate]);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -86,12 +94,15 @@ function Scene({ position, beat, gaze, cut, reducedMotion }: SceneProps) {
     if (reducedMotion) {
       eased.current = Math.round(position.current);
       easedBeat.current = Math.round(beat.current);
+      easedChapter.current = Math.round(chapter.current);
     } else if (cut.current) {
       eased.current = position.current;
       easedBeat.current = beat.current;
+      easedChapter.current = chapter.current;
     } else {
       eased.current = THREE.MathUtils.damp(eased.current, position.current, 7, step);
       easedBeat.current = THREE.MathUtils.damp(easedBeat.current, beat.current, 5, step);
+      easedChapter.current = THREE.MathUtils.damp(easedChapter.current, chapter.current, 6, step);
     }
     cut.current = false;
     if (!reducedMotion) clock.current += step;
@@ -110,7 +121,8 @@ function Scene({ position, beat, gaze, cut, reducedMotion }: SceneProps) {
       if (!station) return;
       const offset = journey - i;
       station.visible = Math.abs(offset) < 0.97;
-      if (!station.visible) return;
+      // CUIBEX frames itself, in cuibex/Territory.tsx.
+      if (!station.visible || i === 3) return;
       const composition = i === 0 ? opening : compositions[i - 1];
       if (i === 1) {
         const [first, second, third] = shots[wide ? "desktop" : low ? "sideways" : "stacked"];
@@ -140,13 +152,16 @@ function Scene({ position, beat, gaze, cut, reducedMotion }: SceneProps) {
     const near = THREE.MathUtils.clamp(Math.round(journey), 0, projects.length);
     if (glow.current) glow.current.color.lerp(accents[near], reducedMotion ? 1 : 1 - Math.exp(-4 * step));
     if (stars.current) {
+      // Nothing drifts over CUIBEX's city.
+      (stars.current.material as THREE.PointsMaterial).opacity = 0.6 * smooth((Math.abs(journey - 3) - 0.55) / 0.35);
       stars.current.position.set(-aim.sx * 0.25, aim.sy * 0.18, 0);
       const attribute = stars.current.geometry.getAttribute("position") as THREE.BufferAttribute;
       const travel = journey * 5 + clock.current * 0.05;
       for (let i = 0; i < STARS; i++) attribute.setZ(i, ((((dust[i * 3 + 2] + travel) % STAR_DEPTH) + STAR_DEPTH) % STAR_DEPTH) - STAR_DEPTH + 7);
       attribute.needsUpdate = true;
     }
-  });
+    // Before the objects inside, which read the places eased here. Still scenes draw only one frame.
+  }, -1);
 
   const accent = (i: number) => projects[i].accent;
   return <>
@@ -156,8 +171,9 @@ function Scene({ position, beat, gaze, cut, reducedMotion }: SceneProps) {
     <pointLight ref={glow} position={[3, 1.5, 4]} intensity={20} distance={16} decay={1.9} color="#1677ff" />
     <group ref={(node) => { stations.current[0] = node; }}><Opening kit={kit} accent="#1677ff" clock={clock} /></group>
     <group ref={(node) => { stations.current[1] = node; }}><Presence journey={eased} beat={easedBeat} clock={clock} reducedMotion={reducedMotion} /></group>
-    {installations.map((Installation, i) => <group key={projects[i + 1].id} ref={(node) => { stations.current[i + 2] = node; }}>
-      <Installation kit={kit} accent={accent(i + 1)} clock={clock} />
+    <group ref={(node) => { stations.current[3] = node; }}><Territory journey={eased} step={easedChapter} channel={channel} clock={clock} sway={pointer} /></group>
+    {installations.map((Installation, i) => <group key={projects[i + 3].id} ref={(node) => { stations.current[i + 4] = node; }}>
+      <Installation kit={kit} accent={accent(i + 3)} clock={clock} />
     </group>)}
     <points ref={stars} frustumCulled={false}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[drifting, 3]} /></bufferGeometry>

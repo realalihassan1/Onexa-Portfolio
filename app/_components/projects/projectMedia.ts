@@ -20,4 +20,10 @@ export const projectMedia: Record<string, ProjectMedia | undefined> = {
   "visionary-main": { type: "image", src: "/projects/visionary/interface.webp", alt: "ONEXA Visionary interface: system gauges and status on the left, and the face model listening" },
   "visionary-detail-1": { type: "video", src: "/projects/visionary/start-up.mp4", poster: "/projects/visionary/start-up.webp", alt: "Recording of ONEXA Visionary starting up, with the face model forming" },
   "visionary-detail-2": { type: "image", src: "/projects/visionary/command.webp", alt: "ONEXA Visionary command panel, with a drop area for files and a field for commands or questions" },
+  "alaya-main": { type: "image", src: "/projects/alaya/interface.webp", alt: "Alaya Eye Care examination report form, empty, with patient information and the eye examination table" },
+  "alaya-detail-1": { type: "image", src: "/projects/alaya/examination.webp", alt: "Eye examination table with nine examinations and a column for each eye" },
+  "alaya-detail-2": { type: "image", src: "/projects/alaya/report.webp", alt: "The printed report's layout: patient details, eye examination, complaint, diagnosis, plan and medication" },
+  "cuibex-main": { type: "image", src: "/projects/cuibex/interface.webp", alt: "CUIBEX CRM lead search with invented companies: search fields, result counts and a map of the businesses found" },
+  "cuibex-detail-1": { type: "image", src: "/projects/cuibex/website.webp", alt: "CUIBEX website analysis of an invented company, with the decision, the best-fitting service and quotes from its website" },
+  "cuibex-detail-2": { type: "image", src: "/projects/cuibex/email-wide.webp", alt: "CUIBEX email editor with a sample email to an invented company" },
 };

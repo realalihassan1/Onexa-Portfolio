@@ -6,6 +6,10 @@ import { useLenis } from "lenis/react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { hasWebGL, SceneBoundary } from "../Services";
 import { useSceneVisibility } from "../useSceneVisibility";
+import AlayaStory, { type AlayaHandle } from "./alaya/AlayaStory";
+import { LAST as LAST_STEP, steps, toStep } from "./alaya/story";
+import CuibexStory, { type CuibexHandle } from "./cuibex/CuibexStory";
+import { LAST as LAST_CHAPTER, steps as chapters, toStep as toChapter } from "./cuibex/story";
 import { compositions } from "./compositions";
 import MediaSlot from "./MediaSlot";
 import ProjectDialog, { type View } from "./ProjectDialog";
@@ -22,6 +26,14 @@ const REST = 0.3;
 
 /** Further screens that ONEXA Visionary, the first project, takes to tell its story. */
 const STORY = 2;
+/** Alaya Eye Care, the second project, and its further screens. */
+const ALAYA = 2;
+const ALAYA_STORY = steps[LAST_STEP];
+/** CUIBEX CRM, the third project, and its further screens. */
+const CUIBEX = 3;
+const CUIBEX_STORY = chapters[LAST_CHAPTER];
+/** Extra screens at each stop: the opening, then the projects. */
+const extra = (stop: number) => (stop === 1 ? STORY : stop === ALAYA ? ALAYA_STORY : stop === CUIBEX ? CUIBEX_STORY : 0);
 
 /** Rests at each whole number before travelling on to the next. */
 function dwell(raw: number) {
@@ -30,10 +42,14 @@ function dwell(raw: number) {
   return index + t * t * t * (t * (t * 6 - 15) + 10);
 }
 /** Screens scrolled, as a place in the journey and a beat of the first project's story. */
-const toPosition = (screens: number) => dwell(clamp(screens <= 1 ? screens : Math.max(1, screens - STORY), 0, COUNT));
+const toPosition = (screens: number) => {
+  let stop = 0;
+  while (stop < COUNT && screens >= screenOf(stop + 1)) stop++;
+  return dwell(clamp(stop + Math.max(0, screens - screenOf(stop) - extra(stop)), 0, COUNT));
+};
 const toBeat = (screens: number) => dwell(clamp(screens - 1, 0, STORY));
 /** The screen at which a stop begins. */
-const screenOf = (stop: number) => (stop <= 1 ? stop : stop + STORY);
+const screenOf = (stop: number) => stop + (stop > 1 ? STORY : 0) + (stop > ALAYA ? ALAYA_STORY : 0) + (stop > CUIBEX ? CUIBEX_STORY : 0);
 
 /** Moves the words and media of one layer for its distance from the centre of attention. */
 function settle(layer: HTMLElement, offset: number) {
@@ -69,6 +85,9 @@ const secondary = "pointer-events-auto inline-flex min-h-12 items-center gap-3 r
 
 const Grid = () => <svg aria-hidden="true" viewBox="0 0 13 13" className="h-[13px] w-[13px] fill-current">{[0, 5, 10].flatMap((y) => [0, 5, 10].map((x) => <rect key={`${x}${y}`} x={x} y={y} width="3" height="3" />))}</svg>;
 
+/** The controls in ink instead of light, for the project told on a bright ground. */
+const onPaper = { "--color-white": "#14263a", "--pure-white": "#14263a", "--metallic-silver": "#243b52", "--cool-steel": "#4c6072", "--deep-navy": "#f6f8f8", "--electric-blue": "#17385a" } as CSSProperties;
+
 export default function ProjectUniverse() {
   const reducedMotion = Boolean(useReducedMotion());
   const scene = useSceneVisibility<HTMLDivElement>();
@@ -83,6 +102,15 @@ export default function ProjectUniverse() {
   const beats = useRef<(HTMLElement | null)[]>([]);
   const gaze = useRef<[number, number]>([0.24, 0.1]);
   const cut = useRef(false);
+  const alaya = useRef<AlayaHandle>(null);
+  const cuibex = useRef<CuibexHandle>(null);
+  const chapter = useRef(0);
+  const channel = useRef(-1);
+  /** True while Alaya's bright room hides the space behind it, which then need not be drawn. */
+  const walledNow = useRef(false);
+  const [walled, setWalled] = useState(false);
+  /** True while that room is behind the controls. */
+  const [paper, setPaper] = useState(false);
   const cutTimer = useRef(0);
   /** 0 is the opening; 1 to 9 are the projects. */
   const [active, setActive] = useState(0);
@@ -103,6 +131,18 @@ export default function ProjectUniverse() {
       layers.current.forEach((layer, i) => { if (layer) settle(layer, read - i); });
       const part = reducedMotion ? Math.round(beat.current) : beat.current;
       beats.current.forEach((layer, i) => { if (layer) settle(layer, read - 1 + part - i); });
+      const step = toStep(clamp(screens.current - screenOf(ALAYA), 0, ALAYA_STORY));
+      const offset = read - ALAYA;
+      alaya.current?.move(offset, reducedMotion ? Math.round(step) : step, stage.current.clientWidth, stage.current.clientHeight);
+      const told = toChapter(clamp(screens.current - screenOf(CUIBEX), 0, CUIBEX_STORY));
+      chapter.current = told;
+      cuibex.current?.move(read - CUIBEX, reducedMotion ? Math.round(told) : told);
+      const hidden = offset > -0.34 && offset < 0.12;
+      // The space has not moved meanwhile, so it picks up at the right place.
+      if (!hidden && walledNow.current) cut.current = true;
+      walledNow.current = hidden;
+      setWalled(hidden);
+      setPaper(offset > -0.74 && offset < 0.36);
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
@@ -172,13 +212,13 @@ export default function ProjectUniverse() {
   };
 
   const still = active > 0 ? compositions[active - 1] : null;
-  const fallback = still && active > 1 && <div aria-hidden="true" className="absolute inset-0">
+  const fallback = still && active > CUIBEX && <div aria-hidden="true" className="absolute inset-0">
     <ProjectMotif index={active - 1} className="absolute left-1/2 top-[25%] h-[34%] -translate-x-1/2 -translate-y-1/2 text-[#9fb4d6] opacity-50 lg:left-[var(--x)] lg:top-[var(--y)] lg:h-[66%]" style={{ "--x": `${50 + still.desktop.at[0] * 50}%`, "--y": `${50 - still.desktop.at[1] * 50}%` } as CSSProperties} />
   </div>;
 
   return (
     <section id="work" aria-labelledby="projects-title" className="relative scroll-mt-[-5rem] bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
-      <div ref={track} className="relative" style={{ height: `${(COUNT + 1 + STORY + REST) * 100}svh` }}>
+      <div ref={track} className="relative" style={{ height: `${(COUNT + 1 + STORY + ALAYA_STORY + CUIBEX_STORY + REST) * 100}svh` }}>
         {/* Link targets, such as /#project-onegpt. They cancel the page's scroll padding because the stage fills the screen. */}
         {projects.map((project, i) => <span key={project.id} id={`project-${project.id}`} aria-hidden="true" className="absolute scroll-mt-[-5rem]" style={{ top: `${screenOf(i + 1) * 100}svh` }} />)}
 
@@ -187,7 +227,7 @@ export default function ProjectUniverse() {
             {webgl === false && fallback}
             {webgl && scene.shouldRender && (
               <SceneBoundary fallback={fallback}>
-                <ProjectWorld position={position} beat={beat} gaze={gaze} cut={cut} reducedMotion={reducedMotion} active={scene.visible && !covered} />
+                <ProjectWorld position={position} beat={beat} chapter={chapter} channel={channel} gaze={gaze} cut={cut} reducedMotion={reducedMotion} active={scene.visible && !covered && !walled} />
               </SceneBoundary>
             )}
             {/* Settles the space into the page above and the controls below. */}
@@ -209,8 +249,12 @@ export default function ProjectUniverse() {
 
           <VisionaryStory project={projects[0]} beats={beats} gaze={gaze} picture={webgl === false} onEnter={() => land(screenOf(1) + STORY, reducedMotion)} onExplore={() => show({ kind: "project", index: 0, fromGallery: false })} />
 
+          <AlayaStory ref={alaya} project={projects[ALAYA - 1]} onStep={(step) => land(screenOf(ALAYA) + steps[step], reducedMotion)} onExplore={() => show({ kind: "project", index: ALAYA - 1, fromGallery: false })} />
+
+          <CuibexStory ref={cuibex} project={projects[CUIBEX - 1]} channel={channel} picture={webgl === false} onStep={(step) => land(screenOf(CUIBEX) + chapters[step], reducedMotion)} onExplore={() => show({ kind: "project", index: CUIBEX - 1, fromGallery: false })} />
+
           {projects.map((project, i) => {
-            if (i === 0) return null;
+            if (i < CUIBEX) return null;
             const composition = compositions[i];
             return (
               <article key={project.id} ref={(node) => { layers.current[i + 1] = node; }} aria-labelledby={`project-${project.id}-name`} style={{ visibility: "hidden" }}
@@ -242,7 +286,7 @@ export default function ProjectUniverse() {
           {/* Covers the space between two distant projects. */}
           <div ref={veil} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[15] bg-[var(--midnight-black)] opacity-0 transition-opacity duration-[260ms]" />
 
-          <div className="absolute inset-x-5 bottom-2 z-20 flex flex-wrap items-center justify-between gap-x-6 sm:inset-x-8 lg:inset-x-[5vw] lg:bottom-5 lg:flex-nowrap [@media(max-height:519px)_and_(orientation:landscape)]:bottom-0 [@media(max-height:519px)_and_(orientation:landscape)]:flex-nowrap">
+          <div style={paper ? onPaper : undefined} className="text-[var(--metallic-silver)] absolute inset-x-5 bottom-2 z-20 flex flex-wrap items-center justify-between gap-x-6 sm:inset-x-8 lg:inset-x-[5vw] lg:bottom-5 lg:flex-nowrap [@media(max-height:519px)_and_(orientation:landscape)]:bottom-0 [@media(max-height:519px)_and_(orientation:landscape)]:flex-nowrap">
             <nav aria-label="Projects" onKeyDown={onRailKey} className="order-1 w-full lg:order-2 lg:w-auto lg:flex-1 lg:px-6">
               <ol className="mx-auto flex max-w-[640px]">
                 {projects.map((project, i) => {
