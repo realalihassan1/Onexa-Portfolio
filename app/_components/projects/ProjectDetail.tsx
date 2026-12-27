@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import MediaSlot from "./MediaSlot";
 import ProjectMotif from "./ProjectMotif";
+import { projectMedia } from "./projectMedia";
 import { projects } from "./projectsData";
 
 const CHAPTERS = [
@@ -60,7 +61,8 @@ export default function ProjectDetail({ index, scroller, reducedMotion, onOpen, 
   return (
     <article className="mx-auto max-w-[1440px] overflow-x-clip px-5 pb-8 sm:px-8 lg:px-14">
       <header className="relative isolate pb-10 pt-6 lg:pb-14 lg:pt-10">
-        <ProjectMotif index={index} className="pointer-events-none absolute -right-[12%] -top-10 -z-10 h-[340px] opacity-[.13] sm:right-0 lg:h-[520px] lg:opacity-20" />
+        {/* The drawing stands in only until there is real media below. */}
+        {!projectMedia[project.media.main] && <ProjectMotif index={index} className="pointer-events-none absolute -right-[12%] -top-10 -z-10 h-[340px] opacity-[.13] sm:right-0 lg:h-[520px] lg:opacity-20" />}
         <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#b7c1d2]">
           <span className="font-mono" style={{ color: project.accent }}>{project.number} / 09</span>
           <span className="rounded-full border border-white/20 px-3 py-1">{project.classification}</span>

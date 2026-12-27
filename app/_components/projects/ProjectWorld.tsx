@@ -10,6 +10,8 @@ import { compositions, opening, sideways } from "./compositions";
 import { createKit, installations, Opening, type Kit } from "./installations";
 import { projects } from "./projectsData";
 import { seeded, smooth, useBuilt } from "./shapes";
+import Presence from "./visionary/Presence";
+import { shots } from "./visionary/story";
 
 const BACKGROUND = "#080B14";
 const CAMERA_Z = 10;
@@ -27,13 +29,17 @@ const STUDIO: StudioPanel[] = [
 type SceneProps = {
   /** 0 is the opening; 1 to 9 are the projects. */
   position: RefObject<number>;
+  /** The part of ONEXA Visionary's story on screen, 0 to 2. */
+  beat: RefObject<number>;
+  /** Where its face looks. */
+  gaze: RefObject<[number, number]>;
   /** Set to true to move straight to the current position. */
   cut: RefObject<boolean>;
   reducedMotion: boolean;
 };
 type Props = SceneProps & { active: boolean };
 
-function Scene({ position, cut, reducedMotion }: SceneProps) {
+function Scene({ position, beat, gaze, cut, reducedMotion }: SceneProps) {
   const { size, scene, invalidate } = useThree();
   const studio = useStudioReflections(STUDIO, "#0b111d");
   const kit: Kit = useBuilt(createKit);
@@ -41,6 +47,8 @@ function Scene({ position, cut, reducedMotion }: SceneProps) {
   const stars = useRef<THREE.Points>(null);
   const glow = useRef<THREE.PointLight>(null);
   const eased = useRef(position.current);
+  const easedBeat = useRef(beat.current);
+  const look = useRef({ x: 0, y: 0 });
   const clock = useRef(0);
   const pointer = useRef({ x: 0, y: 0, sx: 0, sy: 0 });
   const accents = useMemo(() => ["#1677ff", ...projects.map((project) => project.accent)].map((accent) => new THREE.Color(accent)), []);
@@ -75,9 +83,16 @@ function Scene({ position, cut, reducedMotion }: SceneProps) {
 
   useFrame((_, delta) => {
     const step = Math.min(delta, 0.05);
-    if (reducedMotion) eased.current = Math.round(position.current);
-    else if (cut.current) eased.current = position.current;
-    else eased.current = THREE.MathUtils.damp(eased.current, position.current, 7, step);
+    if (reducedMotion) {
+      eased.current = Math.round(position.current);
+      easedBeat.current = Math.round(beat.current);
+    } else if (cut.current) {
+      eased.current = position.current;
+      easedBeat.current = beat.current;
+    } else {
+      eased.current = THREE.MathUtils.damp(eased.current, position.current, 7, step);
+      easedBeat.current = THREE.MathUtils.damp(easedBeat.current, beat.current, 5, step);
+    }
     cut.current = false;
     if (!reducedMotion) clock.current += step;
 
@@ -97,6 +112,22 @@ function Scene({ position, cut, reducedMotion }: SceneProps) {
       station.visible = Math.abs(offset) < 0.97;
       if (!station.visible) return;
       const composition = i === 0 ? opening : compositions[i - 1];
+      if (i === 1) {
+        const [first, second, third] = shots[wide ? "desktop" : low ? "sideways" : "stacked"];
+        const [from, to, t] = easedBeat.current < 1 ? [first, second, easedBeat.current] : [second, third, easedBeat.current - 1];
+        const mix = (a: number, b: number) => a + (b - a) * t;
+        const away = smooth(Math.abs(offset));
+        const path = offset < 0 ? composition.from : composition.to;
+        // In the command centre the face turns to the chosen panel.
+        const attention = wide ? smooth(easedBeat.current - 1) : 0;
+        const ease = reducedMotion ? 1 : 1 - Math.exp(-3.2 * step);
+        look.current.x += (gaze.current[0] * attention - look.current.x) * ease;
+        look.current.y += (gaze.current[1] * attention - look.current.y) * ease;
+        station.position.set((mix(from.at[0], to.at[0]) * viewWidth) / 2 + path[0] * away, (mix(from.at[1], to.at[1]) * viewHeight) / 2 + path[1] * away, path[2] * away);
+        station.rotation.set(aim.sy * 0.05 - look.current.y, aim.sx * 0.12 + mix(from.turn, to.turn) + look.current.x + Math.sin(clock.current * 0.4) * 0.035, 0);
+        station.scale.setScalar(mix(from.scale, to.scale) * (wide ? Math.min(1, viewWidth / 9.6) : Math.min(1, viewWidth / 3.3)));
+        return;
+      }
       const { at, scale } = wide ? composition.desktop : low && i > 0 ? sideways : composition.stacked;
       const away = smooth(Math.abs(offset));
       const path = offset < 0 ? composition.from : composition.to;
@@ -124,8 +155,9 @@ function Scene({ position, cut, reducedMotion }: SceneProps) {
     <directionalLight position={[-4, 6, 6]} intensity={1.5} color="#e6eefc" />
     <pointLight ref={glow} position={[3, 1.5, 4]} intensity={20} distance={16} decay={1.9} color="#1677ff" />
     <group ref={(node) => { stations.current[0] = node; }}><Opening kit={kit} accent="#1677ff" clock={clock} /></group>
-    {installations.map((Installation, i) => <group key={projects[i].id} ref={(node) => { stations.current[i + 1] = node; }}>
-      <Installation kit={kit} accent={accent(i)} clock={clock} />
+    <group ref={(node) => { stations.current[1] = node; }}><Presence journey={eased} beat={easedBeat} clock={clock} reducedMotion={reducedMotion} /></group>
+    {installations.map((Installation, i) => <group key={projects[i + 1].id} ref={(node) => { stations.current[i + 2] = node; }}>
+      <Installation kit={kit} accent={accent(i + 1)} clock={clock} />
     </group>)}
     <points ref={stars} frustumCulled={false}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[drifting, 3]} /></bufferGeometry>

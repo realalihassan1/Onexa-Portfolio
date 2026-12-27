@@ -12,6 +12,7 @@ import ProjectDialog, { type View } from "./ProjectDialog";
 import ProjectMotif from "./ProjectMotif";
 import { projects, universe } from "./projectsData";
 import { clamp, smooth } from "./shapes";
+import VisionaryStory from "./visionary/VisionaryStory";
 
 const ProjectWorld = dynamic(() => import("./ProjectWorld"), { ssr: false });
 
@@ -19,12 +20,46 @@ const COUNT = projects.length;
 /** Extra screen of scrolling in which the last project rests before the section moves on. */
 const REST = 0.3;
 
-/** Maps screens scrolled to a journey position, resting at each project before travelling on. */
-function toPosition(screens: number) {
-  const raw = clamp(screens, 0, COUNT);
+/** Further screens that ONEXA Visionary, the first project, takes to tell its story. */
+const STORY = 2;
+
+/** Rests at each whole number before travelling on to the next. */
+function dwell(raw: number) {
   const index = Math.floor(raw);
   const t = clamp((raw - index - 0.2) / 0.6);
   return index + t * t * t * (t * (t * 6 - 15) + 10);
+}
+/** Screens scrolled, as a place in the journey and a beat of the first project's story. */
+const toPosition = (screens: number) => dwell(clamp(screens <= 1 ? screens : Math.max(1, screens - STORY), 0, COUNT));
+const toBeat = (screens: number) => dwell(clamp(screens - 1, 0, STORY));
+/** The screen at which a stop begins. */
+const screenOf = (stop: number) => (stop <= 1 ? stop : stop + STORY);
+
+/** Moves the words and media of one layer for its distance from the centre of attention. */
+function settle(layer: HTMLElement, offset: number) {
+  const shown = Math.abs(offset) < 0.5;
+  layer.style.visibility = shown ? "visible" : "hidden";
+  if (!shown) return;
+  const direction = offset < 0 ? 1 : -1;
+  // Lines leave one after another; the media travels further, so it reads as nearer.
+  layer.querySelectorAll<HTMLElement>("[data-line]").forEach((line, n) => {
+    const hidden = smooth((Math.abs(offset) - 0.03 - n * 0.022) / 0.3);
+    line.style.opacity = String(1 - hidden);
+    line.style.transform = hidden ? `translate3d(0, ${direction * hidden * 40}px, 0)` : "none";
+  });
+  const media = layer.querySelector<HTMLElement>("[data-media]");
+  if (media) {
+    const hidden = smooth((Math.abs(offset) - 0.02) / 0.42);
+    media.style.opacity = String(1 - hidden);
+    media.style.transform = hidden ? `translate3d(0, ${direction * hidden * 130}px, 0) scale(${1 - hidden * 0.07})` : "none";
+  }
+  // Interface panels swing in from behind the face, one after another.
+  layer.querySelectorAll<HTMLElement>("[data-panel]").forEach((panel) => {
+    const side = Number(panel.dataset.panel);
+    const hidden = smooth((Math.abs(offset) - 0.02 - Number(panel.dataset.order) * 0.07) / 0.36);
+    panel.style.opacity = String(1 - hidden);
+    panel.style.transform = hidden ? `translate3d(${-side * hidden * 46}%, 0, ${-hidden * 620}px) rotateY(${-side * hidden * 38}deg)` : "none";
+  });
 }
 
 // Written out in full, because Tailwind only finds complete class names.
@@ -43,6 +78,10 @@ export default function ProjectUniverse() {
   const veil = useRef<HTMLDivElement>(null);
   const layers = useRef<(HTMLElement | null)[]>([]);
   const position = useRef(0);
+  const beat = useRef(0);
+  const screens = useRef(0);
+  const beats = useRef<(HTMLElement | null)[]>([]);
+  const gaze = useRef<[number, number]>([0.24, 0.1]);
   const cut = useRef(false);
   const cutTimer = useRef(0);
   /** 0 is the opening; 1 to 9 are the projects. */
@@ -55,30 +94,15 @@ export default function ProjectUniverse() {
   useEffect(() => {
     const update = () => {
       if (!track.current || !stage.current) return;
-      position.current = toPosition(-track.current.getBoundingClientRect().top / stage.current.clientHeight);
+      screens.current = -track.current.getBoundingClientRect().top / stage.current.clientHeight;
+      position.current = toPosition(screens.current);
+      beat.current = toBeat(screens.current);
       const nearest = Math.round(position.current);
       const read = reducedMotion ? nearest : position.current;
       setActive(nearest);
-      layers.current.forEach((layer, i) => {
-        if (!layer) return;
-        const offset = read - i;
-        const shown = Math.abs(offset) < 0.5;
-        layer.style.visibility = shown ? "visible" : "hidden";
-        if (!shown) return;
-        const direction = offset < 0 ? 1 : -1;
-        // Lines leave one after another; the media travels further, so it reads as nearer.
-        layer.querySelectorAll<HTMLElement>("[data-line]").forEach((line, n) => {
-          const hidden = smooth((Math.abs(offset) - 0.03 - n * 0.022) / 0.3);
-          line.style.opacity = String(1 - hidden);
-          line.style.transform = hidden ? `translate3d(0, ${direction * hidden * 40}px, 0)` : "none";
-        });
-        const media = layer.querySelector<HTMLElement>("[data-media]");
-        if (media) {
-          const hidden = smooth((Math.abs(offset) - 0.02) / 0.42);
-          media.style.opacity = String(1 - hidden);
-          media.style.transform = hidden ? `translate3d(0, ${direction * hidden * 130}px, 0) scale(${1 - hidden * 0.07})` : "none";
-        }
-      });
+      layers.current.forEach((layer, i) => { if (layer) settle(layer, read - i); });
+      const part = reducedMotion ? Math.round(beat.current) : beat.current;
+      beats.current.forEach((layer, i) => { if (layer) settle(layer, read - 1 + part - i); });
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
@@ -99,9 +123,9 @@ export default function ProjectUniverse() {
 
   useEffect(() => () => window.clearTimeout(cutTimer.current), []);
 
-  const land = useCallback((stop: number, immediate: boolean) => {
+  const land = useCallback((screen: number, immediate: boolean) => {
     if (!track.current || !stage.current) return;
-    const top = window.scrollY + track.current.getBoundingClientRect().top + stop * stage.current.clientHeight;
+    const top = window.scrollY + track.current.getBoundingClientRect().top + screen * stage.current.clientHeight;
     if (immediate) cut.current = true;
     if (lenis) lenis.scrollTo(top, { immediate, force: true, duration: 1.3 });
     else window.scrollTo({ top, behavior: immediate ? "instant" : "auto" });
@@ -109,9 +133,9 @@ export default function ProjectUniverse() {
 
   /** Neighbours are reached by travelling; anything further is a short dissolve, not a rush past every project between. */
   const goTo = useCallback((stop: number) => {
-    const goal = clamp(stop, 0, COUNT);
+    const goal = screenOf(clamp(stop, 0, COUNT));
     if (reducedMotion) { land(goal, true); return; }
-    if (Math.abs(goal - position.current) <= 1.2) { land(goal, false); return; }
+    if (Math.abs(goal - screens.current) <= 1.2) { land(goal, false); return; }
     window.clearTimeout(cutTimer.current);
     if (veil.current) veil.current.style.opacity = "1";
     cutTimer.current = window.setTimeout(() => {
@@ -122,7 +146,7 @@ export default function ProjectUniverse() {
 
   /** The journey follows whichever project is opened, so closing it leaves the visitor in the right place. */
   const show = useCallback((next: View) => {
-    if (next.kind === "project" && Math.round(position.current) !== next.index + 1) land(next.index + 1, true);
+    if (next.kind === "project" && Math.round(position.current) !== next.index + 1) land(screenOf(next.index + 1), true);
     setView(next);
   }, [land]);
   const close = useCallback(() => setView(null), []);
@@ -148,22 +172,22 @@ export default function ProjectUniverse() {
   };
 
   const still = active > 0 ? compositions[active - 1] : null;
-  const fallback = still && <div aria-hidden="true" className="absolute inset-0">
+  const fallback = still && active > 1 && <div aria-hidden="true" className="absolute inset-0">
     <ProjectMotif index={active - 1} className="absolute left-1/2 top-[25%] h-[34%] -translate-x-1/2 -translate-y-1/2 text-[#9fb4d6] opacity-50 lg:left-[var(--x)] lg:top-[var(--y)] lg:h-[66%]" style={{ "--x": `${50 + still.desktop.at[0] * 50}%`, "--y": `${50 - still.desktop.at[1] * 50}%` } as CSSProperties} />
   </div>;
 
   return (
     <section id="work" aria-labelledby="projects-title" className="relative scroll-mt-[-5rem] bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
-      <div ref={track} className="relative" style={{ height: `${(COUNT + 1 + REST) * 100}svh` }}>
+      <div ref={track} className="relative" style={{ height: `${(COUNT + 1 + STORY + REST) * 100}svh` }}>
         {/* Link targets, such as /#project-onegpt. They cancel the page's scroll padding because the stage fills the screen. */}
-        {projects.map((project, i) => <span key={project.id} id={`project-${project.id}`} aria-hidden="true" className="absolute scroll-mt-[-5rem]" style={{ top: `${(i + 1) * 100}svh` }} />)}
+        {projects.map((project, i) => <span key={project.id} id={`project-${project.id}`} aria-hidden="true" className="absolute scroll-mt-[-5rem]" style={{ top: `${screenOf(i + 1) * 100}svh` }} />)}
 
         <div ref={stage} className="sticky top-0 isolate h-[100svh] min-h-[340px] w-full overflow-hidden">
           <div ref={scene.ref} className="pointer-events-none absolute inset-0 z-0">
             {webgl === false && fallback}
             {webgl && scene.shouldRender && (
               <SceneBoundary fallback={fallback}>
-                <ProjectWorld position={position} cut={cut} reducedMotion={reducedMotion} active={scene.visible && !covered} />
+                <ProjectWorld position={position} beat={beat} gaze={gaze} cut={cut} reducedMotion={reducedMotion} active={scene.visible && !covered} />
               </SceneBoundary>
             )}
             {/* Settles the space into the page above and the controls below. */}
@@ -183,7 +207,10 @@ export default function ProjectUniverse() {
             </div>
           </header>
 
+          <VisionaryStory project={projects[0]} beats={beats} gaze={gaze} picture={webgl === false} onEnter={() => land(screenOf(1) + STORY, reducedMotion)} onExplore={() => show({ kind: "project", index: 0, fromGallery: false })} />
+
           {projects.map((project, i) => {
+            if (i === 0) return null;
             const composition = compositions[i];
             return (
               <article key={project.id} ref={(node) => { layers.current[i + 1] = node; }} aria-labelledby={`project-${project.id}-name`} style={{ visibility: "hidden" }}
