@@ -49,35 +49,6 @@ function place(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: nu
   mesh.setMatrixAt(i, dummy.matrix);
 }
 
-/* 01. A voice, drawn as a ring of sound around a listening lens. */
-const BARS = 132;
-function Voice({ kit, accent, clock }: InstallationProps) {
-  const root = useRef<THREE.Group>(null);
-  const bars = useRef<THREE.InstancedMesh>(null);
-  const rings = useRef<THREE.Group>(null);
-  const layers = useBuilt(() => linePieces([1.86, 2.06, 2.42].flatMap((radius, i) => circlePieces(radius, 110, i * 1.9, i * 1.9 + 3.9))));
-  useMotion(root, clock, (time) => {
-    const mesh = bars.current;
-    if (!mesh) return;
-    for (let i = 0; i < BARS; i++) {
-      const angle = (i / BARS) * Math.PI * 2;
-      const phrase = 0.3 + 0.7 * Math.abs(Math.sin(angle * 1.5 + time * 0.55));
-      const wave = 0.5 + 0.5 * Math.sin(angle * 9 + time * 2.1) * Math.sin(angle * 5 - time * 1.4);
-      const length = 0.1 + 1.05 * phrase * wave;
-      place(mesh, i, Math.cos(angle) * (1.12 + length / 2), Math.sin(angle) * (1.12 + length / 2), 0, length, 0.026, 0.13, 0, 0, angle);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-    if (rings.current) rings.current.children.forEach((ring, i) => { ring.position.z = (1.5 - i) * (0.2 + 0.07 * Math.sin(time * 0.8)); });
-  });
-  return <group ref={root}>
-    <instancedMesh ref={bars} args={[undefined, undefined, BARS]} material={kit.steel} frustumCulled={false}><boxGeometry /></instancedMesh>
-    <mesh material={kit.glass} scale={[1, 1, 0.42]}><sphereGeometry args={[0.92, 48, 32]} /></mesh>
-    <mesh position={[0, 0, 0.1]}><sphereGeometry args={[0.07, 24, 16]} /><meshBasicMaterial color={accent} /></mesh>
-    <group ref={rings} rotation={[0.28, -0.5, 0]}>{[0.3, 0.46, 0.62, 0.78].map((radius) => <mesh key={radius} material={kit.steel}><torusGeometry args={[radius, 0.014, 10, 96]} /></mesh>)}</group>
-    {[-0.55, 0.55].map((z) => <lineSegments key={z} geometry={layers} material={kit.hairline} position={[0, 0, z]} rotation={[0, 0, z * 2]} />)}
-  </group>;
-}
-
 /* 02. Clinical sheets in register, read by an optometrist's trial lens. */
 function sheetRules() {
   const points: number[] = [];
@@ -515,7 +486,8 @@ function Language({ kit, clock }: InstallationProps) {
   </group></group>;
 }
 
-export const installations: ComponentType<InstallationProps>[] = [Voice, Clinical, Pathway, Contours, Digitise, Market, Guidance, Ridges, Language];
+/** Projects 02 to 09. ONEXA Visionary has its own scene, in visionary/Presence.tsx. */
+export const installations: ComponentType<InstallationProps>[] = [Clinical, Pathway, Contours, Digitise, Market, Guidance, Ridges, Language];
 
 /* The opening: nine plates, one per project, standing in a spiral that leads into the distance. */
 export function Opening({ kit, accent, clock }: InstallationProps) {

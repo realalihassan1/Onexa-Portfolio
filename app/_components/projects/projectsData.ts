@@ -40,7 +40,7 @@ export const projects: Project[] = [
     capabilities: ["Real-time voice processing", "Conversational intelligence", "Contextual memory", "Visual assistance", "Unified desktop environment"],
     technologies: ["Python", "PyQt6", "Google Gemini Live API", "Real-Time Voice Processing"],
     links: [],
-    accent: "#3d8bff",
+    accent: "#d2a650",
     media: slots("visionary"),
   },
   {

@@ -16,4 +16,8 @@ export type ProjectMedia =
  * Slots, each with -main, -detail-1 and -detail-2:
  * visionary, alaya, cuibex, face-recognition, momentum, insight, mediguide, finwise, onegpt
  */
-export const projectMedia: Record<string, ProjectMedia | undefined> = {};
+export const projectMedia: Record<string, ProjectMedia | undefined> = {
+  "visionary-main": { type: "image", src: "/projects/visionary/interface.webp", alt: "ONEXA Visionary interface: system gauges and status on the left, and the face model listening" },
+  "visionary-detail-1": { type: "video", src: "/projects/visionary/start-up.mp4", poster: "/projects/visionary/start-up.webp", alt: "Recording of ONEXA Visionary starting up, with the face model forming" },
+  "visionary-detail-2": { type: "image", src: "/projects/visionary/command.webp", alt: "ONEXA Visionary command panel, with a drop area for files and a field for commands or questions" },
+};

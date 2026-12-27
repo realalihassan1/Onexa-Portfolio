@@ -34,11 +34,10 @@ export const opening: Pick<Composition, "desktop" | "stacked" | "from" | "to"> =
 };
 
 export const compositions: Composition[] = [
-  { // Visionary: the sound ring rises behind the media.
-    desktop: { at: [0.5, 0.2], scale: 1.12 }, stacked: { at: [0.1, 0.5], scale: 0.62 },
-    from: [3, -1, -20], to: [-11, 3, 2],
-    text: "lg:left-0 lg:top-1/2 lg:w-[38%] lg:-translate-y-1/2", title: large,
-    media: `${MEDIA} lg:[--media:40vw] lg:right-0 lg:bottom-0`, mediaFirst: true,
+  { // Visionary tells its story in three beats, framed in visionary/story.ts. Only its paths in and out are used here.
+    desktop: { at: [0, 0], scale: 1 }, stacked: { at: [0, 0.3], scale: 1 },
+    from: [0, 0, -13], to: [-9, 1.5, 3],
+    text: "", title: "", media: "", mediaFirst: true,
   },
   { // Alaya: sheets on the right, above the words.
     desktop: { at: [0.44, 0.4], scale: 0.74 }, stacked: { at: [0, 0.54], scale: 0.5 },
