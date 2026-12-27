@@ -47,11 +47,9 @@ export const compositions: Composition[] = [
     desktop: { at: [0, 0], scale: 1 }, stacked: { at: [0, 0], scale: 1 }, from: [0, 0, 0], to: [0, 0, 0],
     text: "", title: "", media: "", mediaFirst: true,
   },
-  { // Face Recognition: a tall portrait on the right.
-    desktop: { at: [0.6, -0.03], scale: 1.1 }, stacked: { at: [0.42, -0.42], scale: 0.54 },
-    from: [6, 0, -20], to: [-2, 12, 0],
-    text: "lg:left-0 lg:top-0 lg:w-[44%]", title: "lg:text-[clamp(2.4rem,4.2vw,5rem)]",
-    media: `${MEDIA} lg:[--media:min(34vw,44svh)] lg:bottom-0 lg:left-[20%]`, mediaFirst: false,
+  { // Face Recognition is a sculpted face with a travelling view, framed in face/story.ts.
+    desktop: { at: [0, 0], scale: 1 }, stacked: { at: [0, 0], scale: 1 }, from: [0, 0, 0], to: [0, 0, 0],
+    text: "", title: "", media: "", mediaFirst: true,
   },
   { // Momentum: one wide band from paper to table, with everything else below it.
     desktop: { at: [-0.36, 0.4], scale: 0.76 }, stacked: { at: [0, 0.56], scale: 0.42 },

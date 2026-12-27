@@ -8,6 +8,7 @@ import { getAdaptiveDpr } from "../useSceneVisibility";
 import { useStudioReflections, type StudioPanel } from "../useStudioReflections";
 import Territory from "./cuibex/Territory";
 import { compositions, opening, sideways } from "./compositions";
+import Recognition from "./face/Recognition";
 import { createKit, installations, Opening, type Kit } from "./installations";
 import { projects } from "./projectsData";
 import { seeded, smooth, useBuilt } from "./shapes";
@@ -35,6 +36,11 @@ type SceneProps = {
   /** The step of CUIBEX's story, 0 to 9, and the outreach channel chosen there. */
   chapter: RefObject<number>;
   channel: RefObject<number>;
+  /** The step of Face Recognition's story, 0 to 7; the chosen part of the face, the state on the recording and the frame. */
+  stage: RefObject<number>;
+  region: RefObject<number>;
+  status: RefObject<number>;
+  seen: RefObject<HTMLDivElement | null>;
   /** Where the face looks. */
   gaze: RefObject<[number, number]>;
   /** Set to true to move straight to the current position. */
@@ -43,7 +49,7 @@ type SceneProps = {
 };
 type Props = SceneProps & { active: boolean };
 
-function Scene({ position, beat, chapter, channel, gaze, cut, reducedMotion }: SceneProps) {
+function Scene({ position, beat, chapter, channel, stage, region, status, seen, gaze, cut, reducedMotion }: SceneProps) {
   const { size, scene, camera, gl, invalidate } = useThree();
   const studio = useStudioReflections(STUDIO, "#0b111d");
   const kit: Kit = useBuilt(createKit);
@@ -53,6 +59,7 @@ function Scene({ position, beat, chapter, channel, gaze, cut, reducedMotion }: S
   const eased = useRef(position.current);
   const easedBeat = useRef(beat.current);
   const easedChapter = useRef(chapter.current);
+  const easedStage = useRef(stage.current);
   const look = useRef({ x: 0, y: 0 });
   const clock = useRef(0);
   const pointer = useRef({ x: 0, y: 0, sx: 0, sy: 0 });
@@ -95,14 +102,17 @@ function Scene({ position, beat, chapter, channel, gaze, cut, reducedMotion }: S
       eased.current = Math.round(position.current);
       easedBeat.current = Math.round(beat.current);
       easedChapter.current = Math.round(chapter.current);
+      easedStage.current = Math.round(stage.current);
     } else if (cut.current) {
       eased.current = position.current;
       easedBeat.current = beat.current;
       easedChapter.current = chapter.current;
+      easedStage.current = stage.current;
     } else {
       eased.current = THREE.MathUtils.damp(eased.current, position.current, 7, step);
       easedBeat.current = THREE.MathUtils.damp(easedBeat.current, beat.current, 5, step);
       easedChapter.current = THREE.MathUtils.damp(easedChapter.current, chapter.current, 6, step);
+      easedStage.current = THREE.MathUtils.damp(easedStage.current, stage.current, 6, step);
     }
     cut.current = false;
     if (!reducedMotion) clock.current += step;
@@ -121,8 +131,8 @@ function Scene({ position, beat, chapter, channel, gaze, cut, reducedMotion }: S
       if (!station) return;
       const offset = journey - i;
       station.visible = Math.abs(offset) < 0.97;
-      // CUIBEX frames itself, in cuibex/Territory.tsx.
-      if (!station.visible || i === 3) return;
+      // CUIBEX and Face Recognition frame themselves, in cuibex/Territory.tsx and face/Recognition.tsx.
+      if (!station.visible || i === 3 || i === 4) return;
       const composition = i === 0 ? opening : compositions[i - 1];
       if (i === 1) {
         const [first, second, third] = shots[wide ? "desktop" : low ? "sideways" : "stacked"];
@@ -152,8 +162,8 @@ function Scene({ position, beat, chapter, channel, gaze, cut, reducedMotion }: S
     const near = THREE.MathUtils.clamp(Math.round(journey), 0, projects.length);
     if (glow.current) glow.current.color.lerp(accents[near], reducedMotion ? 1 : 1 - Math.exp(-4 * step));
     if (stars.current) {
-      // Nothing drifts over CUIBEX's city.
-      (stars.current.material as THREE.PointsMaterial).opacity = 0.6 * smooth((Math.abs(journey - 3) - 0.55) / 0.35);
+      // Nothing drifts over CUIBEX's city or in front of a face.
+      (stars.current.material as THREE.PointsMaterial).opacity = 0.6 * smooth((Math.abs(journey - 3.5) - 1.05) / 0.35);
       stars.current.position.set(-aim.sx * 0.25, aim.sy * 0.18, 0);
       const attribute = stars.current.geometry.getAttribute("position") as THREE.BufferAttribute;
       const travel = journey * 5 + clock.current * 0.05;
@@ -172,8 +182,9 @@ function Scene({ position, beat, chapter, channel, gaze, cut, reducedMotion }: S
     <group ref={(node) => { stations.current[0] = node; }}><Opening kit={kit} accent="#1677ff" clock={clock} /></group>
     <group ref={(node) => { stations.current[1] = node; }}><Presence journey={eased} beat={easedBeat} clock={clock} reducedMotion={reducedMotion} /></group>
     <group ref={(node) => { stations.current[3] = node; }}><Territory journey={eased} step={easedChapter} channel={channel} clock={clock} sway={pointer} /></group>
-    {installations.map((Installation, i) => <group key={projects[i + 3].id} ref={(node) => { stations.current[i + 4] = node; }}>
-      <Installation kit={kit} accent={accent(i + 3)} clock={clock} />
+    <group ref={(node) => { stations.current[4] = node; }}><Recognition journey={eased} step={easedStage} region={region} status={status} frame={seen} clock={clock} sway={pointer} reducedMotion={reducedMotion} /></group>
+    {installations.map((Installation, i) => <group key={projects[i + 4].id} ref={(node) => { stations.current[i + 5] = node; }}>
+      <Installation kit={kit} accent={accent(i + 4)} clock={clock} />
     </group>)}
     <points ref={stars} frustumCulled={false}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[drifting, 3]} /></bufferGeometry>
