@@ -49,108 +49,6 @@ function place(mesh: THREE.InstancedMesh, i: number, x: number, y: number, z: nu
   mesh.setMatrixAt(i, dummy.matrix);
 }
 
-/* 02. Clinical sheets in register, read by an optometrist's trial lens. */
-function sheetRules() {
-  const points: number[] = [];
-  const rule = (x1: number, y1: number, x2: number, y2: number) => points.push(x1, y1, 0, x2, y2, 0);
-  rule(-0.78, 1.12, -0.1, 1.12); rule(-0.78, 1.0, 0.2, 1.0); rule(0.5, 1.12, 0.78, 1.12);
-  for (let row = 0; row <= 5; row++) rule(-0.78, 0.7 - row * 0.2, 0.78, 0.7 - row * 0.2);
-  [-0.78, -0.3, 0.06, 0.42, 0.78].forEach((x) => rule(x, 0.7, x, -0.3));
-  [0.72, 0.5, 0.66, 0.3].forEach((end, i) => rule(-0.78, -0.55 - i * 0.14, end, -0.55 - i * 0.14));
-  rule(0.3, -1.16, 0.78, -1.16);
-  return points;
-}
-function Clinical({ kit, accent, clock }: InstallationProps) {
-  const root = useRef<THREE.Group>(null);
-  const lens = useRef<THREE.Group>(null);
-  const ticks = useRef<THREE.InstancedMesh>(null);
-  const rules = useBuilt(() => linePieces(sheetRules()));
-  const outline = useBuilt(() => linePieces(framePieces(1.9, 2.66)));
-  useEffect(() => {
-    const mesh = ticks.current;
-    if (!mesh) return;
-    for (let i = 0; i < 48; i++) {
-      const angle = (i / 48) * Math.PI * 2;
-      place(mesh, i, Math.cos(angle) * 0.96, Math.sin(angle) * 0.96, 0, i % 6 ? 0.05 : 0.11, 0.011, 0.02, 0, 0, angle);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-  }, []);
-  useMotion(root, clock, (time) => {
-    lens.current?.position.set(0.72 + Math.sin(time * 0.35) * 0.42, 0.18 + Math.cos(time * 0.28) * 0.4, 1.35);
-  });
-  return <group ref={root}>
-    <group rotation={[0.04, -0.52, 0.02]}>
-      {[0, 1, 2, 3, 4].map((i) => <group key={i} position={[-0.7 + i * 0.36, 0.34 - i * 0.12, -1.7 + i * 0.62]}>
-        <mesh material={i === 4 ? kit.paper : kit.glass}><boxGeometry args={[1.9, 2.66, 0.018]} /></mesh>
-        <lineSegments geometry={outline} material={kit.hairline} position={[0, 0, 0.012]} />
-        <lineSegments geometry={rules} position={[0, 0, 0.016]}><lineBasicMaterial color={i === 4 ? "#29405f" : "#b7cbea"} transparent opacity={i === 4 ? 0.85 : 0.42} /></lineSegments>
-      </group>)}
-    </group>
-    <group ref={lens} rotation={[0, -0.22, 0]}>
-      <mesh material={kit.steel}><torusGeometry args={[0.82, 0.055, 20, 96]} /></mesh>
-      <mesh material={kit.glass} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.8, 0.8, 0.03, 64]} /></mesh>
-      <instancedMesh ref={ticks} args={[undefined, undefined, 48]} material={kit.steel} frustumCulled={false}><boxGeometry /></instancedMesh>
-      <mesh material={kit.steel} position={[0, -1.22, 0]}><boxGeometry args={[0.1, 0.55, 0.05]} /></mesh>
-      <mesh position={[0, 0.82, 0.06]}><sphereGeometry args={[0.025, 12, 8]} /><meshBasicMaterial color={accent} /></mesh>
-    </group>
-  </group>;
-}
-
-/* 03. Many businesses above, a few qualified in the middle, one clear lead below. */
-function pathwayNetwork() {
-  const random = seeded(303);
-  const spread = (count: number, radius: number, y: number) => Array.from({ length: count }, (_, i) => {
-    const angle = i * 2.39996 + random() * 0.4;
-    const reach = radius * Math.sqrt((i + 0.6) / count);
-    return new THREE.Vector3(Math.cos(angle) * reach, y + (random() - 0.5) * 0.16, Math.sin(angle) * reach);
-  });
-  const found = spread(34, 2.35, 1.35);
-  const qualified = spread(8, 1.25, -0.1);
-  const lead = new THREE.Vector3(0, -1.6, 0);
-  const links = found.map((from) => ({ from, to: qualified.reduce((best, node) => node.distanceTo(from) < best.distanceTo(from) ? node : best) }));
-  const chosen = qualified.map((from) => ({ from, to: lead }));
-  return { found, qualified, lead, links, chosen };
-}
-function Pathway({ kit, accent, clock }: InstallationProps) {
-  const root = useRef<THREE.Group>(null);
-  const turn = useRef<THREE.Group>(null);
-  const nodes = useRef<THREE.InstancedMesh>(null);
-  const pulses = useRef<THREE.InstancedMesh>(null);
-  const network = useMemo(pathwayNetwork, []);
-  const links = useBuilt(() => linePieces(network.links.flatMap(({ from, to }) => [...from.toArray(), ...to.toArray()])));
-  const chosen = useBuilt(() => linePieces(network.chosen.flatMap(({ from, to }) => [...from.toArray(), ...to.toArray()])));
-  const tiers = useBuilt(() => linePieces([[2.5, 1.35], [2.42, 1.35], [1.42, -0.1], [0.5, -1.6]].flatMap(([radius, y]) => {
-    const flat = circlePieces(radius, 110);
-    return flat.map((_, i) => i % 3 === 0 ? flat[i] : i % 3 === 1 ? y : flat[i - 1]);
-  })));
-  const routes = useMemo(() => [...network.links.filter((_, i) => i % 3 === 0), ...network.chosen], [network]);
-  useEffect(() => {
-    const mesh = nodes.current;
-    if (!mesh) return;
-    [...network.found, ...network.qualified].forEach((node, i) => place(mesh, i, node.x, node.y, node.z, i < network.found.length ? 0.055 + (i % 4) * 0.014 : 0.14));
-    mesh.instanceMatrix.needsUpdate = true;
-  }, [network]);
-  useMotion(root, clock, (time) => {
-    if (turn.current) turn.current.rotation.y = time * 0.09;
-    const mesh = pulses.current;
-    if (!mesh) return;
-    routes.forEach(({ from, to }, i) => {
-      const t = (time * 0.22 + i * 0.137) % 1;
-      place(mesh, i, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, from.z + (to.z - from.z) * t, 0.034 * Math.sin(t * Math.PI));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-  });
-  return <group ref={root} rotation={[0.34, 0, 0]}><group ref={turn}>
-    <instancedMesh ref={nodes} args={[undefined, undefined, network.found.length + network.qualified.length]} material={kit.steel} frustumCulled={false}><icosahedronGeometry args={[1, 1]} /></instancedMesh>
-    <instancedMesh ref={pulses} args={[undefined, undefined, routes.length]} frustumCulled={false}><sphereGeometry args={[1, 10, 8]} /><meshBasicMaterial color={accent} /></instancedMesh>
-    <lineSegments geometry={links} material={kit.faint} />
-    <lineSegments geometry={chosen}><lineBasicMaterial color={accent} transparent opacity={0.6} /></lineSegments>
-    <lineSegments geometry={tiers} material={kit.hairline} />
-    {([[2.42, 1.35], [1.42, -0.1]] as const).map(([radius, y]) => <mesh key={y} material={kit.glass} position={[0, y, 0]}><cylinderGeometry args={[radius, radius, 0.02, 72]} /></mesh>)}
-    <mesh material={kit.steel} position={[0, -1.6, 0]}><octahedronGeometry args={[0.34, 0]} /></mesh>
-  </group></group>;
-}
-
 /* 04. A face as contour lines, with measured points and a moving reading line. */
 const LANDMARKS: [number, number][] = [
   [-0.72, 0.3], [-0.46, 0.36], [-0.22, 0.27], [0.22, 0.27], [0.46, 0.36], [0.72, 0.3],
@@ -487,7 +385,7 @@ function Language({ kit, clock }: InstallationProps) {
 }
 
 /** Projects 02 to 09. ONEXA Visionary has its own scene, in visionary/Presence.tsx. */
-export const installations: ComponentType<InstallationProps>[] = [Clinical, Pathway, Contours, Digitise, Market, Guidance, Ridges, Language];
+export const installations: ComponentType<InstallationProps>[] = [Contours, Digitise, Market, Guidance, Ridges, Language];
 
 /* The opening: nine plates, one per project, standing in a spiral that leads into the distance. */
 export function Opening({ kit, accent, clock }: InstallationProps) {

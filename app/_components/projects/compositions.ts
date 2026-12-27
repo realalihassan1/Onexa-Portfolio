@@ -39,17 +39,13 @@ export const compositions: Composition[] = [
     from: [0, 0, -13], to: [-9, 1.5, 3],
     text: "", title: "", media: "", mediaFirst: true,
   },
-  { // Alaya: sheets on the right, above the words.
-    desktop: { at: [0.44, 0.4], scale: 0.74 }, stacked: { at: [0, 0.54], scale: 0.5 },
-    from: [12, 2, -4], to: [4, -10, 0],
-    text: "lg:bottom-0 lg:right-0 lg:w-[36%]", title: large,
-    media: `${MEDIA} lg:[--media:46vw] lg:left-0 lg:top-1/2 lg:-translate-y-1/2`, mediaFirst: true,
+  { // Alaya is told on paper, in alaya/AlayaStory.tsx, and has no object in this space.
+    desktop: { at: [0, 0], scale: 1 }, stacked: { at: [0, 0], scale: 1 }, from: [0, 0, 0], to: [0, 0, 0],
+    text: "", title: "", media: "", mediaFirst: true,
   },
-  { // CUIBEX: the network fills the middle; words and media sit low on either side.
-    desktop: { at: [-0.08, 0.2], scale: 1.04 }, stacked: { at: [0.1, -0.44], scale: 0.48 },
-    from: [-3, 11, -8], to: [11, 1, 3],
-    text: "lg:bottom-0 lg:left-0 lg:w-[34%]", title: "lg:text-[clamp(3rem,5.4vw,6.4rem)]",
-    media: `${MEDIA} lg:[--media:36vw] lg:bottom-0 lg:right-0`, mediaFirst: false,
+  { // CUIBEX is a city with a travelling view, framed in cuibex/story.ts.
+    desktop: { at: [0, 0], scale: 1 }, stacked: { at: [0, 0], scale: 1 }, from: [0, 0, 0], to: [0, 0, 0],
+    text: "", title: "", media: "", mediaFirst: true,
   },
   { // Face Recognition: a tall portrait on the right.
     desktop: { at: [0.6, -0.03], scale: 1.1 }, stacked: { at: [0.42, -0.42], scale: 0.54 },
