@@ -8,15 +8,18 @@ import {
   createJourneyMaterials, DesignInstallation, DevelopInstallation, DiscoverInstallation, EvolveInstallation, INSTALLATION_RADIUS, StrategyInstallation,
 } from "./JourneyInstallations";
 import { processSteps } from "./processSteps";
+import { useSceneWarmup } from "./useSceneWarmup";
 import { getAdaptiveDpr } from "./useSceneVisibility";
 import { useStudioReflections, type StudioPanel } from "./useStudioReflections";
 
 type SceneProps = {
+  /** Every shader is compiled: the scene can be drawn without a pause. */
+  onReady: () => void;
   /** Continuous position in the journey: 0 is the first step, 4 the last. */
   position: RefObject<number>;
   reducedMotion: boolean;
 };
-type Props = SceneProps & { active: boolean };
+type Props = Omit<SceneProps, "onReady"> & { active: boolean };
 
 const INSTALLATIONS = [DiscoverInstallation, StrategyInstallation, DesignInstallation, DevelopInstallation, EvolveInstallation];
 const LAST = INSTALLATIONS.length - 1;
@@ -255,7 +258,7 @@ function Hall({ compact }: { compact: boolean }) {
   </instancedMesh>;
 }
 
-function Journey({ position, reducedMotion }: SceneProps) {
+function Journey({ position, reducedMotion, onReady }: SceneProps) {
   const { size } = useThree();
   const compact = window.innerWidth < 768;
   // Refraction needs a second pass over the scene, so small or weak devices get simpler glass.
@@ -284,6 +287,7 @@ function Journey({ position, reducedMotion }: SceneProps) {
   useEffect(() => { material.setEnvironment(studio); }, [material, studio]);
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => () => thread.dispose(), [thread]);
+  useSceneWarmup("process", studio !== null, onReady);
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
@@ -364,17 +368,19 @@ function Journey({ position, reducedMotion }: SceneProps) {
 
 export default function WorkflowWorld({ active, ...scene }: Props) {
   const [smooth, setSmooth] = useState(true);
+  const [ready, setReady] = useState(false);
   const [lowest, highest] = getAdaptiveDpr();
   return <Canvas
     className="!absolute inset-0"
+    style={{ opacity: ready ? 1 : 0, transition: "opacity .7s ease-out" }}
     dpr={smooth ? [lowest, Math.min(highest, 1.2)] : lowest}
     camera={{ position: [0, 0, 9], fov: FOV, near: 0.3, far: 60 }}
-    frameloop={active ? "always" : "never"}
+    frameloop={active && ready ? "always" : "never"}
     gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
     onCreated={({ gl }) => { gl.transmissionResolutionScale = 0.5; }}
   >
     {/* Draw at a lower resolution on devices that cannot keep up. */}
     <PerformanceMonitor onDecline={() => setSmooth(false)} />
-    <Journey {...scene} />
+    <Journey {...scene} onReady={() => setReady(true)} />
   </Canvas>;
 }

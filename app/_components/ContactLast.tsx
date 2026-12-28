@@ -35,8 +35,8 @@ const asText = (form: Inquiry) =>
   `Name: ${form.name}\nEmail: ${form.email}\nCompany: ${form.company || "Not provided"}\nService: ${form.service}\n\nProject Details:\n${form.message}`;
 
 const field = "w-full border-b border-white/20 bg-transparent py-2.5 text-base text-[var(--pure-white)] !outline-none transition-[border-color,box-shadow] placeholder:text-white/40 focus:border-[var(--cyan-blue)] focus:shadow-[0_1px_0_0_var(--cyan-blue)] sm:text-sm";
-const label = "block text-xs text-[#aab5c7]";
-const action = "group inline-flex min-h-14 items-center justify-between gap-8 rounded-full bg-[var(--bright-blue)] px-7 text-sm font-medium text-white transition-colors duration-300 hover:bg-[var(--electric-blue)]";
+const label = "block text-sm text-[#aab5c7]";
+const action = "button button-primary group";
 
 /** There is no server behind this form: it hands a finished message to the visitor's own email app. */
 function InquiryForm({ form, setForm, onClose }: { form: Inquiry; setForm: (form: Inquiry) => void; onClose: () => void }) {
@@ -63,7 +63,7 @@ function InquiryForm({ form, setForm, onClose }: { form: Inquiry; setForm: (form
     <form id="contact-inquiry" onSubmit={submit} onKeyDown={(event) => { if (event.key === "Escape") onClose(); }} aria-labelledby="inquiry-title">
       <div className="mb-6 flex items-center justify-between gap-6">
         <h3 id="inquiry-title" className="text-2xl font-medium tracking-[-.02em] text-[var(--pure-white)]">Tell us about your idea.</h3>
-        <button type="button" onClick={onClose} className="-mr-3 min-h-11 shrink-0 px-3 text-xs text-[#aab5c7] transition-colors hover:text-[var(--pure-white)]"><span aria-hidden="true">← </span>Back</button>
+        <button type="button" onClick={onClose} className="-mr-3 min-h-11 shrink-0 px-3 text-sm text-[#aab5c7] transition-colors hover:text-[var(--pure-white)]"><span aria-hidden="true">← </span>Back</button>
       </div>
 
       <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
@@ -94,7 +94,7 @@ function InquiryForm({ form, setForm, onClose }: { form: Inquiry; setForm: (form
 
       <button type="submit" className={`${action} mt-7 w-full`}>Send Project Inquiry<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span></button>
 
-      <div role="status" className="mt-4 min-h-[60px] text-xs leading-5 text-[#aab5c7]">
+      <div role="status" className="mt-4 min-h-[60px] text-[13px] leading-5 text-[#aab5c7]">
         {status === "idle" && "This opens your email app with your message ready to send."}
         {status === "prepared" && <span className="text-[var(--metallic-silver)]">Your email app should now be open with your message. Press send there to reach us.</span>}
         {status === "copied" && <span className="text-[var(--metallic-silver)]">Copied. Paste it into an email to {CONTACT_EMAIL}.</span>}
@@ -112,7 +112,7 @@ function Logo({ className }: { className: string }) {
 
 export default function ContactSection() {
   const reducedMotion = Boolean(useReducedMotion());
-  const scene = useSceneVisibility<HTMLDivElement>();
+  const scene = useSceneVisibility<HTMLDivElement>("contact");
   const stage = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const arrival = useRef(0);
@@ -158,44 +158,33 @@ export default function ContactSection() {
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[var(--midnight-black)] to-transparent" />
         </div>
 
-        <div className="relative z-10 px-5 pb-14 pt-6 sm:px-8 lg:ml-auto lg:flex lg:min-h-[100svh] lg:w-[46%] lg:flex-col lg:justify-center lg:pb-12 lg:pl-0 lg:pr-[6vw] lg:pt-[100px]">
-          <div className={`flex flex-wrap items-center gap-x-5 gap-y-3 ${writing ? "mb-7" : "mb-8 lg:mb-[6vh]"}`}>
-            <Logo className="h-auto w-[124px]" />
-            <span aria-hidden="true" className="hidden h-5 w-px bg-white/20 sm:block" />
-            <p className="text-xs text-[#aab5c7]">One Vision. Next Generation.</p>
-          </div>
-
+        <div className="relative z-10 px-5 pb-14 pt-6 sm:px-8 lg:ml-auto lg:flex lg:min-h-[100svh] lg:w-[46%] lg:flex-col lg:justify-center lg:pb-12 lg:pl-0 lg:pr-[5vw] lg:pt-[100px]">
           <h2 id="contact-title" className={writing ? "sr-only" : "text-[clamp(2.9rem,13vw,5rem)] font-medium leading-[.98] tracking-[-.045em] text-[var(--pure-white)] lg:text-[clamp(3.5rem,5.9vw,7rem)]"}>Let&apos;s build<br />what&apos;s next.</h2>
 
           {writing ? <InquiryForm form={form} setForm={setForm} onClose={close} /> : (
             <div>
-              <p className="mt-6 max-w-md text-base leading-7 text-[#aab5c7] lg:mt-8">Have an idea, a challenge, or a vision? Let&apos;s talk about how we can bring it to life.</p>
+              <p className="mt-6 max-w-[42ch] text-pretty text-base leading-7 text-[#aab5c7] lg:text-lg lg:leading-8">Have an idea, a challenge, or a vision? Let&apos;s talk about how we can bring it to life.</p>
 
-              <div className="mt-9 lg:mt-[5vh]">
-                <p className="text-[10px] font-semibold uppercase tracking-[.28em] text-[var(--electric-blue)]">Email</p>
-                <a href={`mailto:${CONTACT_EMAIL}`} className="mt-1 inline-flex min-h-11 items-center text-lg text-[var(--pure-white)] underline decoration-white/25 decoration-1 underline-offset-8 transition-colors hover:decoration-[var(--electric-blue)] sm:text-xl">{CONTACT_EMAIL}</a>
-                <p className="mt-2 text-sm text-[var(--cool-steel)]">Pakistan · Working Worldwide</p>
+              <div className="mt-8 lg:mt-10">
+                <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-h-11 items-center text-lg text-[var(--pure-white)] underline decoration-white/25 decoration-1 underline-offset-8 transition-colors hover:decoration-[var(--electric-blue)] sm:text-xl">{CONTACT_EMAIL}</a>
+                <p className="mt-1 text-[15px] text-[#aab5c7]">Pakistan · Working Worldwide</p>
               </div>
 
-              <button ref={opener} type="button" onClick={() => setWriting(true)} className={`${action} mt-9 w-full sm:w-auto lg:mt-[5vh]`}>Start a Conversation<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span></button>
+              <button ref={opener} type="button" onClick={() => setWriting(true)} className={`${action} mt-8 w-full sm:w-auto lg:mt-10`}>Start a Conversation<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span></button>
             </div>
           )}
         </div>
       </div>
 
       {/* Brand signature, leading into the site footer. */}
-      <div className="px-5 sm:px-8 lg:px-16">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex items-center gap-6 pb-10 pt-6 sm:gap-10 lg:pb-14">
-            <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-transparent to-white/25" />
-            <div className="text-center">
-              <Logo className="mx-auto h-auto w-[170px] sm:w-[220px]" />
-              <p className="mt-4 text-xs tracking-[.08em] text-[#aab5c7]">One Vision. Next Generation.</p>
-            </div>
-            <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-l from-transparent to-white/25" />
+      <div className="px-5 sm:px-8 lg:px-[5vw]">
+        <div>
+          <div className="pb-12 pt-10 text-center lg:pb-16">
+            <Logo className="mx-auto h-auto w-[170px] sm:w-[220px]" />
+            <p className="mt-4 text-[15px] text-[#aab5c7]">One Vision. Next Generation.</p>
           </div>
 
-        <footer className="py-10">
+        <footer className="border-t border-white/10 py-10">
           <div className="flex flex-col justify-between gap-8 md:flex-row md:items-center">
 
             <div>
@@ -203,12 +192,12 @@ export default function ContactSection() {
                 <Logo className="h-7 w-auto" />
               </a>
 
-              <p className="mt-3 text-xs text-white/35">
+              <p className="mt-2 text-sm text-white/60">
                 Technology. Creativity. Intelligence.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-x-7 gap-y-4 text-xs text-white/45">
+            <div className="flex flex-wrap gap-x-7 gap-y-1 text-sm text-white/70">
               {[
                 ["Home", "#home"],
                 ["Services", "#services"],
@@ -218,20 +207,17 @@ export default function ContactSection() {
                 <a
                   key={name}
                   href={link}
-                  className="transition-colors hover:text-[var(--electric-blue)]"
+                  className="inline-flex min-h-11 items-center transition-colors hover:text-[var(--pure-white)]"
                 >
                   {name}
                 </a>
               ))}
             </div>
-
-            <span className="text-xs text-white/30">
-            © 2026 ONEXA. All rights reserved.
-            </span>
           </div>
 
-          <div className="mt-10 flex flex-col justify-between gap-3 border-t border-white/10 pt-6 text-[10px] uppercase tracking-[0.15em] text-white/25 sm:flex-row">
+          <div className="mt-8 flex flex-col justify-between gap-2 text-[13px] text-white/60 sm:flex-row">
             <span>Designed with purpose. Built for tomorrow.</span>
+            <span>© 2026 ONEXA. All rights reserved.</span>
           </div>
         </footer>
         </div>

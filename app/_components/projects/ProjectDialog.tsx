@@ -41,7 +41,7 @@ export default function ProjectDialog({ view, current, reducedMotion, onView, on
     onView(next);
   };
   const openProject = (index: number) => show({ kind: "project", index, fromGallery: view?.kind === "gallery" || (view?.kind === "project" && view.fromGallery) });
-  const link = "inline-flex min-h-11 items-center gap-3 text-[13px] text-[var(--metallic-silver)] transition-colors hover:text-[var(--pure-white)]";
+  const link = "inline-flex min-h-11 items-center gap-3 text-sm text-[var(--metallic-silver)] transition-colors hover:text-[var(--pure-white)]";
 
   return (
     <dialog
@@ -62,14 +62,14 @@ export default function ProjectDialog({ view, current, reducedMotion, onView, on
             className="absolute inset-0 bg-[var(--midnight-black)]"
           >
             <div ref={scroller} data-lenis-prevent className="h-full overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-color:rgb(255_255_255_/_25%)_transparent]">
-              <div className="sticky top-0 z-20 border-b border-white/10 bg-[var(--midnight-black)]/90 backdrop-blur-xl">
+              <div className="sticky top-0 z-20 border-b border-white/10 bg-[var(--midnight-black)]/95">
                 <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-14">
                   {view.kind === "project"
                     ? <button type="button" onClick={() => show({ kind: "gallery" })} className={link}><span aria-hidden="true">←</span>All projects</button>
-                    : <span className="text-[13px] text-[#aab5c7]">Project Universe</span>}
+                    : <span className="text-sm text-[#aab5c7]">Project Universe</span>}
                   <button type="button" onClick={onClose} className={link}>
                     <span className="max-sm:sr-only">Back to the journey</span>
-                    <span aria-hidden="true" className="relative h-10 w-10 rounded-full border border-white/20"><span className="absolute left-1/2 top-1/2 h-px w-4 -translate-x-1/2 rotate-45 bg-current" /><span className="absolute left-1/2 top-1/2 h-px w-4 -translate-x-1/2 -rotate-45 bg-current" /></span>
+                    <span aria-hidden="true" className="relative h-10 w-10 rounded-[3px] border border-white/20"><span className="absolute left-1/2 top-1/2 h-px w-4 -translate-x-1/2 rotate-45 bg-current" /><span className="absolute left-1/2 top-1/2 h-px w-4 -translate-x-1/2 -rotate-45 bg-current" /></span>
                   </button>
                 </div>
               </div>

@@ -68,7 +68,7 @@ export default function ServicesSection() {
   const pressedWhileOpen = useRef(false);
   const range = useRef<{ start: number; end: number } | null>(null);
   const reducedMotion = Boolean(useReducedMotion());
-  const scene = useSceneVisibility<HTMLDivElement>();
+  const scene = useSceneVisibility<HTMLDivElement>("services");
   const lenis = useLenis();
 
   useEffect(() => { setWebgl(hasWebGL()); }, []);
@@ -163,15 +163,12 @@ export default function ServicesSection() {
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[24%] bg-[linear-gradient(to_bottom,var(--midnight-black)_0%,rgb(8_11_20/.88)_16%,rgb(8_11_20/.58)_42%,rgb(8_11_20/.2)_72%,transparent)]" />
         </div>
 
-        <h2 id="services-title" className="pointer-events-none absolute left-5 top-24 z-10 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[.28em] text-[var(--electric-blue)] sm:left-8 lg:left-14 [@media(max-height:519px)]:top-20">
-          <span aria-hidden="true" className="h-px w-9 bg-[var(--electric-blue)]" />
-          <span aria-hidden="true">02 / What we do</span>
-          <span className="sr-only">Our services</span>
-        </h2>
+        {/* The scene spells out the title itself, so it is only drawn here when there is no scene. */}
+        <h2 id="services-title" className={webgl === false ? "pointer-events-none absolute left-5 top-24 z-10 text-3xl font-medium tracking-[-.03em] text-[var(--pure-white)] sm:left-8 lg:left-[5vw] lg:text-5xl [@media(max-height:519px)]:top-20 [@media(max-height:519px)]:text-xl" : "sr-only"}>Our services</h2>
 
         <div
           inert={panelOpen}
-          className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex h-[268px] flex-col items-center px-6 text-center transition-[opacity,transform] duration-500 sm:h-[262px] [@media(max-height:519px)_and_(orientation:landscape)]:bottom-0 [@media(max-height:519px)_and_(orientation:landscape)]:right-[54%] [@media(max-height:519px)_and_(orientation:landscape)]:top-20 [@media(max-height:519px)_and_(orientation:landscape)]:h-auto [@media(max-height:519px)_and_(orientation:landscape)]:justify-center ${panelOpen ? "translate-y-4 opacity-0" : "opacity-100"}`}
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex h-[248px] flex-col items-center px-6 text-center transition-[opacity,transform] duration-500 sm:h-[214px] [@media(max-height:519px)_and_(orientation:landscape)]:bottom-0 [@media(max-height:519px)_and_(orientation:landscape)]:right-[54%] [@media(max-height:519px)_and_(orientation:landscape)]:top-20 [@media(max-height:519px)_and_(orientation:landscape)]:h-auto [@media(max-height:519px)_and_(orientation:landscape)]:justify-center ${panelOpen ? "translate-y-4 opacity-0" : "opacity-100"}`}
         >
           <div aria-live="polite" aria-atomic="true" className="w-full max-w-xl">
             <AnimatePresence mode="wait" initial={false}>
@@ -182,15 +179,13 @@ export default function ServicesSection() {
                 exit={reducedMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -10, transition: { duration: 0.18 } }}
                 transition={{ duration: reducedMotion ? 0 : 0.42, ease: "easeOut" }}
               >
-                <p className="font-mono text-[11px] tracking-[.2em] text-white/60"><span style={{ color: service.accent }}>{service.number}</span> / 0{services.length}</p>
-                <h3 className="mt-3 text-[1.6rem] font-medium leading-[1.1] tracking-tight text-[var(--pure-white)] sm:text-4xl">{service.title}</h3>
-                <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#a9b4c6]">{service.summary}</p>
+                <h3 className="text-[1.6rem] font-medium leading-[1.1] tracking-[-.03em] text-[var(--pure-white)] sm:text-4xl">{service.title}</h3>
+                <p className="mx-auto mt-3 max-w-[46ch] text-pretty text-[15px] leading-6 text-[#aab5c7] [@media(max-height:519px)_and_(orientation:landscape)]:text-sm lg:mt-4 lg:text-base lg:leading-7">{service.summary}</p>
               </motion.div>
             </AnimatePresence>
           </div>
-          <button ref={exploreButton} type="button" onClick={() => setPanelOpen(true)} aria-haspopup="dialog" aria-label={`Explore service: ${service.title}`} className="group pointer-events-auto mt-3 inline-flex min-h-11 items-center gap-3 text-[11px] uppercase tracking-[.18em] text-[var(--metallic-silver)] transition-colors hover:text-white">
+          <button ref={exploreButton} type="button" onClick={() => setPanelOpen(true)} aria-haspopup="dialog" aria-label={`Explore service: ${service.title}`} className="button button-secondary pointer-events-auto mt-5 lg:mt-6">
             Explore service
-            <span aria-hidden="true" className="h-px w-8 origin-left bg-[var(--electric-blue)] transition-transform duration-300 group-hover:scale-x-150" />
           </button>
         </div>
 
@@ -201,7 +196,7 @@ export default function ServicesSection() {
               return (
                 <li key={item.number}>
                   <button type="button" onClick={() => goTo(index)} aria-label={`${item.number}: ${item.title}`} aria-current={current ? "step" : undefined} className="group flex h-11 w-11 items-center justify-end gap-3 pr-3 lg:w-40">
-                    <span className={`hidden text-[10px] uppercase tracking-[.16em] transition-[opacity,transform] duration-300 lg:block ${panelOpen ? "opacity-0" : current ? "opacity-90" : "translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-60 group-focus-visible:translate-x-0 group-focus-visible:opacity-60"}`}>{item.label}</span>
+                    <span className={`hidden text-[13px] transition-[opacity,transform] duration-300 lg:block ${panelOpen ? "opacity-0" : current ? "opacity-90" : "translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-60 group-focus-visible:translate-x-0 group-focus-visible:opacity-60"}`}>{item.label}</span>
                     <span aria-hidden="true" className={`relative block w-px overflow-hidden transition-[height,background-color] duration-500 ${current ? "h-9 bg-white/20" : "h-4 bg-white/35 group-hover:bg-white/70"}`}>
                       <span className={`absolute inset-0 origin-top transition-transform duration-500 ${current ? "scale-y-100" : "scale-y-0"}`} style={{ backgroundColor: item.accent }} />
                     </span>

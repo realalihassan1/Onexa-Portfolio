@@ -28,8 +28,8 @@ const text = "absolute inset-x-5 bottom-[112px] sm:inset-x-8 lg:inset-x-auto [@m
 const middle = "lg:bottom-[124px] lg:top-[104px] lg:flex lg:flex-col lg:justify-center";
 const title = "text-balance text-[clamp(1.75rem,7.8vw,2.9rem)] font-semibold leading-[1.02] tracking-[-.05em] lg:text-[clamp(2.5rem,min(4.3vw,8svh),5.4rem)] lg:leading-[.98] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.5rem]";
 const copy = "mt-3 max-w-[46ch] text-pretty text-[13px] leading-5 lg:mt-6 lg:text-[clamp(.95rem,1.1vw,1.15rem)] lg:leading-[1.65]";
-const note = "mt-3 text-[11px] leading-4 lg:mt-6 lg:text-xs";
-const button = "pointer-events-auto group inline-flex min-h-12 items-center gap-5 bg-[#24508f] px-6 text-[13px] font-semibold text-white transition-colors duration-300 hover:bg-[#1a3c6e]";
+const note = "mt-3 text-xs leading-4 lg:mt-6 lg:text-[13px] lg:leading-5";
+const button = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 bg-[#24508f] px-5 text-sm font-medium text-white transition-colors duration-300 hover:bg-[#1a3c6e]";
 
 /* eslint-disable @next/next/no-img-element -- the captures are supplied ready-sized */
 const Capture = ({ screen, shown = true }: { screen: Screen; shown?: boolean }) => <picture>
@@ -261,15 +261,14 @@ export default function MomentumStory({ ref, project, playing, reducedMotion, on
         {/* 0. The project */}
         <div data-step="0" className="absolute inset-0">
           <div className="absolute inset-x-5 top-[92px] sm:inset-x-8 lg:inset-x-[5vw] lg:top-[104px] [@media(max-height:519px)_and_(orientation:landscape)]:top-[80px]">
-            <p data-line className="flex items-center gap-3 text-xs text-[#5f5a50]"><span className="font-mono">{project.number}</span><span aria-hidden="true" className="h-px w-6 bg-current" /><span>{project.classification}</span></p>
-            <h3 id={`project-${project.id}-name`} className="mt-3 font-semibold uppercase leading-[.86] tracking-[-.065em] lg:mt-5 [@media(max-height:519px)_and_(orientation:landscape)]:mt-1">
+            <h3 id={`project-${project.id}-name`} className="font-semibold uppercase leading-[.86] tracking-[-.065em] lg:mt-3">
               <span data-line className="-ml-[.05em] block text-[15.6vw] lg:text-[min(15.4vw,26svh)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[9vw]">{words.title[0]} </span>
               <span data-line className="block text-[7.6vw] leading-none tracking-[-.045em] text-[#24508f] lg:mt-1 lg:text-[min(5.4vw,9svh)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[4.4vw]">{words.title[1]}</span>
             </h3>
           </div>
           <div className={`${text} lg:bottom-[124px] lg:left-[5vw] lg:w-[46%]`}>
             <p data-line className="max-w-[24ch] text-pretty text-[clamp(1.25rem,5.6vw,1.8rem)] font-medium leading-[1.16] tracking-[-.03em] lg:text-[clamp(1.5rem,min(2.5vw,4.4svh),3rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-base">{words.line}</p>
-            <p data-line className="mt-2 max-w-[40ch] text-[13px] leading-5 text-[#5f5a50] lg:mt-4 lg:text-base lg:leading-7">{project.category}</p>
+            <p data-line className="mt-2 max-w-[40ch] text-[13px] leading-5 text-[#5f5a50] lg:mt-4 lg:text-base lg:leading-7">{project.category}<span className="block">{project.classification}</span></p>
             <div data-line className="mt-4 lg:mt-7 [@media(max-height:519px)_and_(orientation:landscape)]:mt-2"><button type="button" onClick={() => onStep(1)} className={button}>Follow one form<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span></button></div>
           </div>
         </div>

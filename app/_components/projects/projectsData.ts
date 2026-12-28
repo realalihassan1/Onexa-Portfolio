@@ -176,7 +176,6 @@ export const projects: Project[] = [
 ];
 
 export const universe = {
-  label: "Selected Work / Project Universe",
   title: ["Ideas.", "Engineered", "into Reality."],
   introduction: "A curated collection of intelligent systems, digital experiences, and software solutions developed by ONEXA.",
 };

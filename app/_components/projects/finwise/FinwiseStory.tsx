@@ -42,7 +42,7 @@ function arrange(W: number, H: number) {
 // Written out in full, because Tailwind only finds complete class names.
 const text = "absolute inset-x-5 bottom-[118px] sm:inset-x-8 lg:inset-x-auto lg:bottom-[116px] [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[62px]";
 const copy = "text-pretty text-[13px] leading-5 text-[#a9bbb4] lg:text-[clamp(.95rem,1.1vw,1.15rem)] lg:leading-[1.65]";
-const button = "pointer-events-auto group inline-flex min-h-12 items-center gap-5 border border-[#63c29b]/70 bg-[#0c1a1b]/80 px-6 text-[13px] font-semibold text-[#ece7d8] transition-colors duration-300 hover:bg-[#63c29b] hover:text-[#06100d]";
+const button = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 border border-[#63c29b]/70 bg-[#0c1a1b]/80 px-5 text-sm font-medium text-[#ece7d8] transition-colors duration-300 hover:bg-[#63c29b] hover:text-[#06100d]";
 const Arrow = ({ down }: { down?: boolean }) => <span aria-hidden="true" className={`transition-transform duration-300 ${down ? "group-hover:translate-y-0.5" : "group-hover:translate-x-1"}`}>{down ? "↓" : "→"}</span>;
 
 /** FinWise AI: ten number drums spell the name, then hold one real month until it becomes a sentence. */
@@ -187,11 +187,10 @@ export default function FinwiseStory({ ref, project, playing, reducedMotion, onS
         <div data-step="0" className="absolute inset-0">
           <h3 id={`project-${project.id}-name`} className="sr-only">{project.name}</h3>
           <div data-line aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[56%] bg-[linear-gradient(transparent,#060c0e_62%)] lg:h-[46%]" />
-          <p data-line className="absolute left-5 flex items-center gap-3 bg-[#081113]/90 py-1 pr-3 text-xs sm:left-8 lg:left-[5vw]" style={{ top: "calc(var(--middle) + var(--window) + 18px)" }}><span className="font-mono text-[#63c29b]">{project.number}</span><span aria-hidden="true" className="h-px w-6 bg-current" /><span>{project.classification}</span></p>
           <div className={`${text} lg:left-[5vw] lg:right-[5vw] lg:flex lg:items-end lg:justify-between lg:gap-[5vw]`}>
             <p data-line className={`${engraved.className} text-[clamp(1.75rem,8vw,3rem)] leading-[1.1] tracking-[-.02em] lg:text-[clamp(2.4rem,min(3.9vw,7svh),4.8rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.4rem]`}>{words.opening.map((line) => <span key={line} className="block">{line} </span>)}</p>
             <div className="[@media(max-height:519px)_and_(orientation:landscape)]:absolute [@media(max-height:519px)_and_(orientation:landscape)]:bottom-0 [@media(max-height:519px)_and_(orientation:landscape)]:right-0">
-              <p data-line className={`${copy} mt-3 max-w-[36ch] lg:mt-0 [@media(max-height:519px)_and_(orientation:landscape)]:hidden`}>{project.category}</p>
+              <p data-line className={`${copy} mt-3 max-w-[36ch] lg:mt-0 [@media(max-height:519px)_and_(orientation:landscape)]:hidden`}>{project.category}<span className="mt-1 block opacity-70">{project.classification}</span></p>
               <div data-line className="mt-5"><button type="button" onClick={() => onStep(1)} className={button}>See a month explained<Arrow down /></button></div>
             </div>
           </div>
