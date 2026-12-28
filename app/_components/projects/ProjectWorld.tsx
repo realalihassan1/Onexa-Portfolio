@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { PerformanceMonitor } from "@react-three/drei";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import SceneCanvas from "../SceneCanvas";
 import { useSceneWarmup } from "../useSceneWarmup";
-import { getAdaptiveDpr } from "../useSceneVisibility";
 import { useStudioReflections, type StudioPanel } from "../useStudioReflections";
 import Territory from "./cuibex/Territory";
 import { compositions, opening, sideways } from "./compositions";
 import Recognition from "./face/Recognition";
 import { createKit, Opening, type Kit } from "./installations";
 import { projects } from "./projectsData";
-import { seeded, smooth, useBuilt } from "./shapes";
+import { seeded, smooth } from "./maths";
+import { useBuilt } from "./shapes";
 import Presence from "./visionary/Presence";
 import { shots } from "./visionary/story";
 
@@ -194,19 +194,7 @@ function Scene({ position, beat, chapter, channel, stage, region, status, seen, 
 
 /** The space the projects float in. Only the object on screen, and its neighbour while moving, are drawn. */
 export default function ProjectWorld({ active, ...scene }: Props) {
-  const [lowest, highest] = getAdaptiveDpr();
-  const [smoothEnough, setSmoothEnough] = useState(true);
-  const [ready, setReady] = useState(false);
-  return <Canvas
-    className="!absolute inset-0"
-    style={{ pointerEvents: "none", opacity: ready ? 1 : 0, transition: "opacity .7s ease-out" }}
-    dpr={smoothEnough ? [lowest, highest] : lowest}
-    camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.3, far: 40 }}
-    frameloop={!active || !ready ? "never" : scene.reducedMotion ? "demand" : "always"}
-    gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
-  >
-    {/* Draw at a lower resolution on devices that cannot keep up. */}
-    <PerformanceMonitor onDecline={() => setSmoothEnough(false)} />
-    <Scene {...scene} onReady={() => setReady(true)} />
-  </Canvas>;
+  return <SceneCanvas active={active} still={scene.reducedMotion} onDemand camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.3, far: 40 }} style={{ pointerEvents: "none" }}>
+    {(onReady) => <Scene {...scene} onReady={onReady} />}
+  </SceneCanvas>;
 }

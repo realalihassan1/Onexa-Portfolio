@@ -1,12 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Component, useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useStillness } from "./useStillness";
 import { useLenis } from "lenis/react";
+import { hasWebGL, SceneGuard } from "./webgl";
 import ServicePanel from "./ServicePanel";
 import { services } from "./servicesData";
 import { useSceneVisibility } from "./useSceneVisibility";
+import { positionOf, useStageProgress } from "./useStageProgress";
 
 const ServicesWorld = dynamic(() => import("./ServicesWorld"), { ssr: false });
 
@@ -18,23 +21,6 @@ function toPosition(progress: number) {
   const index = Math.floor(raw);
   const t = Math.min(1, Math.max(0, (raw - index - 0.2) / 0.6));
   return index + t * t * t * (t * (t * 6 - 15) + 10);
-}
-
-export function hasWebGL() {
-  try {
-    const context = document.createElement("canvas").getContext("webgl2");
-    context?.getExtension("WEBGL_lose_context")?.loseContext();
-    return Boolean(context);
-  } catch {
-    return false;
-  }
-}
-
-/** Keeps the section usable if the 3D scene fails while running. */
-export class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
 /** A still, drawn crystal for browsers without WebGL. */
@@ -61,61 +47,30 @@ export default function ServicesSection() {
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const position = useRef(0);
   const activeRef = useRef(0);
+  const track = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const exploreButton = useRef<HTMLButtonElement>(null);
   /** Whether the panel was already open when the current press began, so the click that opens it cannot also close it. */
   const pressedWhileOpen = useRef(false);
-  const range = useRef<{ start: number; end: number } | null>(null);
-  const reducedMotion = Boolean(useReducedMotion());
+  const reducedMotion = useStillness();
   const scene = useSceneVisibility<HTMLDivElement>("services");
   const lenis = useLenis();
 
   useEffect(() => { setWebgl(hasWebGL()); }, []);
 
-  useEffect(() => {
-    let ctx: { revert: () => void } | undefined;
-    let cancelled = false;
-    void (async () => {
-      const [{ gsap }, { ScrollTrigger }] = await Promise.all([
-        import("gsap"),
-        import("gsap/ScrollTrigger"),
-      ]);
-      if (cancelled || !stage.current) return;
-      gsap.registerPlugin(ScrollTrigger);
-      const update = (trigger: { progress: number; start: number; end: number }) => {
-        range.current = { start: trigger.start, end: trigger.end };
-        position.current = toPosition(trigger.progress);
-        const index = Math.round(position.current);
-        if (index === activeRef.current) return;
-        activeRef.current = index;
-        setActive(index);
-        setPanelOpen(false);
-      };
-      ctx = gsap.context(() => {
-        ScrollTrigger.create({
-          trigger: stage.current,
-          start: "top top",
-          end: () => `+=${window.innerHeight * services.length}`,
-          pin: stage.current,
-          pinSpacing: true,
-          // Refresh pinned sections in document order so their spacer heights
-          // are included when downstream sections measure their start points.
-          refreshPriority: 2,
-          invalidateOnRefresh: true,
-          onUpdate: update,
-          onRefresh: update,
-        });
-      }, stage);
-      ScrollTrigger.refresh();
-    })();
-    return () => { cancelled = true; ctx?.revert(); };
-  }, []);
+  useStageProgress(track, stage, (progress) => {
+    position.current = toPosition(progress);
+    const index = Math.round(position.current);
+    if (index === activeRef.current) return;
+    activeRef.current = index;
+    setActive(index);
+    setPanelOpen(false);
+  });
 
   const goTo = useCallback((index: number) => {
-    if (!range.current) return;
-    const { start, end } = range.current;
-    const top = start + ((index + 0.5) / services.length) * (end - start);
+    if (!track.current || !stage.current) return;
+    const top = positionOf(track.current, stage.current, (index + 0.5) / services.length);
     if (lenis) lenis.scrollTo(top, { immediate: reducedMotion, duration: 1.4 });
     else window.scrollTo({ top });
   }, [lenis, reducedMotion]);
@@ -151,13 +106,14 @@ export default function ServicesSection() {
   return (
     // The negative margin cancels the page's scroll padding, so #services lands on the pinned stage.
     <section id="services" aria-labelledby="services-title" className="relative scroll-mt-[-5rem] overflow-x-clip bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
-      <div ref={stage} onPointerDownCapture={() => { pressedWhileOpen.current = panelOpen; }} onClick={onStageClick} className="relative isolate h-[100svh] min-h-[340px] w-full overflow-hidden bg-[var(--midnight-black)]">
+      <div ref={track} style={{ height: `${(services.length + 1) * 100}svh` }}>
+      <div ref={stage} onPointerDownCapture={() => { pressedWhileOpen.current = panelOpen; }} onClick={onStageClick} className="sticky top-0 isolate h-[100svh] min-h-[340px] w-full overflow-hidden bg-[var(--midnight-black)]">
         <div ref={scene.ref} className="absolute inset-0 z-0">
           {webgl === false && fallback}
           {webgl && scene.shouldRender && (
-            <SceneBoundary fallback={fallback}>
+            <SceneGuard fallback={fallback}>
               <ServicesWorld position={position} reducedMotion={reducedMotion} panelOpen={panelOpen} onSelect={onSelect} active={scene.visible} />
-            </SceneBoundary>
+            </SceneGuard>
           )}
           {/* Lets the stars and the blue light come up gradually out of the hero above. */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[24%] bg-[linear-gradient(to_bottom,var(--midnight-black)_0%,rgb(8_11_20/.88)_16%,rgb(8_11_20/.58)_42%,rgb(8_11_20/.2)_72%,transparent)]" />
@@ -210,6 +166,7 @@ export default function ServicesSection() {
         <AnimatePresence>
           {panelOpen && <ServicePanel key={service.number} ref={panel} service={service} reducedMotion={reducedMotion} onClose={closePanel} />}
         </AnimatePresence>
+      </div>
       </div>
     </section>
   );

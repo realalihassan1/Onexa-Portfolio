@@ -12,8 +12,11 @@ const PROJECT_PANELS: StudioPanel[] = [
   ["#2b5fae", 2, [-6, -2, -3], [2, 5]],
 ];
 
-/** A small photographic lighting set, baked once so metals and glass have something to reflect. */
-function createStudio(gl: THREE.WebGLRenderer, panels: StudioPanel[], background: string) {
+/**
+ * A small photographic lighting set, baked once so metals and glass have something to reflect. Its shaders
+ * are compiled in the background first: baking straight away holds up the page until they are finished.
+ */
+function createStudio(gl: THREE.WebGLRenderer, panels: StudioPanel[], background: string, onBaked: (texture: THREE.Texture) => void) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(background);
   const box = new THREE.PlaneGeometry(1, 1);
@@ -27,11 +30,37 @@ function createStudio(gl: THREE.WebGLRenderer, panels: StudioPanel[], background
     return material;
   });
   const generator = new THREE.PMREMGenerator(gl);
-  const target = generator.fromScene(scene, 0.03);
-  generator.dispose();
-  box.dispose();
-  materials.forEach((material) => material.dispose());
-  return target;
+  let target: THREE.WebGLRenderTarget | null = null;
+  let frame = 0;
+  const clear = () => {
+    generator.dispose();
+    box.dispose();
+    materials.forEach((material) => material.dispose());
+  };
+
+  // The same bake with nothing drawn: it only asks for the shaders the real one will use.
+  const { render } = gl;
+  gl.render = (what, camera) => { gl.compile(what, camera); };
+  try {
+    generator.fromScene(scene, 0.03).dispose();
+  } finally {
+    gl.render = render;
+  }
+
+  const bake = () => {
+    const waiting = (gl.info.programs ?? []).some((program) => !(program as unknown as { isReady(): boolean }).isReady());
+    if (waiting) { frame = requestAnimationFrame(bake); return; }
+    frame = 0;
+    target = generator.fromScene(scene, 0.03);
+    clear();
+    onBaked(target.texture);
+  };
+  frame = requestAnimationFrame(bake);
+
+  return () => {
+    if (frame) { cancelAnimationFrame(frame); clear(); }
+    target?.dispose();
+  };
 }
 
 /** Environment map for the 3D objects; null until it has been baked. Pass a constant for `panels`. */
@@ -39,11 +68,10 @@ export function useStudioReflections(panels: StudioPanel[] = PROJECT_PANELS, bac
   const gl = useThree((state) => state.gl);
   const [texture, setTexture] = useState<THREE.Texture | null>(null);
   useEffect(() => {
-    const studio = createStudio(gl, panels, background);
-    setTexture(studio.texture);
+    const dispose = createStudio(gl, panels, background, setTexture);
     return () => {
       setTexture(null);
-      studio.dispose();
+      dispose();
     };
   }, [gl, panels, background]);
   return texture;

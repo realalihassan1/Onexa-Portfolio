@@ -1,9 +1,9 @@
 "use client";
 
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { PerformanceMonitor } from "@react-three/drei";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
+import SceneCanvas from "./SceneCanvas";
 import {
   createJourneyMaterials, DesignInstallation, DevelopInstallation, DiscoverInstallation, EvolveInstallation, INSTALLATION_RADIUS, StrategyInstallation,
 } from "./JourneyInstallations";
@@ -72,8 +72,8 @@ function getStations(width: number, height: number): Station[] {
     const pose = beside ? { x: 0.48, y: -0.12, size: 0.32 }
       : stacked ? { x: [0.12, 0, -0.1, 0.1, 0][i], ...fitAbove(118, height - 400, height, Math.min(height * 0.24, width * 0.4), height * 0.16) }
         : i === LAST ? { x: 0, ...fitAbove(92, height - 296 - width * 0.048, height, height * 0.235, 70) } : WIDE[i];
-    // Never wider than the screen allows, however tall it is.
-    const size = stacked ? pose.size : Math.min(pose.size, 0.25 * aspect);
+    // Never wider than the screen allows, however tall it is. Squarer screens leave less room beside the text.
+    const size = stacked ? pose.size : Math.min(pose.size, (aspect < 1.5 ? 0.2 : 0.25) * aspect);
     const distance = INSTALLATION_RADIUS / (2 * HALF_TAN * size);
     return { x, camera: new THREE.Vector3(x - pose.x * HALF_TAN * distance * aspect, -pose.y * HALF_TAN * distance, -i * SPACING + distance) };
   });
@@ -278,6 +278,7 @@ function Journey({ position, reducedMotion, onReady }: SceneProps) {
   const roots = useRef<(THREE.Group | null)[]>([]);
   const signs = useRef<(THREE.Mesh | null)[]>([]);
   const key = useRef<THREE.DirectionalLight>(null);
+  const heart = useRef<THREE.PointLight>(null);
   const threadMaterial = useRef<THREE.ShaderMaterial>(null);
   const floorMaterial = useRef<THREE.ShaderMaterial>(null);
   const shown = useRef(position.current);
@@ -330,6 +331,12 @@ function Journey({ position, reducedMotion, onReady }: SceneProps) {
       }
     });
 
+    // The light inside the last installation. It is always in the scene and only dark until then: a changed number of lights makes three.js rebuild every material at once.
+    const last = roots.current[LAST];
+    if (heart.current && last) {
+      heart.current.position.copy(last.position);
+      heart.current.intensity = last.visible ? 26 : 0;
+    }
     if (key.current) {
       key.current.position.set(camera.position.x - 4, 6, camera.position.z + 1);
       key.current.target.position.set(camera.position.x, 0, camera.position.z - 9);
@@ -345,6 +352,7 @@ function Journey({ position, reducedMotion, onReady }: SceneProps) {
     <fog attach="fog" args={[BACKGROUND, 9, 36]} />
     <directionalLight ref={key} intensity={2.4} />
     <ambientLight intensity={0.25} />
+    <pointLight ref={heart} color="#ffe2b8" intensity={0} distance={5} decay={2} />
     <Hall compact={compact} />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR, -34]}>
       <planeGeometry args={[60, 130]} />
@@ -367,20 +375,7 @@ function Journey({ position, reducedMotion, onReady }: SceneProps) {
 }
 
 export default function WorkflowWorld({ active, ...scene }: Props) {
-  const [smooth, setSmooth] = useState(true);
-  const [ready, setReady] = useState(false);
-  const [lowest, highest] = getAdaptiveDpr();
-  return <Canvas
-    className="!absolute inset-0"
-    style={{ opacity: ready ? 1 : 0, transition: "opacity .7s ease-out" }}
-    dpr={smooth ? [lowest, Math.min(highest, 1.2)] : lowest}
-    camera={{ position: [0, 0, 9], fov: FOV, near: 0.3, far: 60 }}
-    frameloop={active && ready ? "always" : "never"}
-    gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
-    onCreated={({ gl }) => { gl.transmissionResolutionScale = 0.5; }}
-  >
-    {/* Draw at a lower resolution on devices that cannot keep up. */}
-    <PerformanceMonitor onDecline={() => setSmooth(false)} />
-    <Journey {...scene} onReady={() => setReady(true)} />
-  </Canvas>;
+  return <SceneCanvas active={active} still={scene.reducedMotion} sharpest={1.2} refraction={0.5} camera={{ position: [0, 0, 9], fov: FOV, near: 0.3, far: 60 }}>
+    {(onReady) => <Journey {...scene} onReady={onReady} />}
+  </SceneCanvas>;
 }

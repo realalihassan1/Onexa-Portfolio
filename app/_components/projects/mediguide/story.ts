@@ -1,4 +1,4 @@
-import { clamp } from "../shapes";
+import { clamp } from "../maths";
 
 /** Steps: 0 the project, 1 a concern in own words, 2 the same words as details, 3 the form, 4 what is read together, 5 the six-part answer, 6 the guidance, 7 the whole journey, 8 the software, 9 the conclusion. */
 export const LAST = 9;

@@ -1,10 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useReducedMotion } from "framer-motion";
+import { useStillness } from "../useStillness";
 import { useLenis } from "lenis/react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { hasWebGL, SceneBoundary } from "../Services";
+import { hasWebGL, SceneGuard } from "../webgl";
 import { useSceneVisibility } from "../useSceneVisibility";
 import AlayaStory, { type AlayaHandle } from "./alaya/AlayaStory";
 import { LAST as LAST_STEP, steps, toStep } from "./alaya/story";
@@ -24,7 +24,7 @@ import OpiStory, { type OpiHandle } from "./opi/OpiStory";
 import { LAST as LAST_LAYER, pale, steps as strata, toStep as toLayer } from "./opi/story";
 import ProjectDialog, { type View } from "./ProjectDialog";
 import { projects, universe } from "./projectsData";
-import { clamp, smooth } from "./shapes";
+import { clamp, smooth } from "./maths";
 import VisionaryStory from "./visionary/VisionaryStory";
 
 const ProjectWorld = dynamic(() => import("./ProjectWorld"), { ssr: false });
@@ -115,7 +115,7 @@ const Grid = () => <svg aria-hidden="true" viewBox="0 0 13 13" className="h-[13p
 const onPaper = { "--color-white": "#14263a", "--pure-white": "#14263a", "--metallic-silver": "#243b52", "--cool-steel": "#4c6072", "--deep-navy": "#f6f8f8", "--electric-blue": "#17385a" } as CSSProperties;
 
 export default function ProjectUniverse() {
-  const reducedMotion = Boolean(useReducedMotion());
+  const reducedMotion = useStillness();
   const scene = useSceneVisibility<HTMLDivElement>("work");
   const lenis = useLenis();
   const track = useRef<HTMLDivElement>(null);
@@ -156,12 +156,18 @@ export default function ProjectUniverse() {
   useEffect(() => { setWebgl(hasWebGL()); }, []);
 
   useEffect(() => {
+    const stories = projects.map((project) => document.getElementById(`project-${project.id}-name`)?.closest("article"));
     const update = () => {
       if (!track.current || !stage.current) return;
       screens.current = -track.current.getBoundingClientRect().top / stage.current.clientHeight;
       position.current = toPosition(screens.current);
       beat.current = toBeat(screens.current);
       const nearest = Math.round(position.current);
+      // All nine share one stage, so to the browser they are all on screen. Those further than one project away are left out: not laid out, and their pictures not fetched.
+      stories.forEach((story, i) => {
+        const away = Math.abs(position.current - i - 1) > 1.5 ? "hidden" : "";
+        if (story && story.style.contentVisibility !== away) story.style.contentVisibility = away;
+      });
       const read = reducedMotion ? nearest : position.current;
       setActive(nearest);
       layers.current.forEach((layer, i) => { if (layer) settle(layer, read - i); });
@@ -281,12 +287,12 @@ export default function ProjectUniverse() {
         {/* Link targets, such as /#project-opi. They cancel the page's scroll padding because the stage fills the screen. */}
         {projects.map((project, i) => <span key={project.id} id={`project-${project.id}`} aria-hidden="true" className="absolute scroll-mt-[-5rem]" style={{ top: `${screenOf(i + 1) * 100}svh` }} />)}
 
-        <div ref={stage} className="sticky top-0 isolate h-[100svh] min-h-[340px] w-full overflow-hidden">
+        <div ref={stage} className="[--floor:112px] short:[--floor:62px] sticky top-0 isolate h-[100svh] min-h-[340px] w-full overflow-hidden">
           <div ref={scene.ref} className="pointer-events-none absolute inset-0 z-0">
             {webgl && scene.shouldRender && (
-              <SceneBoundary fallback={null}>
+              <SceneGuard fallback={null}>
                 <ProjectWorld position={position} beat={beat} chapter={chapter} channel={channel} stage={stageOf} region={region} status={status} seen={seen} gaze={gaze} cut={cut} reducedMotion={reducedMotion} active={scene.visible && !covered && !walled} />
-              </SceneBoundary>
+              </SceneGuard>
             )}
             {/* Settles the space into the page above and the controls below. */}
             <div className="absolute inset-x-0 top-0 h-[18%] bg-gradient-to-b from-[var(--midnight-black)] to-transparent" />
@@ -294,7 +300,7 @@ export default function ProjectUniverse() {
             <div className="absolute inset-x-0 bottom-0 h-[17%] bg-gradient-to-t from-[var(--midnight-black)] via-[var(--midnight-black)]/85 to-transparent lg:hidden" />
           </div>
 
-          <header ref={(node) => { layers.current[0] = node; }} className={`[@media(max-height:519px)_and_(orientation:landscape)]:bottom-[60px] pointer-events-none absolute inset-x-5 bottom-[118px] top-[92px] z-10 flex flex-col justify-end sm:inset-x-8 lg:inset-x-[5vw] lg:bottom-[92px] lg:justify-center`}>
+          <header ref={(node) => { layers.current[0] = node; }} className={`[@media(max-height:519px)_and_(orientation:landscape)]:bottom-[60px] pointer-events-none absolute inset-x-5 bottom-[calc(var(--floor)+6px)] top-[92px] z-10 flex flex-col justify-end sm:inset-x-8 lg:inset-x-[5vw] lg:bottom-[92px] lg:justify-center`}>
             <h2 id="projects-title" className="text-[clamp(3.1rem,15vw,6rem)] font-medium leading-[.92] tracking-[-.055em] text-[var(--pure-white)] lg:text-[clamp(4.5rem,8.6vw,10.5rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[2.6rem]">
               {universe.title.map((line, i) => <span key={line} data-line className="block">{line}{i < universe.title.length - 1 && " "}</span>)}
             </h2>
@@ -327,7 +333,7 @@ export default function ProjectUniverse() {
           <div ref={veil} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[15] bg-[var(--midnight-black)] opacity-0 transition-opacity duration-[260ms]" />
 
           <div style={paper ? onPaper : undefined} className="text-[var(--metallic-silver)] absolute inset-x-5 bottom-2 z-20 flex flex-wrap items-center justify-between gap-x-6 sm:inset-x-8 lg:inset-x-[5vw] lg:bottom-5 lg:flex-nowrap [@media(max-height:519px)_and_(orientation:landscape)]:bottom-0 [@media(max-height:519px)_and_(orientation:landscape)]:flex-nowrap">
-            <nav aria-label="Projects" onKeyDown={onRailKey} className="order-1 w-full lg:order-2 lg:w-auto lg:flex-1 lg:px-6">
+            <nav aria-label="Projects" onKeyDown={onRailKey} className="short:hidden order-1 w-full lg:order-2 lg:w-auto lg:flex-1 lg:px-6">
               <ol className="mx-auto flex max-w-[640px]">
                 {projects.map((project, i) => {
                   const current = active === i + 1;

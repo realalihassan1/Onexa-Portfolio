@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Phones whose browser bars leave little height, and phones held sideways. */
+@custom-variant short (@media (max-height: 619px) and (max-width: 1023px) and (orientation: portrait));
+@custom-variant flat (@media (max-height: 519px) and (orientation: landscape));
+
 :root {
   color-scheme: dark;
   --midnight-black: #080B14;

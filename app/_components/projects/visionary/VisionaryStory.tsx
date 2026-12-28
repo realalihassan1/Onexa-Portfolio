@@ -18,7 +18,7 @@ type Props = {
 
 // Written out in full, because Tailwind only finds complete class names.
 const primary = "button button-primary pointer-events-auto group";
-const beatClass = "absolute inset-x-5 bottom-[112px] top-[92px] flex flex-col justify-end sm:inset-x-8 lg:inset-x-[5vw] lg:block [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[52px] [@media(max-height:519px)_and_(orientation:landscape)]:left-[48%] [@media(max-height:519px)_and_(orientation:landscape)]:top-[80px] [@media(max-height:519px)_and_(orientation:landscape)]:justify-center";
+const beatClass = "absolute inset-x-5 bottom-[var(--floor)] top-[92px] flex flex-col justify-end sm:inset-x-8 lg:inset-x-[5vw] lg:block [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[52px] [@media(max-height:519px)_and_(orientation:landscape)]:left-[48%] [@media(max-height:519px)_and_(orientation:landscape)]:top-[80px] [@media(max-height:519px)_and_(orientation:landscape)]:justify-center";
 
 /* eslint-disable @next/next/no-img-element -- the crops are supplied ready-sized */
 

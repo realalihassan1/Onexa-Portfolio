@@ -1,4 +1,4 @@
-import { clamp } from "../shapes";
+import { clamp } from "../maths";
 
 /**
  * Words, media and camera for CUIBEX CRM.

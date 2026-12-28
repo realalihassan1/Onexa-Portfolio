@@ -111,7 +111,7 @@ export default function Navigation() {
   return (
     <>
       <header ref={bar} inert={!introPassed} aria-hidden={!introPassed} data-open={open || undefined}
-        className={`site-nav fixed inset-x-3 top-3 mx-auto max-w-[1440px] rounded-[3px] border sm:inset-x-5 lg:inset-x-8 ${introPassed ? "" : "pointer-events-none -translate-y-3 opacity-0"}`}>
+        className={`site-nav fixed inset-x-3 top-[max(.75rem,env(safe-area-inset-top))] mx-auto max-w-[1440px] rounded-[3px] border sm:inset-x-5 lg:inset-x-8 ${introPassed ? "" : "pointer-events-none -translate-y-3 opacity-0"}`}>
         <nav aria-label="Main navigation" className="flex h-[52px] items-stretch justify-between lg:grid lg:h-[54px] lg:grid-cols-[1fr_auto_1fr]">
           <a href="#home" onClick={() => choose("home")} className="flex items-center justify-self-start px-4 lg:px-6" aria-label="ONEXA home">
             {/* eslint-disable-next-line @next/next/no-img-element -- small static brand file, no resizing needed */}
@@ -143,7 +143,7 @@ export default function Navigation() {
       </header>
 
       <div id="site-menu" inert={!open} data-open={open || undefined} className="site-menu fixed inset-0 overflow-y-auto overscroll-contain lg:hidden">
-        <nav aria-label="Menu" className="flex min-h-full flex-col justify-between gap-6 px-7 pb-7 pt-[92px] sm:px-10 sm:pb-10 [@media(max-height:519px)]:flex-row [@media(max-height:519px)]:items-end [@media(max-height:519px)]:pb-5 [@media(max-height:519px)]:pt-[76px]">
+        <nav aria-label="Menu" className="flex min-h-full flex-col justify-between gap-6 px-7 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-[92px] sm:px-10 sm:pb-10 [@media(max-height:519px)]:flex-row [@media(max-height:519px)]:items-end [@media(max-height:519px)]:pb-5 [@media(max-height:519px)]:pt-[76px]">
           <ul className="my-auto [@media(max-height:519px)]:my-0">
             {links.map(([label, id], i) => (
               <li key={id} className="overflow-hidden">

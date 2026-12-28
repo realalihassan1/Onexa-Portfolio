@@ -1,15 +1,14 @@
 "use client";
 
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { PerformanceMonitor } from "@react-three/drei";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
+import SceneCanvas from "./SceneCanvas";
 import {
-  ARCHITECTURE_RADIUS, coreRings, createRibbons, createShell, createSparks, createStructure, FILAMENTS, moduleCentres, moduleDirections, MODULES, POINTS, type Structure,
+  ARCHITECTURE_RADIUS, coreRings, createSparks, getRibbons, getShell, getStructure, FILAMENTS, moduleCentres, moduleDirections, MODULES, POINTS, type Structure,
 } from "./onexShapes";
 import { beats, morphAt, presenceAt, restAt, smooth } from "./onexTimeline";
 import { useSceneWarmup } from "./useSceneWarmup";
-import { getAdaptiveDpr } from "./useSceneVisibility";
 import { useStudioReflections, type StudioPanel } from "./useStudioReflections";
 
 type SceneProps = {
@@ -29,7 +28,7 @@ export const BACKGROUND = "#080B14";
 const FOV = 35;
 export const CAMERA_Z = 10;
 const HALF_HEIGHT = Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * CAMERA_Z;
-export const TITLE_Z = -2.2;
+const TITLE_Z = -2.2;
 
 /** Quiet studio: white softboxes for the highlights, one blue edge, a dark room between them. */
 export const STUDIO: StudioPanel[] = [
@@ -46,15 +45,25 @@ export const STUDIO: StudioPanel[] = [
  */
 type Pose = { x: number; y: number; size: number };
 const WIDE: Pose[] = [
-  { x: 0, y: 0.14, size: 0.24 }, { x: 0.44, y: 0, size: 0.29 }, { x: -0.44, y: -0.02, size: 0.29 }, { x: 0.52, y: -0.12, size: 0.46 }, { x: -0.4, y: 0.02, size: 0.3 },
+  { x: 0, y: 0, size: 0.28 }, { x: 0.44, y: 0, size: 0.29 }, { x: -0.44, y: -0.02, size: 0.29 }, { x: 0.52, y: -0.12, size: 0.46 }, { x: -0.4, y: 0.02, size: 0.3 },
   { x: 0.32, y: 0, size: 0.3 }, { x: 0, y: 0.18, size: 0.36 }, { x: 0.34, y: -0.04, size: 0.34 }, { x: 0.43, y: -0.02, size: 0.325 },
 ];
 const STACKED: Pose[] = [
   { x: 0, y: 0.22, size: 0.2 }, { x: 0.2, y: 0.32, size: 0.21 }, { x: -0.2, y: 0.32, size: 0.21 }, { x: 0.35, y: 0.3, size: 0.3 }, { x: 0, y: 0.32, size: 0.21 },
   { x: 0, y: 0.22, size: 0.25 }, { x: 0, y: 0.24, size: 0.28 }, { x: 0, y: 0.28, size: 0.25 }, { x: 0, y: 0.36, size: 0.2 },
 ];
+/**
+ * The opening on wide screens, in pixels: "ABOUT" spans the page, the orb hangs from the middle of
+ * its letters, and "US" is seen beneath the orb, on the same line as the text at either side.
+ */
+function getOpening(width: number, height: number) {
+  const title = Math.min(width * 0.93, height * 1.75);
+  const top = 100;
+  const radius = Math.min(height * 0.28, width * 0.2);
+  return { title, top, bottom: height - 60, radius, centre: top + title * 0.1 + radius };
+}
 /** Height of the text under the scene at each beat, in pixels, on stacked layouts. */
-const TEXT_BELOW = [250, 262, 200, 200, 290, 140, 140, 170, 400];
+const TEXT_BELOW = [275, 262, 200, 200, 290, 140, 140, 170, 400];
 /** Largest radius of the shape at each beat, in orb radii: it grows as it unfolds. */
 const EXTENT = [1.08, 1.08, 1.08, 1.08, 1.08, 1.9, 2.6, ARCHITECTURE_RADIUS, ARCHITECTURE_RADIUS];
 
@@ -65,12 +74,18 @@ function getPoses(width: number, height: number) {
   const stacked = window.innerWidth < 1024 && !beside;
   return (stacked ? STACKED : WIDE).map((pose, i) => {
     const place = beside ? { x: 0.5, y: -0.12, size: 0.34 } : pose;
-    let size = Math.min(place.size, (stacked ? (i === 3 ? 0.6 : 0.43) : 0.27) * aspect);
+    if (!stacked && !beside && i === 0) {
+      const opening = getOpening(width, height);
+      return { x: 0, y: (1 - (opening.centre / height) * 2) * HALF_HEIGHT, scale: ((opening.radius / height) * 2 * HALF_HEIGHT) / EXTENT[0] };
+    }
+    // At the opening the orb is narrower than "ABOUT", and leaves "US" showing beneath it.
+    let size = Math.min(place.size, (stacked ? (i === 3 ? 0.6 : i === 0 ? 0.37 : 0.43) : 0.27) * aspect);
     if (stacked && i !== 3) {
+      // Tall phones have room to set the opening lower, nearer its text.
       // Keep clear of the navigation above and the text below, however short the screen is.
       const [top, bottom] = [100 / height, 1 - TEXT_BELOW[i] / height];
       size = Math.max(0.09, Math.min(size, (bottom - top) / 2));
-      const centre = THREE.MathUtils.clamp((1 - place.y) / 2, top + size, Math.max(top + size, bottom - size));
+      const centre = THREE.MathUtils.clamp((1 - (i === 0 && aspect < 0.55 ? 0.13 : place.y)) / 2, top + size, Math.max(top + size, bottom - size));
       return { x: place.x * HALF_HEIGHT * aspect, y: (1 - centre * 2) * HALF_HEIGHT, scale: (size * 2 * HALF_HEIGHT) / EXTENT[i] };
     }
     return { x: place.x * HALF_HEIGHT * aspect, y: place.y * HALF_HEIGHT, scale: (size * 2 * HALF_HEIGHT) / EXTENT[i] };
@@ -269,16 +284,19 @@ const shellPlacement = /* glsl */ `
 
 /* ---------- scene ---------- */
 
-/** "ABOUT US" as light on the back wall, so the glass in front of it really refracts the letters. */
-export function useTitle(stacked: boolean) {
+/**
+ * "ABOUT US" as light on the back wall, behind the orb. `ratio` is the height of the wall over its
+ * width: "ABOUT" fills the top and "US" stands on the lower edge, or both share a very low wall.
+ */
+function useTitle(ratio: number) {
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
-    canvas.width = stacked ? 1024 : 2048;
-    canvas.height = stacked ? 1024 : 512;
+    canvas.width = ratio === 1 ? 1024 : 2048;
+    canvas.height = Math.round(canvas.width * ratio);
     const map = new THREE.CanvasTexture(canvas);
     map.anisotropy = 4;
     return map;
-  }, [stacked]);
+  }, [ratio]);
   useEffect(() => {
     let cancelled = false;
     const canvas = texture.image as HTMLCanvasElement;
@@ -286,25 +304,30 @@ export function useTitle(stacked: boolean) {
     const draw = () => {
       const context = canvas.getContext("2d");
       if (cancelled || !context) return;
+      const { width, height } = canvas;
       context.fillStyle = "#000";
-      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillRect(0, 0, width, height);
       context.fillStyle = "#fff";
       context.textAlign = "center";
       context.textBaseline = "alphabetic";
-      const lines = stacked ? ["ABOUT", "US"] : ["ABOUT US"];
-      lines.forEach((line, i) => {
+      const write = (line: string, largest: number, baseline: (size: number) => number) => {
         context.font = font;
         context.letterSpacing = "-4px";
-        const size = Math.min((canvas.width * 0.97) / context.measureText(line).width, stacked ? 3.4 : 9) * 100;
+        const size = Math.min((width * 0.97) / context.measureText(line).width, largest / 100) * 100;
         context.font = font.replace("100px", `${size}px`);
         context.letterSpacing = `${-size * 0.04}px`;
-        context.fillText(line, canvas.width / 2 - size * 0.02, stacked ? (i ? 960 : 300) : 256 + size * 0.36);
-      });
+        context.fillText(line, width / 2 - size * 0.02, baseline(size));
+      };
+      if (ratio < 0.3) write("ABOUT US", height, (size) => height / 2 + size * 0.36);
+      else {
+        write("ABOUT", width, (size) => (ratio === 1 ? height * 0.293 : size * 0.735));
+        write("US", width * (ratio === 1 ? 0.332 : 0.19), () => height * (ratio === 1 ? 0.9375 : 0.985));
+      }
       texture.needsUpdate = true;
     };
     document.fonts.load(font).then(draw, draw);
     return () => { cancelled = true; };
-  }, [texture, stacked]);
+  }, [texture, ratio]);
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;
 }
@@ -328,11 +351,18 @@ export function createOrbUniforms(structure: Structure) {
   };
 }
 
-/** Glass, metal and light of the orb. Also used by the orb inside the hero globe. */
-export function createOrbMaterials(rich: boolean, uniforms: ReturnType<typeof createOrbUniforms>, titleUniforms: Record<string, THREE.IUniform>) {
-  const glass = new THREE.MeshPhysicalMaterial(rich
-    ? { color: "#f2f7ff", roughness: 0, transmission: 1, thickness: 1, ior: 1.24, dispersion: 0.6, clearcoat: 1, clearcoatRoughness: 0.02, attenuationColor: "#6fa6ff", attenuationDistance: 3.5 }
-    : { color: "#2c4a7c", roughness: 0.04, metalness: 0.2, transparent: true, depthWrite: false, clearcoat: 1 });
+/**
+ * Built here rather than in JSX, where the shared uniforms would be copied and stop updating.
+ * Drawn with the opaque objects, so that the glass always comes after it.
+ */
+const createLight = (vertexShader: string, fragmentShader: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({
+  vertexShader, fragmentShader, uniforms, transparent: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+});
+
+/** Glass, metal and light of the orb. Also used by the orb in the hero. */
+export function createOrbMaterials(uniforms: ReturnType<typeof createOrbUniforms>) {
+  // Clear glass, not refracting: the strands inside stay sharp, and the scene is drawn only once.
+  const glass = new THREE.MeshPhysicalMaterial({ color: "#2c4a7c", roughness: 0.04, metalness: 0.2, transparent: true, depthWrite: false, clearcoat: 1 });
   glass.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -342,18 +372,13 @@ export function createOrbMaterials(rich: boolean, uniforms: ReturnType<typeof cr
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying float vEdge, vGlow, vRim;")
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.1, 0.42, 1.0) * smoothstep(0.93, 1.0, vEdge) * vGlow;\nfloat facing = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);\ntotalEmissiveRadiance += vec3(0.09, 0.22, 0.52) * pow(1.0 - facing, 4.5) * vRim + vec3(0.003, 0.007, 0.019) * (0.6 + vGlow * 2.0);");
-    // Without refraction, glass is told by its edges and highlights: keep the middle clear.
-    if (!rich) shader.fragmentShader = shader.fragmentShader.replace("#include <tonemapping_fragment>", `
+    // Clear glass is told by its edges and highlights: keep the middle open.
+    shader.fragmentShader = shader.fragmentShader.replace("#include <tonemapping_fragment>", `
       gl_FragColor.a = clamp(0.1 + 0.55 * pow(1.0 - facing, 2.5) + smoothstep(0.93, 1.0, vEdge) * vGlow * 1.4 + dot(gl_FragColor.rgb, vec3(0.5)), 0.0, 0.92);
       #include <tonemapping_fragment>`);
   };
   const metal = new THREE.MeshStandardMaterial({ color: "#b4bfd0", metalness: 0.85, roughness: 0.3 });
-  // Built here rather than in JSX, where the shared uniforms would be copied and stop updating.
-  // Opaque on purpose: only opaque objects are seen, and refracted, through the glass.
-  const light = (vertexShader: string, fragmentShader: string, own: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({
-    vertexShader, fragmentShader, uniforms: own, transparent: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-  });
-  return { glass, metal, ribbons: light(ribbonVertex, ribbonFragment, uniforms), sparks: light(sparkVertex, sparkFragment, uniforms), wall: light(titleVertex, titleFragment, titleUniforms) };
+  return { glass, metal, ribbons: createLight(ribbonVertex, ribbonFragment, uniforms), sparks: createLight(sparkVertex, sparkFragment, uniforms) };
 }
 
 function Universe({ scroll, reducedMotion, selected, onSelect, tags, onReady }: SceneProps) {
@@ -361,22 +386,23 @@ function Universe({ scroll, reducedMotion, selected, onSelect, tags, onReady }: 
   const compact = window.innerWidth < 768;
   const beside = size.height < 520 && size.width > size.height;
   const stacked = window.innerWidth < 1024 && !beside;
-  // Real refraction needs a second pass over the scene, so small or weak devices get simpler glass.
-  const rich = !compact && getAdaptiveDpr()[0] === 1;
   const poses = useMemo(() => getPoses(size.width, size.height), [size.width, size.height]);
   const studio = useStudioReflections(STUDIO, "#060911");
-  const title = useTitle(stacked);
+  const opening = getOpening(size.width, size.height);
+  // In steps, so that a window being resized does not redraw the letters at every pixel.
+  const titleRatio = stacked ? 1 : beside ? 0.25 : Math.round(((opening.bottom - opening.top) / opening.title) * 50) / 50;
+  const title = useTitle(titleRatio);
 
-  const structure = useMemo(() => createStructure(), []);
+  const structure = getStructure();
   const geometry = useMemo(() => ({
-    ribbons: createRibbons(structure), sparks: createSparks(structure, compact), shell: createShell(),
+    ribbons: getRibbons(), sparks: createSparks(structure, compact), shell: getShell(),
     member: new THREE.CylinderGeometry(1, 1, 1, 8).translate(0, 0.5, 0), joint: new THREE.OctahedronGeometry(1),
     rings: coreRings.slice(0, 3).map(({ radius }) => new THREE.TubeGeometry(circle(radius + 0.035), 160, 0.018, 8, true)),
   }), [structure, compact]);
   const uniforms = useMemo(() => createOrbUniforms(structure), [structure]);
   const titleUniforms = useMemo(() => ({ uMap: { value: title }, uAlpha: { value: 0 } }), [title]);
 
-  const material = useMemo(() => createOrbMaterials(rich, uniforms, titleUniforms), [rich, uniforms, titleUniforms]);
+  const material = useMemo(() => ({ ...createOrbMaterials(uniforms), wall: createLight(titleVertex, titleFragment, titleUniforms) }), [uniforms, titleUniforms]);
 
   useEffect(() => {
     [material.glass, material.metal].forEach((item) => { item.envMap = studio; item.needsUpdate = true; });
@@ -386,6 +412,8 @@ function Universe({ scroll, reducedMotion, selected, onSelect, tags, onReady }: 
   useEffect(() => () => structure.texture.dispose(), [structure]);
   useSceneWarmup("about", studio !== null, onReady);
 
+  /** Middle of the wall. On wide screens it is set by the letters, elsewhere by the orb. */
+  const titleY = stacked || beside ? poses[0].y : (1 - ((opening.top + (opening.title * titleRatio) / 2) / size.height) * 2) * HALF_HEIGHT;
   const root = useRef<THREE.Group>(null);
   const wall = useRef<THREE.Mesh>(null);
   const members = useRef<THREE.InstancedMesh>(null);
@@ -434,13 +462,11 @@ function Universe({ scroll, reducedMotion, selected, onSelect, tags, onReady }: 
     uniforms.uScreen.value.set(size.width, size.height);
     uniforms.uWidth.value = THREE.MathUtils.clamp((root.current.scale.x / (2 * HALF_HEIGHT)) * size.height / 120, 0.7, 1.5) * (compact ? 0.75 : 1);
     uniforms.uPixel.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
-    // Thick glass while it is one body, thin sheets once it is panels.
-    if (rich) material.glass.thickness = THREE.MathUtils.lerp(1, 0.12, smooth(morph / 1.2)) * root.current.scale.x;
 
     if (wall.current) {
       const left = smooth((s - 0.18) / 0.6);
       wall.current.visible = left < 1;
-      wall.current.position.set(0, (poses[0].y / HALF_HEIGHT) * HALF_HEIGHT * (1 - TITLE_Z / CAMERA_Z) + left * 0.5, TITLE_Z - left * 3);
+      wall.current.position.set(0, titleY * (1 - TITLE_Z / CAMERA_Z) + left * 0.5, TITLE_Z - left * 3);
       titleUniforms.uAlpha.value = (1 - left) * (beside ? 0.14 : 1);
     }
 
@@ -503,14 +529,14 @@ function Universe({ scroll, reducedMotion, selected, onSelect, tags, onReady }: 
   const viewWidth = 2 * HALF_HEIGHT * (size.width / size.height) * (1 - TITLE_Z / CAMERA_Z);
   // The square two-line title must also start below the navigation.
   const titleRoom = (((1 - poses[0].y / HALF_HEIGHT) / 2) * size.height - 72) * 2;
-  const titleWidth = viewWidth * (stacked ? Math.min(0.94, titleRoom / size.width) : 0.93);
+  const titleWidth = viewWidth * (stacked ? Math.min(0.94, titleRoom / size.width) : beside ? 0.93 : opening.title / size.width);
   const setCursor = (cursor: string) => { gl.domElement.style.cursor = cursor; };
 
   return <>
     <color attach="background" args={[BACKGROUND]} />
     <directionalLight position={[-3, 5, 6]} intensity={1.6} color="#dbe8ff" />
     <mesh ref={wall} material={material.wall} renderOrder={-1}>
-      <planeGeometry args={[titleWidth, titleWidth * (stacked ? 1 : 0.25)]} />
+      <planeGeometry args={[titleWidth, titleWidth * titleRatio]} />
     </mesh>
     <group ref={root}>
       <mesh geometry={geometry.ribbons} material={material.ribbons} frustumCulled={false} renderOrder={1} />
@@ -532,20 +558,7 @@ function Universe({ scroll, reducedMotion, selected, onSelect, tags, onReady }: 
 }
 
 export default function OneXWorld({ active, ...scene }: Props) {
-  const [smoothEnough, setSmoothEnough] = useState(true);
-  const [ready, setReady] = useState(false);
-  const [lowest, highest] = getAdaptiveDpr();
-  return <Canvas
-    className="!absolute inset-0"
-    style={{ touchAction: "pan-y", opacity: ready ? 1 : 0, transition: "opacity .7s ease-out" }}
-    dpr={smoothEnough ? [lowest, Math.min(highest, 1.25)] : lowest}
-    camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.5, far: 40 }}
-    frameloop={active && ready ? "always" : "never"}
-    gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
-    onCreated={({ gl }) => { gl.transmissionResolutionScale = 0.7; }}
-  >
-    {/* Draw at a lower resolution on devices that cannot keep up. */}
-    <PerformanceMonitor onDecline={() => setSmoothEnough(false)} />
-    <Universe {...scene} onReady={() => setReady(true)} />
-  </Canvas>;
+  return <SceneCanvas active={active} still={scene.reducedMotion} sharpest={1.25} camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.5, far: 40 }} style={{ touchAction: "pan-y" }}>
+    {(onReady) => <Universe {...scene} onReady={onReady} />}
+  </SceneCanvas>;
 }

@@ -135,7 +135,7 @@ function createGraph() {
 }
 
 /** Filament positions for all four stages, plus the per-filament look. */
-export function createStructure() {
+function createStructure() {
   const orb = createOrbFilaments();
   const graph = createGraph();
   const rand = createRandom(4242);
@@ -189,7 +189,7 @@ export function createStructure() {
 export type Structure = ReturnType<typeof createStructure>;
 
 /** One ribbon per filament, widened in screen space by the shader. */
-export function createRibbons({ orb, seeds }: Structure) {
+function createRibbons({ orb, seeds }: Structure) {
   const [position, look, extra, index]: number[][] = [[], [], [], []];
   orb.forEach((filament, f) => {
     const start = position.length / 3;
@@ -262,7 +262,7 @@ function fibonacci(count: number, jitter: () => number) {
 const SIDES = 32;
 const RINGS = [0.4, 0.75, 0.94, 1];
 
-export function createShell() {
+function createShell() {
   const rand = createRandom(31);
   const cells = fibonacci(80, () => (rand() - 0.5) * 0.2);
   const panels = createPanels();
@@ -368,4 +368,21 @@ export function createShell() {
   Object.entries(attributes).forEach(([name, values]) => geometry.setAttribute(name, new THREE.Float32BufferAttribute(values, 3)));
   geometry.setIndex(index);
   return geometry;
+}
+
+/** Built on first use and then kept: the hero and About Us show the same orb. Disposing of a part only frees its copy on the graphics card. */
+function once<T>(build: () => T) {
+  let kept: T | undefined;
+  return () => (kept ??= build());
+}
+export const getStructure = once(createStructure);
+export const getRibbons = once(() => createRibbons(getStructure()));
+export const getShell = once(createShell);
+
+/** Builds the orb one part at a time, so that a slow phone can respond in between. */
+export async function prepareOrb() {
+  for (const build of [getStructure, getRibbons, getShell]) {
+    build();
+    await new Promise((resolve) => { window.setTimeout(resolve); });
+  }
 }

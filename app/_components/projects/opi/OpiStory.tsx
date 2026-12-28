@@ -1,11 +1,12 @@
 "use client";
 
+import { quietFor, REST } from "../../activity";
 import { Archivo } from "next/font/google";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type PointerEvent, type Ref } from "react";
 import MediaSlot from "../MediaSlot";
 import { projectMedia } from "../projectMedia";
 import type { Project } from "../projectsData";
-import { clamp, smooth } from "../shapes";
+import { clamp, smooth } from "../maths";
 import { createLines, type Areas } from "./lines";
 import { LAST, phases, words } from "./story";
 
@@ -28,7 +29,7 @@ type Props = {
 };
 
 // Written out in full, because Tailwind only finds complete class names.
-const block = "absolute inset-x-5 bottom-[118px] sm:inset-x-8 lg:left-[5vw] lg:right-auto lg:bottom-[116px] [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[62px]";
+const block = "absolute inset-x-5 bottom-[calc(var(--floor)+6px)] sm:inset-x-8 lg:left-[5vw] lg:right-auto lg:bottom-[116px] [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[62px]";
 const wide = `${plan.className} [font-stretch:118%]`;
 const button = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 px-5 text-sm font-medium transition-colors duration-300";
 
@@ -99,7 +100,7 @@ export default function OpiStory({ ref, project, index, playing, reducedMotion, 
     let frame = 0, before = performance.now();
     const tick = (time: number) => {
       frame = requestAnimationFrame(tick);
-      if (time - before < 30) return;
+      if (time - before < 30 || quietFor(time) > REST) return;
       clock.current += Math.min(time - before, 60) / 1000;
       before = time;
       const l = lean.current;
@@ -162,7 +163,7 @@ export default function OpiStory({ ref, project, index, playing, reducedMotion, 
             <ol data-line aria-label="From knowledge to answer">
               {phases.map((item, i) => (
                 <li key={item.name} className="border-t border-white/[.14]">
-                  <button type="button" aria-expanded={phase === i} onClick={() => { touched.current = true; setPhase(i); }} className={`pointer-events-auto flex min-h-[34px] w-full items-center gap-4 text-left text-[13px] font-medium transition-colors duration-300 lg:min-h-[clamp(40px,6.2svh,58px)] lg:text-[clamp(1rem,1.25vw,1.35rem)] [@media(max-height:519px)_and_(orientation:landscape)]:min-h-[28px] ${phase === i ? "text-white" : "text-[#8b95a5] hover:text-white"}`}>
+                  <button type="button" aria-expanded={phase === i} onClick={() => { touched.current = true; setPhase(i); }} className={`pointer-events-auto flex min-h-11 short:min-h-9 w-full items-center gap-4 text-left text-[13px] font-medium transition-colors duration-300 lg:min-h-[clamp(40px,6.2svh,58px)] lg:text-[clamp(1rem,1.25vw,1.35rem)] [@media(max-height:519px)_and_(orientation:landscape)]:min-h-[28px] ${phase === i ? "text-white" : "text-[#8b95a5] hover:text-white"}`}>
                     <span aria-hidden="true" className={`h-[3px] shrink-0 transition-all duration-500 ${phase === i ? "w-7 bg-[#6aa5ff]" : "w-3 bg-white/25"}`} />{item.name}
                   </button>
                   {phase === i && <p className="h-[52px] text-[13px] leading-[17px] text-[#b4bcc8] transition-opacity duration-700 starting:opacity-0 motion-reduce:transition-none lg:h-[clamp(64px,10.5svh,96px)] lg:pl-11 lg:text-[clamp(.92rem,1.02vw,1.1rem)] lg:leading-[1.55]">{item.text}</p>}

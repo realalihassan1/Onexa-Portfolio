@@ -364,6 +364,5 @@ export function EvolveInstallation({ material, presence, index, compact, still }
       <mesh geometry={geometry.core} material={material.warm} />
     </group>
     <mesh ref={halo} geometry={geometry.halo} material={material.thread} rotation={[0.1, 0.2, 0]} />
-    <pointLight color="#ffe2b8" intensity={26} distance={5} decay={2} />
   </>;
 }

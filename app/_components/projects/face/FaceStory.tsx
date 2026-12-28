@@ -2,7 +2,7 @@
 
 import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
 import type { Project } from "../projectsData";
-import { smooth } from "../shapes";
+import { smooth } from "../maths";
 import { LAST, marks, media, regions, states, words } from "./story";
 
 export type FaceHandle = {
@@ -26,9 +26,9 @@ type Props = {
 };
 
 // Written out in full, because Tailwind only finds complete class names.
-const text = "absolute inset-x-5 bottom-[112px] sm:inset-x-8 lg:inset-x-auto [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[56px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[54%]";
+const text = "absolute inset-x-5 bottom-[var(--floor)] sm:inset-x-8 lg:inset-x-auto [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[56px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[54%]";
 const middle = "lg:bottom-[92px] lg:top-[92px] lg:flex lg:flex-col lg:justify-center";
-const title = "text-balance text-[clamp(1.8rem,8vw,2.9rem)] font-light leading-[1.02] tracking-[-.045em] text-[#f1eee8] lg:text-[clamp(2.6rem,min(4.6vw,8.4svh),5.8rem)] lg:leading-[.98] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.5rem]";
+const title = "text-balance short:text-[1.45rem] text-[clamp(1.8rem,8vw,2.9rem)] font-light leading-[1.02] tracking-[-.045em] text-[#f1eee8] lg:text-[clamp(2.6rem,min(4.6vw,8.4svh),5.8rem)] lg:leading-[.98] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.5rem]";
 const copy = "mt-3 max-w-[44ch] text-pretty text-[13px] leading-5 text-[#b4b1ab] lg:mt-7 lg:text-[clamp(.95rem,1.1vw,1.15rem)] lg:leading-[1.7]";
 const note = "text-xs leading-4 text-[#908d87]";
 const primary = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 rounded-none bg-[#ece8e0] px-5 text-sm font-medium text-[#12110f] transition-colors duration-300 hover:bg-white";
@@ -208,12 +208,12 @@ export default function FaceStory({ ref, project, region, status, frame, picture
           <h4 data-line className={title}>{words.register.title}</h4><p data-line className={copy}>{words.register.text}</p><p data-line className={`${note} mt-3 lg:mt-7`}>{words.register.note}</p>
         </div>
         {/* eslint-disable @next/next/no-img-element -- the captures are supplied ready-sized */}
-        <div className="max-lg:absolute max-lg:inset-x-5 max-lg:top-[30svh] sm:max-lg:inset-x-[14%] lg:absolute lg:bottom-[112px] lg:right-[5vw] lg:top-[104px] lg:flex lg:w-[47%] lg:flex-col lg:items-end lg:justify-center lg:gap-4 [@media(max-height:519px)_and_(orientation:landscape)]:!left-[50%] [@media(max-height:519px)_and_(orientation:landscape)]:!right-8 [@media(max-height:519px)_and_(orientation:landscape)]:!top-[42svh]">
+        <div className="max-lg:absolute max-lg:inset-x-5 max-lg:top-[30svh] short:!top-[27svh] sm:max-lg:inset-x-[14%] lg:absolute lg:bottom-[112px] lg:right-[5vw] lg:top-[104px] lg:flex lg:w-[47%] lg:flex-col lg:items-end lg:justify-center lg:gap-4 [@media(max-height:519px)_and_(orientation:landscape)]:!left-[50%] [@media(max-height:519px)_and_(orientation:landscape)]:!right-8 [@media(max-height:519px)_and_(orientation:landscape)]:!top-[42svh]">
           <div className="flex w-full justify-end gap-4 lg:w-[min(100%,calc((100svh-350px)*1.593))]">
             <img data-screen src={media.session} alt="Start an attendance session: room, late after 15 minutes, and a button that starts the session and opens the camera" width={893} height={128} loading="lazy" decoding="async" className="h-auto min-w-0 flex-1 bg-white object-contain max-lg:hidden" />
             <img data-screen src={media.counts[present]} alt={`${present} of 8 present on the roster`} width={154} height={110} loading="lazy" decoding="async" className="h-auto w-[17%] bg-white object-cover max-lg:hidden" />
           </div>
-          <img data-screen data-seen="roster" src={media.roster} alt="The roster: eight enrolled students, with their names and numbers covered" width={755} height={474} loading="lazy" decoding="async" className="h-auto w-full bg-white max-lg:max-w-[calc((100svh-520px)*1.593)] max-lg:min-w-[230px] max-lg:[@media(orientation:portrait)]:mx-auto lg:w-[min(100%,calc((100svh-350px)*1.593))]" />
+          <img data-screen data-seen="roster" src={media.roster} alt="The roster: eight enrolled students, with their names and numbers covered" width={755} height={474} loading="lazy" decoding="async" className="h-auto w-full bg-white max-lg:max-w-[calc((100svh-408px-var(--floor))*1.593)] max-lg:min-w-[230px] max-lg:[@media(orientation:portrait)]:mx-auto lg:w-[min(100%,calc((100svh-350px)*1.593))]" />
         </div>
         {/* eslint-enable @next/next/no-img-element */}
       </div>
