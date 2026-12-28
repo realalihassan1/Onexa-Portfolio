@@ -20,9 +20,6 @@ export type Composition = {
   mediaFirst: boolean;
 };
 
-const MEDIA = "lg:absolute lg:w-[min(var(--media),calc((100svh-210px)*1.42))]";
-const large = "lg:text-[clamp(2.6rem,4.6vw,5.4rem)]";
-
 /** Phones held sideways: behind the media, which is always on the left there. */
 export const sideways: Placement = { at: [-0.18, 0.2], scale: 0.8 };
 
@@ -51,34 +48,24 @@ export const compositions: Composition[] = [
     desktop: { at: [0, 0], scale: 1 }, stacked: { at: [0, 0], scale: 1 }, from: [0, 0, 0], to: [0, 0, 0],
     text: "", title: "", media: "", mediaFirst: true,
   },
-  { // Momentum: one wide band from paper to table, with everything else below it.
-    desktop: { at: [-0.36, 0.4], scale: 0.76 }, stacked: { at: [0, 0.56], scale: 0.42 },
-    from: [-14, 0, -2], to: [13, 0, -2],
-    text: "lg:bottom-0 lg:left-0 lg:w-[46%]", title: large,
-    media: `${MEDIA} lg:[--media:40vw] lg:right-0 lg:top-1/2 lg:-translate-y-1/2`, mediaFirst: true,
+  { // Momentum is told on a long table, in momentum/MomentumStory.tsx. Only the place where its first sheet lies is used here, by the frame that arrives from Face Recognition.
+    desktop: { at: [0.52, -0.2], scale: 0.62 }, stacked: { at: [0.2, 0.1], scale: 0.4 }, from: [0, 0, 0], to: [0, 0, 0],
+    text: "", title: "", media: "", mediaFirst: true,
   },
-  { // Insight: terrain along the bottom, words above it.
-    desktop: { at: [-0.36, -0.56], scale: 0.92 }, stacked: { at: [0, -0.4], scale: 0.46 },
-    from: [0, -9, -10], to: [-6, -9, 2],
-    text: "lg:left-0 lg:top-0 lg:w-[42%]", title: "lg:text-[clamp(2.4rem,4vw,4.8rem)]",
-    media: `${MEDIA} lg:[--media:44vw] lg:bottom-0 lg:right-0`, mediaFirst: false,
+  { // Insight is told by eight records, in insight/InsightStory.tsx, and has no object in this space.
+    desktop: { at: [0, 0], scale: 1 }, stacked: { at: [0, 0], scale: 1 }, from: [0, 0, 0], to: [0, 0, 0],
+    text: "", title: "", media: "", mediaFirst: true,
   },
-  { // MediGuide: calm and symmetrical, with the object between words and media.
-    desktop: { at: [0.0, 0.05], scale: 0.86 }, stacked: { at: [0, 0.52], scale: 0.5 },
-    from: [0, 0, -24], to: [0, 9, -6],
-    text: "lg:right-0 lg:top-1/2 lg:w-[31%] lg:-translate-y-1/2", title: "lg:text-[clamp(2.4rem,4vw,4.8rem)]",
-    media: `${MEDIA} lg:[--media:36vw] lg:left-0 lg:top-1/2 lg:-translate-y-1/2`, mediaFirst: true,
+  { // MediGuide is told by one light, in mediguide/MediguideStory.tsx, and has no object in this space.
+    desktop: { at: [0, 0], scale: 1 }, stacked: { at: [0, 0], scale: 1 }, from: [0, 0, 0], to: [0, 0, 0],
+    text: "", title: "", media: "", mediaFirst: true,
   },
-  { // FinWise: ridges run low across the right, under the words.
-    desktop: { at: [0.48, -0.26], scale: 0.98 }, stacked: { at: [0, -0.4], scale: 0.48 },
-    from: [9, -5, -8], to: [-12, -2, 0],
-    text: "lg:right-0 lg:top-0 lg:w-[40%]", title: large,
-    media: `${MEDIA} lg:[--media:46vw] lg:bottom-0 lg:left-0`, mediaFirst: false,
+  { // FinWise is told by a register of number drums, in finwise/FinwiseStory.tsx, and has no object in this space.
+    desktop: { at: [0, 0], scale: 1 }, stacked: { at: [0, 0], scale: 1 }, from: [0, 0, 0], to: [0, 0, 0],
+    text: "", title: "", media: "", mediaFirst: true,
   },
-  { // OneGPT: language wraps around a centred screen.
-    desktop: { at: [0, 0.3], scale: 1.12 }, stacked: { at: [0, 0.46], scale: 0.66 },
-    from: [0, 0, -24], to: [0, 10, -4],
-    text: "lg:bottom-0 lg:left-[9%] lg:right-[9%] lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-end lg:gap-x-14", title: "lg:text-[clamp(3rem,5.6vw,6.6rem)]",
-    media: `${MEDIA} lg:[--media:min(38vw,64svh)] lg:left-1/2 lg:top-0 lg:-translate-x-1/2`, mediaFirst: true,
+  { // OPI is told by the lines of its documents, in opi/OpiStory.tsx, and has no object in this space.
+    desktop: { at: [0, 0], scale: 1 }, stacked: { at: [0, 0], scale: 1 }, from: [0, 0, 0], to: [0, 0, 0],
+    text: "", title: "", media: "", mediaFirst: true,
   },
 ];
