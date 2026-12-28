@@ -11,11 +11,11 @@ export default function Hero() {
 
     <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-2 px-5 pb-20 pt-28 sm:px-8 md:pt-32 lg:grid-cols-[0.92fr_1.08fr] lg:gap-0 lg:px-[5vw] lg:pb-12">
       <motion.div initial={reducedMotion ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} className="relative z-10 text-center lg:text-left">
-        <h1 className="mx-auto max-w-[720px] text-[clamp(3.4rem,8vw,7.7rem)] font-medium leading-[0.91] tracking-[-0.065em] lg:mx-0">
-          BUILD<br /><span className="text-[var(--electric-blue)]">AROUND</span><br />YOU<span className="text-[var(--electric-blue)]">.</span>
+        <h1 className="whitespace-nowrap text-[clamp(3.25rem,min(16.5vw,17svh),6.5rem)] font-normal leading-[0.98] tracking-[-0.045em] text-[var(--pure-white)] lg:-ml-[0.045em] lg:text-[clamp(4.75rem,7.5vw,6.75rem)]">
+          Build<br /><span className="text-[#a8c7ec]">around</span> you.
         </h1>
-        <p className="mx-auto mt-8 max-w-[46ch] text-balance text-base leading-7 text-[#aab5c7] lg:mx-0 lg:text-lg lg:leading-8">
-          We build intelligent systems, powerful software and next-generation digital experiences.
+        <p className="mx-auto mt-6 max-w-[42ch] text-balance text-base leading-7 text-[#aab5c7] lg:mx-0 lg:mt-7 lg:text-lg lg:leading-8">
+          We build intelligent systems, powerful software and <span className="whitespace-nowrap">next-generation</span> digital experiences.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
           <a href="#services" className="button button-primary group">
