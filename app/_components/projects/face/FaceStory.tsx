@@ -30,8 +30,8 @@ const text = "absolute inset-x-5 bottom-[112px] sm:inset-x-8 lg:inset-x-auto [@m
 const middle = "lg:bottom-[92px] lg:top-[92px] lg:flex lg:flex-col lg:justify-center";
 const title = "text-balance text-[clamp(1.8rem,8vw,2.9rem)] font-light leading-[1.02] tracking-[-.045em] text-[#f1eee8] lg:text-[clamp(2.6rem,min(4.6vw,8.4svh),5.8rem)] lg:leading-[.98] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.5rem]";
 const copy = "mt-3 max-w-[44ch] text-pretty text-[13px] leading-5 text-[#b4b1ab] lg:mt-7 lg:text-[clamp(.95rem,1.1vw,1.15rem)] lg:leading-[1.7]";
-const note = "text-[11px] leading-4 text-[#908d87]";
-const primary = "pointer-events-auto group inline-flex min-h-12 items-center gap-5 rounded-none bg-[#ece8e0] px-6 text-[13px] font-semibold text-[#12110f] transition-colors duration-300 hover:bg-white";
+const note = "text-xs leading-4 text-[#908d87]";
+const primary = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 rounded-none bg-[#ece8e0] px-5 text-sm font-medium text-[#12110f] transition-colors duration-300 hover:bg-white";
 
 /** Face Recognition: a face is lit, measured, asked to blink, found by the real software and entered in the register. */
 export default function FaceStory({ ref, project, region, status, frame, picture, playing, reducedMotion, onStep, onExplore }: Props) {
@@ -138,14 +138,13 @@ export default function FaceStory({ ref, project, region, status, frame, picture
 
       {/* 0. The face */}
       <div data-step="0" className="absolute inset-0">
-        <div className={`${text} lg:bottom-[104px] lg:left-[5vw] lg:top-[112px] lg:flex lg:w-[62%] lg:flex-col lg:justify-between`}>
-          <p data-line className="flex items-center gap-3 text-xs text-[#b4b1ab]"><span className="font-mono">{project.number}</span><span aria-hidden="true" className="h-px w-6 bg-white/30" /><span>{project.classification}</span></p>
+        <div className={`${text} lg:bottom-[104px] lg:left-[5vw] lg:top-[112px] lg:flex lg:w-[62%] lg:flex-col lg:justify-end`}>
           <div>
             <h3 id={`project-${project.id}-name`} className="mt-3 text-[clamp(3.1rem,17vw,7rem)] font-light leading-[.84] tracking-[-.065em] text-[#f4f1eb] lg:mt-0 lg:text-[clamp(5rem,min(10.4vw,21svh),13rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[3rem]">
               {words.title.map((line, i) => <span key={line} data-line className="block">{line}{i < 1 && " "}</span>)}
             </h3>
             <div data-line className="mt-5 flex flex-col items-start gap-5 lg:mt-8 lg:gap-6 xl:mt-10 xl:flex-row xl:items-center xl:gap-10 [@media(max-height:519px)_and_(orientation:landscape)]:mt-3 [@media(max-height:519px)_and_(orientation:landscape)]:gap-3">
-              <p className="max-w-[34ch] text-[15px] leading-6 text-[#d9d5cd] lg:text-lg lg:leading-7 [@media(max-height:519px)_and_(orientation:landscape)]:text-[13px] [@media(max-height:519px)_and_(orientation:landscape)]:leading-5">{project.category}</p>
+              <p className="max-w-[34ch] text-[15px] leading-6 text-[#d9d5cd] lg:text-lg lg:leading-7 [@media(max-height:519px)_and_(orientation:landscape)]:text-[13px] [@media(max-height:519px)_and_(orientation:landscape)]:leading-5">{project.category}<span className="mt-1 block opacity-70">{project.classification}</span></p>
               <button type="button" onClick={() => onStep(1)} className={`${primary} shrink-0`}>See how it works<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-y-0.5">↓</span></button>
             </div>
           </div>

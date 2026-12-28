@@ -8,10 +8,13 @@ import {
   ARCHITECTURE_RADIUS, coreRings, createRibbons, createShell, createSparks, createStructure, FILAMENTS, moduleCentres, moduleDirections, MODULES, POINTS, type Structure,
 } from "./onexShapes";
 import { beats, morphAt, presenceAt, restAt, smooth } from "./onexTimeline";
+import { useSceneWarmup } from "./useSceneWarmup";
 import { getAdaptiveDpr } from "./useSceneVisibility";
 import { useStudioReflections, type StudioPanel } from "./useStudioReflections";
 
 type SceneProps = {
+  /** Every shader is compiled: the scene can be drawn without a pause. */
+  onReady: () => void;
   /** Screen heights scrolled through the stage. */
   scroll: RefObject<number>;
   reducedMotion: boolean;
@@ -20,7 +23,7 @@ type SceneProps = {
   /** Number tags kept beside each module. */
   tags: RefObject<(HTMLElement | null)[]>;
 };
-type Props = SceneProps & { active: boolean };
+type Props = Omit<SceneProps, "onReady"> & { active: boolean };
 
 export const BACKGROUND = "#080B14";
 const FOV = 35;
@@ -353,7 +356,7 @@ export function createOrbMaterials(rich: boolean, uniforms: ReturnType<typeof cr
   return { glass, metal, ribbons: light(ribbonVertex, ribbonFragment, uniforms), sparks: light(sparkVertex, sparkFragment, uniforms), wall: light(titleVertex, titleFragment, titleUniforms) };
 }
 
-function Universe({ scroll, reducedMotion, selected, onSelect, tags }: SceneProps) {
+function Universe({ scroll, reducedMotion, selected, onSelect, tags, onReady }: SceneProps) {
   const { size, gl } = useThree();
   const compact = window.innerWidth < 768;
   const beside = size.height < 520 && size.width > size.height;
@@ -381,6 +384,7 @@ function Universe({ scroll, reducedMotion, selected, onSelect, tags }: SceneProp
   useEffect(() => () => Object.values(material).forEach((item) => item.dispose()), [material]);
   useEffect(() => () => { Object.values(geometry).flat().forEach((item) => item.dispose()); }, [geometry]);
   useEffect(() => () => structure.texture.dispose(), [structure]);
+  useSceneWarmup("about", studio !== null, onReady);
 
   const root = useRef<THREE.Group>(null);
   const wall = useRef<THREE.Mesh>(null);
@@ -529,18 +533,19 @@ function Universe({ scroll, reducedMotion, selected, onSelect, tags }: SceneProp
 
 export default function OneXWorld({ active, ...scene }: Props) {
   const [smoothEnough, setSmoothEnough] = useState(true);
+  const [ready, setReady] = useState(false);
   const [lowest, highest] = getAdaptiveDpr();
   return <Canvas
     className="!absolute inset-0"
-    style={{ touchAction: "pan-y" }}
+    style={{ touchAction: "pan-y", opacity: ready ? 1 : 0, transition: "opacity .7s ease-out" }}
     dpr={smoothEnough ? [lowest, Math.min(highest, 1.25)] : lowest}
     camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.5, far: 40 }}
-    frameloop={active ? "always" : "never"}
+    frameloop={active && ready ? "always" : "never"}
     gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
     onCreated={({ gl }) => { gl.transmissionResolutionScale = 0.7; }}
   >
     {/* Draw at a lower resolution on devices that cannot keep up. */}
     <PerformanceMonitor onDecline={() => setSmoothEnough(false)} />
-    <Universe {...scene} />
+    <Universe {...scene} onReady={() => setReady(true)} />
   </Canvas>;
 }

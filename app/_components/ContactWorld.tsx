@@ -4,17 +4,20 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
+import { useSceneWarmup } from "./useSceneWarmup";
 import { getAdaptiveDpr } from "./useSceneVisibility";
 import { useStudioReflections, type StudioPanel } from "./useStudioReflections";
 
 type SceneProps = {
+  /** Every shader is compiled: the scene can be drawn without a pause. */
+  onReady: () => void;
   /** 0 while the section is still below the screen, 1 once it fills it. */
   arrival: RefObject<number>;
   reducedMotion: boolean;
   /** The inquiry form is open: the aperture widens a little. */
   engaged: boolean;
 };
-type Props = SceneProps & { active: boolean };
+type Props = Omit<SceneProps, "onReady"> & { active: boolean };
 
 const BACKGROUND = "#080B14";
 const FOV = 32;
@@ -181,7 +184,7 @@ function getPose(width: number, height: number) {
   return { x: 0, y: -nav * HALF_HEIGHT, scale: Math.min(1.3 * (1 - nav), 1.04 * aspect) };
 }
 
-function Installation({ arrival, reducedMotion, engaged }: SceneProps) {
+function Installation({ arrival, reducedMotion, engaged, onReady }: SceneProps) {
   const { size, gl, invalidate } = useThree();
   const compact = window.innerWidth < 768;
   // Real refraction draws the scene a second time, so small or weak devices get simpler glass.
@@ -240,6 +243,8 @@ function Installation({ arrival, reducedMotion, engaged }: SceneProps) {
     const { inlays, ...rest } = geometry;
     [...Object.values(rest).flat(), ...inlays.map(({ tube }) => tube)].forEach((item) => item.dispose());
   }, [geometry]);
+
+  useSceneWarmup("contact", studio !== null, onReady);
 
   const root = useRef<THREE.Group>(null);
   const parts = useRef<(THREE.Group | null)[]>([]);
@@ -361,19 +366,20 @@ function Installation({ arrival, reducedMotion, engaged }: SceneProps) {
 
 export default function ContactWorld({ active, ...scene }: Props) {
   const [smoothEnough, setSmoothEnough] = useState(true);
+  const [ready, setReady] = useState(false);
   const [lowest, highest] = getAdaptiveDpr();
   return <Canvas
     className="!absolute inset-0"
-    style={{ pointerEvents: "none" }}
+    style={{ pointerEvents: "none", opacity: ready ? 1 : 0, transition: "opacity .7s ease-out" }}
     dpr={smoothEnough ? [lowest, Math.min(highest, 1.25)] : lowest}
     camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.5, far: 40 }}
     // A still scene only needs drawing when something changes.
-    frameloop={!active ? "never" : scene.reducedMotion ? "demand" : "always"}
+    frameloop={!active || !ready ? "never" : scene.reducedMotion ? "demand" : "always"}
     gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
     onCreated={({ gl }) => { gl.transmissionResolutionScale = 0.6; }}
   >
     {/* Draw at a lower resolution on devices that cannot keep up. */}
     <PerformanceMonitor onDecline={() => setSmoothEnough(false)} />
-    <Installation {...scene} />
+    <Installation {...scene} onReady={() => setReady(true)} />
   </Canvas>;
 }

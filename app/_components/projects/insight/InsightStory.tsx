@@ -34,8 +34,8 @@ const total = (CHOSEN - 1) * PAUSE + PASS;
 const text = "absolute inset-x-5 bottom-[150px] sm:inset-x-8 lg:inset-x-auto [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[62px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[53%]";
 const title = "text-balance text-[clamp(1.65rem,7.2vw,2.8rem)] font-medium leading-[1.03] tracking-[-.045em] lg:text-[clamp(2.3rem,min(3.9vw,7.4svh),4.9rem)] lg:leading-[1] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.45rem]";
 const copy = "mt-3 max-w-[44ch] text-pretty text-[13px] leading-5 text-[#a9b0b8] lg:mt-6 lg:text-[clamp(.95rem,1.1vw,1.15rem)] lg:leading-[1.65]";
-const note = "mt-2 max-w-[52ch] text-[11px] leading-4 text-[#929aa3] lg:mt-4 lg:text-xs lg:leading-5";
-const button = "pointer-events-auto group inline-flex min-h-12 items-center gap-5 bg-[#ff8058] px-6 text-[13px] font-semibold text-[#1c0d06] transition-colors duration-300 hover:bg-[#ffa182]";
+const note = "mt-2 max-w-[52ch] text-xs leading-4 text-[#929aa3] lg:mt-4 lg:text-[13px] lg:leading-5";
+const button = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 bg-[#ff8058] px-5 text-sm font-medium text-[#1c0d06] transition-colors duration-300 hover:bg-[#ffa182]";
 const option = "pointer-events-auto min-h-11 border-t text-left transition-colors duration-300";
 const chosen = (on: boolean) => (on ? "border-[#ff8058] text-[#f1eee8]" : "border-white/20 text-[#a9b0b8] hover:text-[#f1eee8]");
 
@@ -264,11 +264,10 @@ export default function InsightStory({ ref, project, playing, reducedMotion, onS
           <h3 id={`project-${project.id}-name`} className="sr-only">{project.name}</h3>
           <div className={`${text} lg:bottom-[132px] lg:left-[5vw] lg:right-[5vw] lg:grid lg:grid-cols-[1.35fr_1fr] lg:items-end lg:gap-[6vw]`}>
             <div>
-              <p data-line className="flex items-center gap-3 text-xs text-[#a9b0b8]"><span className="font-mono text-[#ff8058]">{project.number}</span><span aria-hidden="true" className="h-px w-6 bg-current" /><span>ONEXA CRM</span><span aria-hidden="true" className="h-px w-6 bg-current" /><span>{project.classification}</span></p>
-              <p data-line className="mt-3 max-w-[19ch] text-balance text-[clamp(1.6rem,7.2vw,2.8rem)] font-medium leading-[1.05] tracking-[-.045em] lg:mt-5 lg:text-[clamp(2.2rem,min(3.7vw,6.6svh),4.6rem)] [@media(max-height:519px)_and_(orientation:landscape)]:mt-1 [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.35rem]">{words.line}</p>
+              <p data-line className="max-w-[19ch] text-balance text-[clamp(1.6rem,7.2vw,2.8rem)] font-medium leading-[1.05] tracking-[-.045em] lg:text-[clamp(2.2rem,min(3.7vw,6.6svh),4.6rem)] [@media(max-height:519px)_and_(orientation:landscape)]:mt-1 [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.35rem]">{words.line}</p>
             </div>
             <div>
-              <p data-line className="mt-3 text-pretty text-[13px] leading-5 text-[#a9b0b8] lg:mt-0 lg:text-base lg:leading-7 [@media(max-height:519px)_and_(orientation:landscape)]:mt-1">{project.category}. <span className="[@media(max-height:519px)_and_(orientation:landscape)]:hidden">{words.idea}</span></p>
+              <p data-line className="mt-3 text-pretty text-[13px] leading-5 text-[#a9b0b8] lg:mt-0 lg:text-base lg:leading-7 [@media(max-height:519px)_and_(orientation:landscape)]:mt-1">{project.category}. <span className="[@media(max-height:519px)_and_(orientation:landscape)]:hidden">{words.idea}</span><span className="block">ONEXA CRM, {project.classification}</span></p>
               <div data-line className="mt-4 lg:mt-6 [@media(max-height:519px)_and_(orientation:landscape)]:mt-2"><button type="button" onClick={() => onStep(1)} className={button}>Follow eight businesses<Arrow /></button></div>
             </div>
           </div>

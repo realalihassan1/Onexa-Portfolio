@@ -32,6 +32,90 @@ body {
 }
 ::selection { background: rgb(22 119 255 / 30%); color: var(--pure-white); }
 :focus-visible { outline: 2px solid var(--cyan-blue); outline-offset: 4px; }
+/* Headings that only receive focus so that a new view is announced. */
+[tabindex="-1"]:focus-visible { outline: none; }
+/* One button for the whole site, with the navigation's corners. Projects told in their own colours keep those. */
+@layer components {
+  .button { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: .75rem; border: 1px solid transparent; border-radius: 3px; padding-inline: 1.25rem; font-size: .875rem; line-height: 1.25rem; font-weight: 500; white-space: nowrap; transition: background-color .25s, border-color .25s, color .25s; }
+  .button-primary { background-color: var(--bright-blue); color: #fff; }
+  .button-primary:hover { background-color: #0057db; }
+  .button-primary:active { background-color: #004dc4; }
+  .button-secondary { border-color: rgb(206 224 250 / 26%); color: var(--metallic-silver); }
+  .button-secondary:hover { border-color: rgb(206 224 250 / 60%); color: var(--pure-white); }
+  .button-secondary:active { background-color: rgb(206 224 250 / 8%); }
+}
+
+/* Choices in the gateway after the hero. */
+.gateway-choice { transition: opacity .4s; }
+.gateway-mark { transform: scaleX(0); transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.gateway-arrow { transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+.gateway-choice[data-chosen] .gateway-mark { transform: none; }
+.gateway-choice:active .gateway-mark { transform: none; }
+@media (hover: hover) and (min-width: 64rem) {
+  .gateway-arrow { opacity: 0; transform: translateX(-.5rem); }
+  .gateway-choice[data-chosen] .gateway-arrow { opacity: 1; transform: none; }
+}
+
+/* Appears only if arriving takes noticeably long. */
+.gateway-arriving { opacity: 0; animation: gateway-arriving .5s .35s ease-out forwards; }
+@keyframes gateway-arriving { to { opacity: 1; } }
+
+/* Site navigation. Only colours, opacity and transforms change, and nothing runs while the page is still. */
+.site-nav, .site-menu {
+  --nav-surface: rgb(7 10 18 / 84%);
+  --nav-edge: rgb(206 224 250 / 15%);
+  --nav-ink: #f3f7ff;
+  --nav-soft: rgb(222 231 245 / 74%);
+  --nav-mark: #74bcff;
+}
+/* Over a bright room the surface closes and the text firms up, so the bar reads the same. */
+[data-environment="light"] .site-nav {
+  --nav-surface: rgb(10 16 28 / 94%);
+  --nav-edge: rgb(206 224 250 / 26%);
+  --nav-soft: rgb(230 238 250 / 86%);
+}
+.site-nav {
+  z-index: 50;
+  color: var(--nav-ink);
+  background-color: var(--nav-surface);
+  border-color: var(--nav-edge);
+  transition: background-color .7s, border-color .7s, opacity .5s, translate .5s, z-index 0s .5s;
+}
+/* The opening orb is drawn at 80, and the menu has to cover it. */
+.site-nav[data-open] { z-index: 90; background-color: transparent; transition-delay: 0s; }
+.site-nav-link { color: var(--nav-soft); transition: color .3s, opacity .4s; }
+.site-nav-link::after { content: ""; position: absolute; bottom: -1px; left: calc(50% - 22px); width: 44px; height: 1px; background: var(--nav-soft); transform: scaleX(0); transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
+.site-nav-link[aria-current] { color: var(--nav-ink); }
+.site-nav-mark { transition: transform .7s cubic-bezier(.3, .8, .2, 1); }
+.site-nav-mark > span { background: var(--nav-mark); }
+.site-nav-cta { border-color: var(--nav-edge); background-color: rgb(190 216 250 / 7%); transition: background-color .3s, color .3s, border-color .7s; }
+.site-nav a:focus-visible, .site-nav button:focus-visible, .site-menu a:focus-visible { outline-offset: -4px; }
+@media (hover: hover) {
+  .site-nav-link:hover { color: var(--nav-ink); }
+  .site-nav-link:hover > span { transform: translateY(-1px); }
+  .site-nav-link:not([aria-current]):hover::after { transform: scaleX(1); }
+  .site-nav-cta:hover { background-color: #dfeaf9; color: #0a1120; }
+  .site-menu-line:hover { color: var(--nav-ink); }
+}
+/* Steps back while the page travels between scenes. It stays readable and usable throughout. */
+.site-nav[data-quiet]:not([data-open], :hover, :has(:focus-visible)) { border-color: transparent; }
+.site-nav[data-quiet]:not([data-open], :hover, :has(:focus-visible)) .site-nav-link:not([aria-current]) { opacity: .68; }
+
+.site-menu {
+  z-index: 85;
+  color: var(--nav-ink);
+  background-color: #070a12;
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition: clip-path .6s cubic-bezier(.7, 0, .2, 1), visibility 0s .6s;
+}
+.site-menu[data-open] { clip-path: inset(0); visibility: visible; transition-delay: 0s; }
+.site-menu-line { color: var(--nav-soft); transform: translateY(105%); transition: transform .3s ease-in, color .3s; }
+.site-menu-line[aria-current], .site-menu-cta { color: var(--nav-ink); }
+.site-menu-cta { border-color: rgb(206 224 250 / 24%); }
+.site-menu[data-open] .site-menu-line { transform: none; transition: transform .7s cubic-bezier(.2, .8, .2, 1) calc(.16s + var(--order) * .05s), color .3s; }
+
 @media (prefers-reduced-motion: reduce) {
+  .site-nav, .site-menu, .site-menu .site-menu-line { transition: none !important; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

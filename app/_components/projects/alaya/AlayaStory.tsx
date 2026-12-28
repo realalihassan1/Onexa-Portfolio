@@ -30,7 +30,7 @@ function eyelid(closed: number) {
 
 // Written out in full, because Tailwind only finds complete class names.
 const block = "absolute inset-x-5 bottom-[112px] flex flex-col justify-end sm:inset-x-8 lg:inset-x-auto lg:left-[5vw] lg:top-[92px] lg:justify-center [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[56px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[53%] [@media(max-height:519px)_and_(orientation:landscape)]:top-[80px] [@media(max-height:519px)_and_(orientation:landscape)]:justify-center";
-const button = "pointer-events-auto group inline-flex min-h-12 items-center gap-5 self-start rounded-[3px] bg-[#17385a] px-6 text-[13px] font-semibold text-white transition-colors duration-300 hover:bg-[#0e2741]";
+const button = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 self-start rounded-[3px] bg-[#17385a] px-5 text-sm font-medium text-white transition-colors duration-300 hover:bg-[#0e2741]";
 const label = "text-[13px] font-medium text-[#355d78] lg:text-[15px]";
 
 /* eslint-disable @next/next/no-img-element -- the captures are supplied ready-sized */
@@ -161,16 +161,11 @@ export default function AlayaStory({ ref, project, onStep, onExplore }: Props) {
 
         {/* 0. The documentation challenge */}
         <div data-step="0-0" className={`${block} lg:w-[36%]`}>
-          <p data-line className="flex items-center gap-3 text-xs text-[#435668]">
-            <span className="font-mono text-[#17385a]">{project.number}</span>
-            <span aria-hidden="true" className="h-px w-6 bg-[#14263a]/35" />
-            <span>{project.classification}</span>
-            <img src={mark} alt="" width={640} height={365} loading="lazy" className="ml-1 h-6 w-auto lg:h-8" />
-          </p>
-          <h3 id={`project-${project.id}-name`} className="mt-4 [@media(max-height:700px)_and_(orientation:portrait)]:mt-2 [@media(max-height:700px)_and_(orientation:portrait)]:text-[2.3rem] text-[clamp(2.7rem,13.5vw,5.5rem)] font-medium leading-[.94] tracking-[-.055em] lg:mt-7 lg:text-[clamp(4rem,min(7.2vw,13svh),9rem)] [@media(max-height:519px)_and_(orientation:landscape)]:mt-2 [@media(max-height:519px)_and_(orientation:landscape)]:text-[2.4rem]">
+          <img src={mark} alt="" width={640} height={365} loading="lazy" data-line className="h-7 w-auto self-start lg:h-8" />
+          <h3 id={`project-${project.id}-name`} className="mt-4 [@media(max-height:700px)_and_(orientation:portrait)]:mt-2 [@media(max-height:700px)_and_(orientation:portrait)]:text-[2.3rem] text-[clamp(2.7rem,13.5vw,5.5rem)] font-medium leading-[.94] tracking-[-.055em] lg:mt-5 lg:text-[clamp(4rem,min(7.2vw,13svh),9rem)] [@media(max-height:519px)_and_(orientation:landscape)]:mt-2 [@media(max-height:519px)_and_(orientation:landscape)]:text-[2.4rem]">
             {words.title.map((line, i) => <span key={line} data-line className="block">{line}{i < 1 && " "}</span>)}
           </h3>
-          <p data-line className="[@media(max-height:700px)_and_(orientation:portrait)]:mt-2 mt-4 max-w-[34ch] text-[15px] font-medium leading-6 lg:mt-7 lg:text-xl lg:leading-8 [@media(max-height:519px)_and_(orientation:landscape)]:mt-2 [@media(max-height:519px)_and_(orientation:landscape)]:text-[13px] [@media(max-height:519px)_and_(orientation:landscape)]:leading-5">{project.category}</p>
+          <p data-line className="[@media(max-height:700px)_and_(orientation:portrait)]:mt-2 mt-4 max-w-[34ch] text-[15px] font-medium leading-6 lg:mt-7 lg:text-xl lg:leading-8 [@media(max-height:519px)_and_(orientation:landscape)]:mt-2 [@media(max-height:519px)_and_(orientation:landscape)]:text-[13px] [@media(max-height:519px)_and_(orientation:landscape)]:leading-5">{project.category}<span className="mt-1 block font-normal text-[#435668]">{project.classification}</span></p>
           <div className="mt-4 max-w-[48ch] lg:mt-8 [@media(max-height:519px)_and_(orientation:landscape)]:hidden">
             <h4 data-line className={label}>The problem</h4>
             <p data-line className="mt-1.5 text-[13px] leading-5 text-[#435668] lg:text-[15px] lg:leading-7">{words.problem}</p>
@@ -193,7 +188,7 @@ export default function AlayaStory({ ref, project, onStep, onExplore }: Props) {
               return (
                 <li key={part.title} className="border-t border-[#14263a]/15">
                   <button type="button" onClick={() => onStep(i + 2)} aria-current={on ? "step" : undefined} className={`pointer-events-auto flex min-h-11 [@media(max-height:700px)_and_(orientation:portrait)]:min-h-9 w-full items-center gap-4 text-left text-[15px] font-medium tracking-[-.015em] transition-colors duration-300 lg:min-h-[52px] lg:text-[clamp(1.05rem,1.35vw,1.45rem)] [@media(max-height:519px)_and_(orientation:landscape)]:min-h-9 ${on ? "text-[#14263a]" : "text-[#566979] hover:text-[#14263a]"}`}>
-                    <span className="font-mono text-[11px] font-normal">0{i + 1}</span>{part.title}
+                    <span className="font-mono text-xs font-normal">0{i + 1}</span>{part.title}
                   </button>
                   <div className={`grid transition-[grid-template-rows,opacity] duration-500 motion-reduce:transition-none ${on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
                     <p aria-hidden={!on} className="overflow-hidden pl-[30px] text-[13px] leading-5 text-[#435668] lg:text-[15px] lg:leading-6"><span className="block pb-3 lg:pb-5">{part.text}</span></p>

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
+import { useSceneWarmup } from "../useSceneWarmup";
 import { getAdaptiveDpr } from "../useSceneVisibility";
 import { useStudioReflections, type StudioPanel } from "../useStudioReflections";
 import Territory from "./cuibex/Territory";
@@ -29,6 +30,8 @@ const STUDIO: StudioPanel[] = [
 ];
 
 type SceneProps = {
+  /** Every shader is compiled: the scene can be drawn without a pause. */
+  onReady: () => void;
   /** 0 is the opening; 1 to 9 are the projects. */
   position: RefObject<number>;
   /** The part of ONEXA Visionary's story on screen, 0 to 2. */
@@ -47,9 +50,9 @@ type SceneProps = {
   cut: RefObject<boolean>;
   reducedMotion: boolean;
 };
-type Props = SceneProps & { active: boolean };
+type Props = Omit<SceneProps, "onReady"> & { active: boolean };
 
-function Scene({ position, beat, chapter, channel, stage, region, status, seen, gaze, cut, reducedMotion }: SceneProps) {
+function Scene({ position, beat, chapter, channel, stage, region, status, seen, gaze, cut, reducedMotion, onReady }: SceneProps) {
   const { size, scene, camera, gl, invalidate } = useThree();
   const studio = useStudioReflections(STUDIO, "#0b111d");
   const kit: Kit = useBuilt(createKit);
@@ -74,11 +77,11 @@ function Scene({ position, beat, chapter, channel, stage, region, status, seen, 
 
   useEffect(() => {
     scene.environment = studio;
-    // Prepares every project's materials now, so that none of them interrupts the journey when it first appears.
-    gl.compile(scene, camera);
     invalidate();
     return () => { scene.environment = null; };
-  }, [scene, studio, camera, gl, invalidate]);
+  }, [scene, studio, invalidate]);
+  // The project on screen comes first. The others follow, so that none interrupts the journey when it first appears.
+  useSceneWarmup("work", studio !== null, onReady, () => stations.current.filter((_, i) => i !== Math.round(position.current)));
 
   useEffect(() => {
     if (reducedMotion) {
@@ -193,16 +196,17 @@ function Scene({ position, beat, chapter, channel, stage, region, status, seen, 
 export default function ProjectWorld({ active, ...scene }: Props) {
   const [lowest, highest] = getAdaptiveDpr();
   const [smoothEnough, setSmoothEnough] = useState(true);
+  const [ready, setReady] = useState(false);
   return <Canvas
     className="!absolute inset-0"
-    style={{ pointerEvents: "none" }}
+    style={{ pointerEvents: "none", opacity: ready ? 1 : 0, transition: "opacity .7s ease-out" }}
     dpr={smoothEnough ? [lowest, highest] : lowest}
     camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.3, far: 40 }}
-    frameloop={!active ? "never" : scene.reducedMotion ? "demand" : "always"}
+    frameloop={!active || !ready ? "never" : scene.reducedMotion ? "demand" : "always"}
     gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
   >
     {/* Draw at a lower resolution on devices that cannot keep up. */}
     <PerformanceMonitor onDecline={() => setSmoothEnough(false)} />
-    <Scene {...scene} />
+    <Scene {...scene} onReady={() => setReady(true)} />
   </Canvas>;
 }

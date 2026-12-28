@@ -1,6 +1,7 @@
 
 import AboutTechnology from "./_components/AboutTechnology";
 import ContactSection from "./_components/ContactLast";
+import Gateway from "./_components/Gateway";
 import HeroSections from "./_components/HeroSections";
 import OnexaIntro from "./_components/OnexaIntro";
 import ProcessSection from "./_components/HowWeWork";
@@ -14,6 +15,7 @@ export default function Home() {
       <div aria-hidden="true" className="h-[100svh] w-full shrink-0" />
       <main id="main-content" tabIndex={-1}>
         <HeroSections />
+        <Gateway />
         <ServicesSection />
         <ProcessSection />
         <AboutTechnology />

@@ -106,8 +106,8 @@ function settle(layer: HTMLElement, offset: number) {
 }
 
 // Written out in full, because Tailwind only finds complete class names.
-const primary = "pointer-events-auto group inline-flex min-h-12 items-center gap-5 rounded-full bg-[var(--electric-blue)] px-6 text-[13px] font-semibold text-[var(--midnight-black)] transition duration-300 hover:bg-[var(--cyan-blue)]";
-const secondary = "pointer-events-auto inline-flex min-h-12 items-center gap-3 rounded-full border border-white/20 px-6 text-[13px] font-medium text-[var(--metallic-silver)] transition-colors hover:border-white/50 hover:text-[var(--pure-white)]";
+const primary = "button button-primary pointer-events-auto group";
+const secondary = "pointer-events-auto inline-flex min-h-11 items-center gap-2.5 rounded-[3px] border border-white/20 px-4 text-sm font-medium text-[var(--metallic-silver)] transition-colors hover:border-white/50 hover:text-[var(--pure-white)]";
 
 const Grid = () => <svg aria-hidden="true" viewBox="0 0 13 13" className="h-[13px] w-[13px] fill-current">{[0, 5, 10].flatMap((y) => [0, 5, 10].map((x) => <rect key={`${x}${y}`} x={x} y={y} width="3" height="3" />))}</svg>;
 
@@ -116,7 +116,7 @@ const onPaper = { "--color-white": "#14263a", "--pure-white": "#14263a", "--meta
 
 export default function ProjectUniverse() {
   const reducedMotion = Boolean(useReducedMotion());
-  const scene = useSceneVisibility<HTMLDivElement>();
+  const scene = useSceneVisibility<HTMLDivElement>("work");
   const lenis = useLenis();
   const track = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -210,6 +210,13 @@ export default function ProjectUniverse() {
     };
   }, [reducedMotion]);
 
+  // The site navigation adapts to the brightness of the room beneath it.
+  useEffect(() => {
+    if (!paper) return;
+    document.documentElement.dataset.environment = "light";
+    return () => { delete document.documentElement.dataset.environment; };
+  }, [paper]);
+
   // The page underneath stays still while a view covers it.
   const covered = view !== null;
   useEffect(() => {
@@ -288,12 +295,11 @@ export default function ProjectUniverse() {
           </div>
 
           <header ref={(node) => { layers.current[0] = node; }} className={`[@media(max-height:519px)_and_(orientation:landscape)]:bottom-[60px] pointer-events-none absolute inset-x-5 bottom-[118px] top-[92px] z-10 flex flex-col justify-end sm:inset-x-8 lg:inset-x-[5vw] lg:bottom-[92px] lg:justify-center`}>
-            <p data-line className="mb-5 [@media(max-height:519px)_and_(orientation:landscape)]:mb-3 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[.24em] text-[var(--electric-blue)] lg:mb-8"><span aria-hidden="true" className="h-px w-9 bg-current max-sm:hidden" />{universe.label}</p>
             <h2 id="projects-title" className="text-[clamp(3.1rem,15vw,6rem)] font-medium leading-[.92] tracking-[-.055em] text-[var(--pure-white)] lg:text-[clamp(4.5rem,8.6vw,10.5rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[2.6rem]">
               {universe.title.map((line, i) => <span key={line} data-line className="block">{line}{i < universe.title.length - 1 && " "}</span>)}
             </h2>
-            <div data-line className="mt-6 flex flex-col gap-6 lg:mt-10 lg:flex-row lg:items-end lg:gap-12 [@media(max-height:519px)_and_(orientation:landscape)]:mt-4 [@media(max-height:519px)_and_(orientation:landscape)]:flex-row [@media(max-height:519px)_and_(orientation:landscape)]:items-center">
-              <p className="max-w-[38ch] text-sm leading-6 text-[#b7c1d2] lg:text-base lg:leading-7">{universe.introduction}</p>
+            <div data-line className="mt-6 flex flex-col gap-6 lg:mt-10 lg:flex-row lg:items-center lg:gap-12 [@media(max-height:519px)_and_(orientation:landscape)]:mt-4 [@media(max-height:519px)_and_(orientation:landscape)]:flex-row [@media(max-height:519px)_and_(orientation:landscape)]:items-center">
+              <p className="max-w-[38ch] text-pretty text-[15px] leading-6 text-[#b7c1d2] lg:text-lg lg:leading-8">{universe.introduction}</p>
               <button type="button" onClick={() => goTo(1)} className={`${primary} shrink-0 self-start lg:self-auto`}>Start exploring<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-y-0.5">↓</span></button>
             </div>
           </header>
@@ -328,7 +334,7 @@ export default function ProjectUniverse() {
                   return (
                     <li key={project.id} className="relative flex-1">
                       <button type="button" onClick={() => goTo(i + 1)} aria-label={`${project.number}: ${project.name}`} aria-current={current ? "step" : undefined} className="peer group flex h-11 w-full flex-col justify-center gap-2 px-[3px]">
-                        <span aria-hidden="true" className={`font-mono text-[10px] leading-none transition-colors duration-300 ${current ? "text-[var(--pure-white)]" : "text-[var(--cool-steel)] group-hover:text-[var(--metallic-silver)]"}`}>{project.number}</span>
+                        <span aria-hidden="true" className={`font-mono text-xs leading-none transition-colors duration-300 ${current ? "text-[var(--pure-white)]" : "text-[var(--cool-steel)] group-hover:text-[var(--metallic-silver)]"}`}>{project.number}</span>
                         <span aria-hidden="true" className="relative block h-px w-full overflow-hidden bg-white/20 transition-colors group-hover:bg-white/50"><span className={`absolute inset-0 origin-left bg-[var(--electric-blue)] transition-transform duration-500 ${current ? "scale-x-100" : "scale-x-0"}`} /></span>
                       </button>
                       <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-[3px] border border-white/15 bg-[var(--deep-navy)] px-3 py-1.5 text-xs opacity-0 transition-opacity duration-200 peer-hover:opacity-100 peer-focus-visible:opacity-100 lg:block">{project.name}</span>
@@ -337,10 +343,10 @@ export default function ProjectUniverse() {
                 })}
               </ol>
             </nav>
-            <button type="button" onClick={() => show({ kind: "gallery" })} aria-haspopup="dialog" className={`order-2 whitespace-nowrap lg:order-1 ${secondary} !min-h-11 !px-5 max-lg:!border-0 max-lg:!px-0`}><Grid />View all projects</button>
+            <button type="button" onClick={() => show({ kind: "gallery" })} aria-haspopup="dialog" className={`order-2 whitespace-nowrap lg:order-1 ${secondary} max-lg:!border-0 max-lg:!px-0`}><Grid />View all projects</button>
             <div className="order-3 flex gap-2">
               {([[-1, "Previous project", "M8 2 3 7l5 5"], [1, "Next project", "M4 2l5 5-5 5"]] as const).map(([step, label, path]) => (
-                <button key={label} type="button" onClick={() => goTo(active + step)} disabled={step < 0 ? active <= 1 : active >= COUNT} aria-label={label} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 transition-colors enabled:hover:border-white/50 enabled:hover:text-[var(--pure-white)] disabled:opacity-35">
+                <button key={label} type="button" onClick={() => goTo(active + step)} disabled={step < 0 ? active <= 1 : active >= COUNT} aria-label={label} className="flex h-11 w-11 items-center justify-center rounded-[3px] border border-white/20 transition-colors enabled:hover:border-white/50 enabled:hover:text-[var(--pure-white)] disabled:opacity-35">
                   <svg aria-hidden="true" viewBox="0 0 12 14" className="h-3.5 w-3" fill="none" stroke="currentColor" strokeWidth="1.4"><path d={path} /></svg>
                 </button>
               ))}
@@ -350,7 +356,7 @@ export default function ProjectUniverse() {
       </div>
 
       <div className="border-t border-white/[.07] px-5 py-7 sm:px-8 lg:px-[5vw]">
-        <div className="flex flex-col gap-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 text-[15px] sm:flex-row sm:items-center sm:justify-between">
           <p className="text-white/60">Have a project of your own?</p>
           <a href="#contact" className="group inline-flex min-h-11 items-center gap-3 text-[var(--metallic-silver)] transition-colors hover:text-[var(--cyan-blue)]">Continue to Contact<span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></a>
         </div>

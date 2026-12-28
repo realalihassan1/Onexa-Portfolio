@@ -31,11 +31,11 @@ function toPosition(progress: number) {
  * the 3D scene; on short landscape screens the text sits beside it.
  */
 const LAYOUTS = [
-  { article: "lg:inset-y-0 lg:left-[6vw] lg:right-auto lg:w-[43vw] lg:justify-center", title: "lg:text-[clamp(2.75rem,5vw,6rem)]", body: "lg:mt-8 lg:max-w-md" },
-  { article: "lg:inset-x-[6vw] lg:bottom-[132px] lg:flex-row lg:items-end lg:justify-between", title: "lg:max-w-[11ch] lg:text-[clamp(2.5rem,4.6vw,5.5rem)]", body: "lg:max-w-sm" },
+  { article: "lg:inset-y-0 lg:left-[5vw] lg:right-auto lg:w-[43vw] lg:justify-center", title: "lg:text-[clamp(2.75rem,5vw,6rem)]", body: "lg:mt-8 lg:max-w-md" },
+  { article: "lg:inset-x-[5vw] lg:bottom-[132px] lg:flex-row lg:items-end lg:justify-between", title: "lg:max-w-[11ch] lg:text-[clamp(2.5rem,4.6vw,5.5rem)]", body: "lg:max-w-sm" },
   { article: "lg:inset-y-0 lg:left-[53vw] lg:right-[5vw] lg:justify-center", title: "lg:text-[clamp(2.75rem,4.9vw,6rem)]", body: "lg:mt-8 lg:max-w-md lg:self-end" },
-  { article: "lg:inset-x-[6vw] lg:bottom-[132px] lg:top-[150px] lg:justify-between", title: "lg:max-w-[12ch] lg:text-[clamp(3.25rem,7.2vw,8.5rem)]", body: "lg:max-w-md" },
-  { article: "lg:inset-x-[6vw] lg:bottom-[122px] lg:items-center lg:text-center", title: "lg:text-[clamp(2.5rem,4.8vw,5.75rem)]", body: "lg:mt-6 lg:max-w-lg" },
+  { article: "lg:inset-x-[5vw] lg:bottom-[132px] lg:top-[196px] lg:justify-between", title: "lg:max-w-[12ch] lg:text-[clamp(3.25rem,7.2vw,8.5rem)]", body: "lg:max-w-md" },
+  { article: "lg:inset-x-[5vw] lg:bottom-[122px] lg:items-center lg:text-center", title: "lg:text-[clamp(2.5rem,4.8vw,5.75rem)]", body: "lg:mt-6 lg:max-w-lg" },
 ];
 
 /** A drawn version of each installation for browsers without WebGL. */
@@ -56,7 +56,7 @@ function StaticInstallation({ index }: { index: number }) {
 
 export default function ProcessSection() {
   const reducedMotion = Boolean(useReducedMotion());
-  const scene = useSceneVisibility<HTMLDivElement>();
+  const scene = useSceneVisibility<HTMLDivElement>("process");
   const lenis = useLenis();
   const position = useRef(0);
   const activeRef = useRef(0);
@@ -162,11 +162,7 @@ export default function ProcessSection() {
           <div className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[var(--midnight-black)] via-[var(--midnight-black)]/85 to-transparent lg:h-[34%] lg:via-[var(--midnight-black)]/45" />
         </div>
 
-        <header className={`pointer-events-none absolute left-5 top-24 z-10 flex items-center gap-3 sm:left-8 lg:left-[6vw] [@media(max-height:519px)_and_(orientation:landscape)]:top-[84px]`}>
-          <span aria-hidden="true" className="h-px w-9 bg-[var(--electric-blue)]" />
-          <p className="text-[10px] font-semibold uppercase tracking-[.28em] text-[var(--electric-blue)]">Our Process / 03</p>
-          <h2 id="process-title" className="text-[10px] font-semibold uppercase tracking-[.28em] text-white/75">How we work.</h2>
-        </header>
+        <h2 id="process-title" className="pointer-events-none absolute left-5 top-24 z-10 text-[1.375rem] font-medium leading-tight tracking-[-.025em] text-[var(--pure-white)] sm:left-8 lg:left-[5vw] lg:top-[104px] lg:text-[clamp(1.5rem,2vw,2.25rem)] [@media(max-height:519px)_and_(orientation:landscape)]:top-[84px] [@media(max-height:519px)_and_(orientation:landscape)]:text-base">How we work.</h2>
 
         {processSteps.map((step, index) => {
           const layout = LAYOUTS[index];
@@ -179,11 +175,6 @@ export default function ProcessSection() {
               className={`pointer-events-none absolute inset-x-5 bottom-[104px] z-10 flex flex-col sm:inset-x-8 ${layout.article} [@media(max-height:519px)_and_(orientation:landscape)]:inset-y-20 [@media(max-height:519px)_and_(orientation:landscape)]:left-8 [@media(max-height:519px)_and_(orientation:landscape)]:right-auto [@media(max-height:519px)_and_(orientation:landscape)]:w-[48%] [@media(max-height:519px)_and_(orientation:landscape)]:flex-col [@media(max-height:519px)_and_(orientation:landscape)]:items-start [@media(max-height:519px)_and_(orientation:landscape)]:justify-center [@media(max-height:519px)_and_(orientation:landscape)]:text-left`}
             >
               <div>
-                <p data-fade className="mb-3 flex items-center gap-3 text-[10px] uppercase tracking-[.22em] text-white/65 lg:mb-5 lg:inline-flex">
-                  <span className="font-mono text-[var(--cyan-blue)]">{step.number}</span>
-                  <span aria-hidden="true" className="h-px w-8 bg-white/25" />
-                  {step.phase}
-                </p>
                 <h3 className={`text-[clamp(2rem,9vw,3.5rem)] font-medium leading-[1] tracking-[-.035em] text-[var(--pure-white)] ${layout.title} [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.75rem]`}>
                   {step.title.split(" ").map((word, w) => (
                     <span key={w}>{w > 0 && " "}<span className="-mb-[.14em] inline-block overflow-hidden pb-[.14em] align-top"><span data-word className="inline-block will-change-transform">{word}</span></span></span>
@@ -191,14 +182,13 @@ export default function ProcessSection() {
                 </h3>
               </div>
               <div className={`mt-5 max-w-md ${layout.body} [@media(max-height:519px)_and_(orientation:landscape)]:mt-3`}>
-                <p data-fade className="text-sm leading-6 text-[#aab5c7] lg:text-base lg:leading-7">{step.description}</p>
-                <p data-fade className="mt-4 text-[10px] uppercase leading-5 tracking-[.18em] text-white/55 lg:mt-6">{step.support}</p>
+                <p data-fade className="text-pretty text-[15px] leading-6 text-[#aab5c7] lg:text-lg lg:leading-8">{step.description}</p>
               </div>
             </article>
           );
         })}
 
-        <nav aria-label="Process steps" onKeyDown={onIndicatorKey} className={`absolute inset-x-5 bottom-5 z-20 sm:inset-x-8 lg:inset-x-[6vw] lg:bottom-8 [@media(max-height:519px)_and_(orientation:landscape)]:bottom-1`}>
+        <nav aria-label="Process steps" onKeyDown={onIndicatorKey} className={`absolute inset-x-5 bottom-5 z-20 sm:inset-x-8 lg:inset-x-[5vw] lg:bottom-8 [@media(max-height:519px)_and_(orientation:landscape)]:bottom-1`}>
           <div aria-hidden="true" className="absolute inset-x-[10%] top-[22px] h-px bg-white/15">
             <span ref={track} className="block h-full origin-left scale-x-0 bg-[var(--electric-blue)]" />
           </div>
@@ -211,7 +201,7 @@ export default function ProcessSection() {
                     <span aria-hidden="true" className="flex h-11 items-center justify-center">
                       <span className={`block rotate-45 border transition-all duration-500 ${current ? "h-3 w-3 border-[var(--cyan-blue)] bg-[var(--electric-blue)]" : index < active ? "h-1.5 w-1.5 border-[var(--electric-blue)] bg-[var(--electric-blue)]" : "h-1.5 w-1.5 border-white/50 bg-[var(--midnight-black)] group-hover:border-white"}`} />
                     </span>
-                    <span aria-hidden="true" className={`-mt-1 whitespace-nowrap ${index === LAST ? "max-sm:self-end" : ""} text-[9px] uppercase tracking-[.16em] transition-opacity duration-500 sm:text-[10px] ${current ? "opacity-90" : "opacity-0 sm:opacity-45 sm:group-hover:opacity-80"} [@media(max-height:519px)_and_(orientation:landscape)]:hidden`}>{step.phase}</span>
+                    <span aria-hidden="true" className={`-mt-1 whitespace-nowrap ${index === LAST ? "max-sm:self-end" : ""} text-[13px] transition-opacity duration-500 ${current ? "opacity-100" : "opacity-0 sm:opacity-60 sm:group-hover:opacity-100"} [@media(max-height:519px)_and_(orientation:landscape)]:hidden`}>{step.phase}</span>
                   </button>
                 </li>
               );
@@ -220,12 +210,7 @@ export default function ProcessSection() {
         </nav>
       </div>
 
-      <div className="border-t border-white/[.07] bg-[var(--midnight-black)] px-5 py-7 sm:px-8 lg:px-16">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-[9px] uppercase tracking-[.22em] text-[var(--electric-blue)]/70">The ONEXA approach</span>
-          <span className="text-xs text-white/40">Built with purpose. Delivered with precision.</span>
-        </div>
-      </div>
+      <p className="border-t border-white/[.07] px-5 py-8 text-[15px] text-white/60 sm:px-8 lg:px-[5vw]">Built with purpose. Delivered with precision.</p>
     </section>
   );
 }

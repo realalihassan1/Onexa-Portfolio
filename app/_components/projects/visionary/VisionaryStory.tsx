@@ -17,7 +17,7 @@ type Props = {
 };
 
 // Written out in full, because Tailwind only finds complete class names.
-const primary = "pointer-events-auto group inline-flex min-h-12 items-center gap-5 rounded-full bg-[var(--electric-blue)] px-6 text-[13px] font-semibold text-[var(--midnight-black)] transition-colors duration-300 hover:bg-[var(--cyan-blue)]";
+const primary = "button button-primary pointer-events-auto group";
 const beatClass = "absolute inset-x-5 bottom-[112px] top-[92px] flex flex-col justify-end sm:inset-x-8 lg:inset-x-[5vw] lg:block [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[52px] [@media(max-height:519px)_and_(orientation:landscape)]:left-[48%] [@media(max-height:519px)_and_(orientation:landscape)]:top-[80px] [@media(max-height:519px)_and_(orientation:landscape)]:justify-center";
 
 /* eslint-disable @next/next/no-img-element -- the crops are supplied ready-sized */
@@ -57,16 +57,11 @@ export default function VisionaryStory({ project, beats, gaze, picture, onEnter,
       {/* 0. Awakening */}
       <div ref={(node) => { beats.current[0] = node; }} style={{ visibility: "hidden" }} className={beatClass}>
         {picture && <img src={media.cutout} alt="" className="absolute left-1/2 top-0 -z-10 h-[56%] w-auto max-w-none -translate-x-1/2 lg:h-full" />}
-        <p data-line className="flex items-center gap-3 text-xs text-[#b7c1d2] lg:absolute lg:left-0 lg:top-4">
-          <span className="font-mono text-[#d2a650]">{project.number}</span>
-          <span aria-hidden="true" className="h-px w-6 bg-white/30" />
-          <span className="rounded-full border border-white/20 px-3 py-1 text-[11px]">{project.classification}</span>
-        </p>
         <h3 id={`project-${project.id}-name`} className={`mt-3 text-[clamp(2.7rem,14.5vw,5.5rem)] font-medium leading-[.92] tracking-[-.055em] text-[var(--pure-white)] lg:mt-0 lg:text-[7.3vw] lg:leading-none [@media(max-height:519px)_and_(orientation:landscape)]:text-[2.4rem]`}>
           <span data-line className="block lg:absolute lg:left-0 lg:top-[48%] lg:-translate-y-1/2">{words.first}{" "}</span>
           <span data-line className="block lg:absolute lg:right-0 lg:top-[48%] lg:-translate-y-1/2">{words.second}</span>
         </h3>
-        <p data-line className="mt-4 max-w-[32ch] text-sm leading-6 text-[var(--metallic-silver)] lg:absolute lg:bottom-0 lg:left-0 lg:max-w-[24ch] lg:text-lg lg:leading-7">{project.category}</p>
+        <p data-line className="mt-4 max-w-[32ch] text-sm leading-6 text-[var(--metallic-silver)] lg:absolute lg:bottom-0 lg:left-0 lg:max-w-[24ch] lg:text-lg lg:leading-7">{project.category}<span className="mt-1 block opacity-70">{project.classification}</span></p>
         <div data-line className={`mt-5 flex flex-wrap items-center gap-x-7 gap-y-1 lg:absolute lg:bottom-0 lg:right-0 lg:mt-0 [@media(max-height:519px)_and_(orientation:landscape)]:mt-3`}>
           <button type="button" onClick={onEnter} className={primary}>Enter the command centre<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-y-0.5">↓</span></button>
         </div>
@@ -117,7 +112,7 @@ export default function VisionaryStory({ project, beats, gaze, picture, onEnter,
           </div>
           <div data-line className={`mt-4 flex flex-wrap items-center gap-x-6 lg:justify-center [@media(max-height:519px)_and_(orientation:landscape)]:mt-2`}>{explore}</div>
         </div>
-        <p data-line className="absolute left-0 top-full mt-1 hidden text-[11px] text-[#98a4b8] lg:block">{words.source}</p>
+        <p data-line className="absolute left-0 top-full mt-1 hidden text-xs text-[#98a4b8] lg:block">{words.source}</p>
       </div>
       <p className="sr-only">{project.introduction}</p>
     </article>

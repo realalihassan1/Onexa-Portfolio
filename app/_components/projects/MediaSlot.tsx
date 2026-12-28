@@ -36,7 +36,7 @@ export default function MediaSlot({ name, project, className = "", video = "cont
       {!media && <>
         {drawing && <ProjectMotif index={project} className="absolute left-1/2 top-[46%] h-[70%] -translate-x-1/2 -translate-y-1/2 text-[#9fb4d6] opacity-[.2]" />}
         <span aria-hidden="true" className="absolute inset-[4.5%] bg-[linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor)] bg-no-repeat text-white/35 [background-position:0_0,0_0,100%_0,100%_0,0_100%,0_100%,100%_100%,100%_100%] [background-size:14px_1px,1px_14px,14px_1px,1px_14px,14px_1px,1px_14px,14px_1px,1px_14px]" />
-        <p className="absolute inset-x-[7.5%] bottom-[8.5%] flex items-end justify-between gap-3 text-[10px] leading-none text-white/60">
+        <p className="absolute inset-x-[7.5%] bottom-[8.5%] flex items-end justify-between gap-3 text-xs leading-none text-white/60">
           <span className="font-mono">{name}</span><span className="max-[420px]:hidden">Image or video</span>
         </p>
       </>}

@@ -24,7 +24,7 @@ type Props = {
 const text = "absolute inset-x-5 bottom-[112px] sm:inset-x-8 lg:inset-x-auto [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[56px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[54%]";
 const title = "text-balance text-[clamp(1.5rem,6.6vw,2.4rem)] font-medium leading-[1.04] tracking-[-.04em] text-white lg:text-[clamp(2.1rem,min(3.5vw,6.4svh),4.3rem)] lg:leading-[1] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.35rem]";
 const copy = "mt-3 max-w-[46ch] text-pretty text-[13px] leading-5 text-[#b9c6d8] lg:mt-6 lg:text-[clamp(.95rem,1.1vw,1.15rem)] lg:leading-[1.65]";
-const primary = "pointer-events-auto group inline-flex min-h-12 items-center gap-5 rounded-[6px] bg-[#f2c020] px-6 text-[13px] font-semibold text-[#0b1a30] transition-colors duration-300 hover:bg-[#ffd84a]";
+const primary = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 rounded-[6px] bg-[#f2c020] px-5 text-sm font-medium text-[#0b1a30] transition-colors duration-300 hover:bg-[#ffd84a]";
 const stacked = "max-lg:absolute max-lg:inset-x-5 max-lg:top-[142px] max-lg:flex max-lg:h-[calc(100svh-430px)] max-lg:min-h-[150px] max-lg:justify-end sm:max-lg:inset-x-8 [@media(max-height:519px)_and_(orientation:landscape)]:!left-[48%] [@media(max-height:519px)_and_(orientation:landscape)]:!top-[104px] [@media(max-height:519px)_and_(orientation:landscape)]:!h-[calc(100svh-168px)]";
 
 /** How strongly each part of the screen is darkened at each step: all of the left, its upper part, the upper right, the bottom and the top. */
@@ -58,7 +58,7 @@ function Shown({ screen, className, note = true }: { screen: Screen; className: 
           // eslint-disable-next-line @next/next/no-img-element -- the captures are supplied ready-sized
           : <img src={screen.src} alt={screen.alt} width={screen.size[0]} height={screen.size[1]} loading="lazy" decoding="async" className="h-auto w-full" />}
       </div>
-      {note && <figcaption className="mt-2.5 text-[11px] leading-4 text-[#93a5bd] max-lg:hidden">{words.sample}</figcaption>}
+      {note && <figcaption className="mt-2.5 text-xs leading-4 text-[#93a5bd] max-lg:hidden">{words.sample}</figcaption>}
     </figure>
   );
 }
@@ -156,14 +156,11 @@ export default function CuibexStory({ ref, project, channel, picture, onStep, on
       {/* 0. The city, and the problem it stands for */}
       <div data-step="0" className="absolute inset-0">
         <div className={`${text} lg:left-[5vw] lg:w-[44%]`}>
-          <p data-line className="flex items-center gap-3 text-xs text-[#b9c6d8]">
-            <CuibexMark className="h-7 w-7 lg:h-9 lg:w-9" />
-            <span className="font-mono">{project.number}</span><span aria-hidden="true" className="h-px w-6 bg-white/30" /><span>{project.classification}</span>
-          </p>
+          <div data-line><CuibexMark className="h-8 w-8 lg:h-10 lg:w-10" /></div>
           <h3 id={`project-${project.id}-name`} className="mt-3 text-[clamp(3rem,16vw,6rem)] font-semibold leading-[.86] tracking-[-.055em] text-white lg:mt-6 lg:text-[clamp(5rem,min(10vw,19svh),12rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[2.8rem]">
             {words.title.map((line, i) => <span key={line} data-line className="block">{line}{i < 1 && " "}</span>)}
           </h3>
-          <p data-line className="mt-4 max-w-[30ch] text-[15px] font-medium leading-6 text-white lg:mt-8 lg:text-xl lg:leading-7 [@media(max-height:519px)_and_(orientation:landscape)]:text-[13px] [@media(max-height:519px)_and_(orientation:landscape)]:leading-5">{project.category}</p>
+          <p data-line className="mt-4 max-w-[30ch] text-[15px] font-medium leading-6 text-white lg:mt-8 lg:text-xl lg:leading-7 [@media(max-height:519px)_and_(orientation:landscape)]:text-[13px] [@media(max-height:519px)_and_(orientation:landscape)]:leading-5">{project.category}<span className="mt-1 block font-normal text-[#b9c6d8]">{project.classification}</span></p>
           <p data-line className={`${copy} lg:!mt-4 lg:max-w-[54ch] [@media(max-height:640px)]:hidden`}>{words.problem}</p>
           <div data-line className="mt-5 lg:mt-8 [@media(max-height:519px)_and_(orientation:landscape)]:mt-3"><button type="button" onClick={() => onStep(1)} className={primary}>Follow a business<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-y-0.5">↓</span></button></div>
         </div>

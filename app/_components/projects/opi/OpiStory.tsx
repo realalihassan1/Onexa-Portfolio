@@ -30,7 +30,7 @@ type Props = {
 // Written out in full, because Tailwind only finds complete class names.
 const block = "absolute inset-x-5 bottom-[118px] sm:inset-x-8 lg:left-[5vw] lg:right-auto lg:bottom-[116px] [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[62px]";
 const wide = `${plan.className} [font-stretch:118%]`;
-const button = "pointer-events-auto group inline-flex min-h-12 items-center gap-5 px-6 text-[13px] font-semibold transition-colors duration-300";
+const button = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 px-5 text-sm font-medium transition-colors duration-300";
 
 /** OPI: hundreds of lines leave their separate documents, become one layer that can answer, and in the end write its name. */
 export default function OpiStory({ ref, project, index, playing, reducedMotion, onStep, onExplore }: Props) {
@@ -148,9 +148,8 @@ export default function OpiStory({ ref, project, index, playing, reducedMotion, 
         {/* 0. Fragmented knowledge */}
         <div data-step="0" className="absolute inset-0 text-[#14171c]">
           <div ref={(node) => { blocks.current[0] = node; }} className={`${block} lg:w-[36vw] [@media(max-height:519px)_and_(orientation:landscape)]:!right-[50%]`}>
-            <p data-line className="flex items-center gap-3 text-xs"><span className="font-mono text-[#1a4fae]">{project.number}</span><span aria-hidden="true" className="h-px w-6 bg-current" /><span>{project.classification}</span></p>
-            <h3 id={`project-${project.id}-name`} data-line className={`${wide} mt-2 text-[clamp(4.2rem,25vw,8rem)] font-semibold leading-[.86] tracking-[-.045em] max-lg:[@media(max-height:700px)]:text-[4rem] lg:mt-6 lg:text-[clamp(7rem,min(13.5vw,27svh),17rem)]`}>{project.name}</h3>
-            <p data-line className="mt-3 text-[15px] font-medium lg:mt-7 lg:text-[clamp(1.1rem,1.5vw,1.6rem)]">{words.full}</p>
+            <h3 id={`project-${project.id}-name`} data-line className={`${wide} text-[clamp(4.2rem,25vw,8rem)] font-semibold leading-[.86] tracking-[-.045em] max-lg:[@media(max-height:700px)]:text-[4rem] lg:text-[clamp(7rem,min(13.5vw,27svh),17rem)]`}>{project.name}</h3>
+            <p data-line className="mt-3 text-[15px] font-medium lg:mt-7 lg:text-[clamp(1.1rem,1.5vw,1.6rem)]">{words.full}<span className="block font-normal text-[#3a414a]">{project.classification}</span></p>
             <p data-line className="mt-1.5 max-w-[34ch] text-[13px] leading-5 text-[#3a414a] lg:mt-3 lg:text-[clamp(1rem,1.15vw,1.2rem)] lg:leading-[1.6]">{words.opening}</p>
             <div data-line className="mt-4 lg:mt-8"><button type="button" onClick={() => onStep(1)} className={`${button} bg-[#14171c] text-[#eceeec] hover:bg-[#1a4fae]`}>Bring it together<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-y-0.5">↓</span></button></div>
           </div>
@@ -182,7 +181,7 @@ export default function OpiStory({ ref, project, index, playing, reducedMotion, 
           <div ref={(node) => { blocks.current[2] = node; }} className={`${block} lg:!right-[5vw] lg:flex lg:items-end lg:justify-between lg:gap-[5vw] [@media(max-height:519px)_and_(orientation:landscape)]:!right-[48%]`}>
             <div className="min-w-0 lg:max-w-[58vw]">
               <p className={`${wide} text-[clamp(1.35rem,6.3vw,2.8rem)] font-medium leading-[1.12] tracking-[-.035em] lg:text-[clamp(2.4rem,min(4.1vw,7.6svh),5.4rem)] lg:leading-[1.06] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.3rem]`}>{words.end.map((line) => <span key={line} data-line className="block">{line} </span>)}</p>
-              <ul data-line aria-label="Technologies and concepts" className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[#b4bcc8] lg:mt-6 lg:gap-x-6 lg:text-[14px] [@media(max-height:519px)_and_(orientation:landscape)]:mt-2 [@media(max-height:519px)_and_(orientation:landscape)]:text-[11px]">{project.technologies.map((item) => <li key={item} className="flex items-center gap-2 before:h-[3px] before:w-3 before:bg-[#6aa5ff]">{item}</li>)}</ul>
+              <ul data-line aria-label="Technologies and concepts" className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[#b4bcc8] lg:mt-6 lg:gap-x-6 lg:text-[14px] [@media(max-height:519px)_and_(orientation:landscape)]:mt-2 [@media(max-height:519px)_and_(orientation:landscape)]:text-[11px]">{project.technologies.map((item) => <li key={item}>{item}</li>)}</ul>
             </div>
             <div className="shrink-0 lg:w-[27vw]">
               <p data-line className="mt-4 text-pretty text-[13px] leading-5 text-[#b4bcc8] lg:mt-0 lg:text-[clamp(.95rem,1.1vw,1.15rem)] lg:leading-[1.6] [@media(max-height:519px)_and_(orientation:landscape)]:hidden">{project.introduction}</p>

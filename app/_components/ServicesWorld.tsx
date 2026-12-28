@@ -7,17 +7,20 @@ import * as THREE from "three";
 import { createSculptureKit } from "./serviceMaterials";
 import { AutomationSculpture, ExperienceSculpture, LeadSculpture, SoftwareSculpture, SystemsSculpture } from "./ServiceSculptures";
 import { services } from "./servicesData";
+import { useSceneWarmup } from "./useSceneWarmup";
 import { getAdaptiveDpr } from "./useSceneVisibility";
 import { useStudioReflections, type StudioPanel } from "./useStudioReflections";
 
 type SceneProps = {
+  /** Every shader is compiled: the scene can be drawn without a pause. */
+  onReady: () => void;
   /** Continuous position in the exhibition: 0 is the first service, 4 the last. */
   position: MutableRefObject<number>;
   reducedMotion: boolean;
   panelOpen: boolean;
   onSelect: (index: number) => void;
 };
-type Props = SceneProps & { active: boolean };
+type Props = Omit<SceneProps, "onReady"> & { active: boolean };
 
 const SCULPTURES = [AutomationSculpture, SoftwareSculpture, ExperienceSculpture, SystemsSculpture, LeadSculpture];
 const COUNT = services.length;
@@ -204,7 +207,7 @@ function useTitleTexture() {
   return texture;
 }
 
-function Exhibition({ position, reducedMotion, panelOpen, onSelect }: SceneProps) {
+function Exhibition({ position, reducedMotion, panelOpen, onSelect, onReady }: SceneProps) {
   const { size, gl } = useThree();
   const layout = useMemo(() => getLayout(size.width, size.height, panelOpen), [size.width, size.height, panelOpen]);
   const compact = size.width < 768;
@@ -232,6 +235,7 @@ function Exhibition({ position, reducedMotion, panelOpen, onSelect }: SceneProps
   useEffect(() => () => kits.forEach((kit) => kit.dispose()), [kits]);
   useEffect(() => { gl.transmissionResolutionScale = 0.45; }, [gl]);
   useEffect(() => () => { document.body.style.cursor = ""; }, []);
+  useSceneWarmup("services", studio !== null, onReady);
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
@@ -320,17 +324,18 @@ function Exhibition({ position, reducedMotion, panelOpen, onSelect }: SceneProps
 
 export default function ServicesWorld({ active, ...scene }: Props) {
   const [smooth, setSmooth] = useState(true);
+  const [ready, setReady] = useState(false);
   const [lowest, highest] = getAdaptiveDpr();
   return <Canvas
     className="!absolute inset-0"
-    style={{ touchAction: "pan-y" }}
+    style={{ touchAction: "pan-y", opacity: ready ? 1 : 0, transition: "opacity .7s ease-out" }}
     dpr={smooth ? [lowest, Math.min(highest, 1.2)] : lowest}
     camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.5, far: 60 }}
-    frameloop={active ? "always" : "never"}
+    frameloop={active && ready ? "always" : "never"}
     gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
   >
     {/* Draw at a lower resolution on devices that cannot keep up. */}
     <PerformanceMonitor onDecline={() => setSmooth(false)} />
-    <Exhibition {...scene} />
+    <Exhibition {...scene} onReady={() => setReady(true)} />
   </Canvas>;
 }

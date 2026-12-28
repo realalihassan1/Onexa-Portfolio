@@ -31,11 +31,7 @@ function StaticStage({ beat }: { beat: number }) {
   );
 }
 
-function Label({ children }: { children: ReactNode }) {
-  return <p data-line className="mb-4 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[.28em] text-[var(--electric-blue)] lg:mb-6"><span aria-hidden="true" className="h-px w-9 bg-current" />{children}</p>;
-}
-
-const body = "text-sm leading-6 text-[#aab5c7] lg:text-base lg:leading-7";
+const body = "text-[15px] leading-6 text-[#aab5c7] lg:text-base lg:leading-7";
 const wash = "from-[var(--midnight-black)] to-transparent";
 
 /**
@@ -44,7 +40,7 @@ const wash = "from-[var(--midnight-black)] to-transparent";
  */
 export default function AboutTechnology() {
   const reducedMotion = Boolean(useReducedMotion());
-  const scene = useSceneVisibility<HTMLDivElement>();
+  const scene = useSceneVisibility<HTMLDivElement>("about");
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const layers = useRef<(HTMLElement | null)[]>([]);
@@ -107,7 +103,7 @@ export default function AboutTechnology() {
   const shortTitle = "[@media(max-height:519px)_and_(orientation:landscape)]:text-[1.75rem]";
 
   return (
-    <div className="relative bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
+    <div id="about-technology" className="relative bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
       <div ref={trackRef} className="relative" style={{ height: `${(LENGTH + 1) * 100}svh` }}>
         {/* Menu targets: these cancel the page's scroll padding because the stage fills the screen. */}
         <span id="about" aria-hidden="true" className="absolute top-0 scroll-mt-[-5rem]" />
@@ -128,9 +124,8 @@ export default function AboutTechnology() {
           <section aria-labelledby="about-title">
             <h2 id="about-title" className="sr-only">About Us</h2>
 
-            <article {...layer(0)} className={`${reading} lg:inset-x-[6vw] lg:bottom-14 lg:flex-row lg:items-end lg:justify-between lg:gap-12`}>
+            <article {...layer(0)} className={`${reading} lg:inset-x-[5vw] lg:bottom-14 lg:flex-row lg:items-end lg:justify-between lg:gap-12`}>
               <div>
-                <Label>About Us / 04</Label>
                 <h3 data-line className={`text-[clamp(1.9rem,8.4vw,3.25rem)] font-medium leading-[1.02] tracking-[-.035em] text-[var(--pure-white)] lg:text-[clamp(2.5rem,4.2vw,5rem)] ${shortTitle}`}>{about.title[0]}<br />{about.title[1]}</h3>
               </div>
               <div data-line className="mt-4 max-w-md lg:mt-0">
@@ -140,22 +135,24 @@ export default function AboutTechnology() {
             </article>
 
             {philosophy.principles.map((principle, i) => (
-              <article key={principle.number} {...layer(i + 1)} className={`${reading} ${["lg:inset-y-0 lg:left-[6vw] lg:right-auto lg:w-[44vw] lg:justify-center", "lg:inset-y-0 lg:left-[52vw] lg:right-[5vw] lg:justify-center", "lg:inset-y-0 lg:left-[6vw] lg:right-auto lg:w-[60vw] lg:justify-end lg:pb-[12vh]"][i]}`}>
-                <Label>{philosophy.title}</Label>
-                {i === 0 && <p data-line className={`mb-5 max-w-md lg:mb-10 ${body} [@media(max-height:519px)_and_(orientation:landscape)]:hidden`}>{philosophy.introduction}</p>}
-                <h3 data-line className={`text-[clamp(2.4rem,11vw,4.5rem)] font-medium leading-[.98] tracking-[-.045em] text-[var(--pure-white)] ${i === 2 ? "lg:text-[clamp(4.5rem,9vw,10.5rem)]" : "lg:text-[clamp(3.25rem,5.9vw,7rem)]"} ${shortTitle}`}>{principle.title}</h3>
-                <p data-line className={`mt-4 flex max-w-md gap-4 lg:mt-8 ${body}`}><span className="font-mono text-xs leading-6 text-[var(--cyan-blue)] lg:leading-7">{principle.number}</span>{principle.description}</p>
+              <article key={principle.number} {...layer(i + 1)} className={`${reading} ${["lg:inset-y-0 lg:left-[5vw] lg:right-auto lg:w-[44vw] lg:justify-center", "lg:inset-y-0 lg:left-[52vw] lg:right-[5vw] lg:justify-center", "lg:inset-y-0 lg:left-[5vw] lg:right-auto lg:w-[60vw] lg:justify-end lg:pb-[12vh]"][i]}`}>
+                {i === 0 && <div className="mb-7 lg:mb-14 [@media(max-height:519px)_and_(orientation:landscape)]:hidden">
+                  <h3 data-line className="text-[1.375rem] font-medium leading-tight tracking-[-.025em] text-[var(--pure-white)] lg:text-[clamp(1.5rem,2vw,2.25rem)]">{philosophy.title}</h3>
+                  <p data-line className={`mt-2 max-w-[46ch] lg:mt-3 lg:max-w-[40ch] ${body}`}>{philosophy.introduction}</p>
+                </div>}
+                <h4 data-line className={`text-[clamp(2.4rem,11vw,4.5rem)] font-medium leading-[.98] tracking-[-.045em] text-[var(--pure-white)] ${i === 2 ? "lg:text-[clamp(4.5rem,9vw,10.5rem)]" : "lg:text-[clamp(3.25rem,5.9vw,7rem)]"} ${shortTitle}`}>{principle.title}</h4>
+                <p data-line className={`mt-4 max-w-[42ch] text-pretty lg:mt-6 ${body}`}>{principle.description}</p>
               </article>
             ))}
 
             <article {...layer(4)} className={`${reading} lg:inset-y-0 lg:left-[52vw] lg:right-[5vw] lg:justify-center`}>
               <h3 data-line className="text-[clamp(4.5rem,24vw,8rem)] font-semibold leading-[.82] tracking-[-.06em] text-[var(--pure-white)] lg:text-[clamp(7rem,15vw,17rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[4rem]"><abbr title={opi.fullName} className="no-underline">{opi.name}</abbr></h3>
-              <p data-line className="mt-5 text-[11px] font-semibold uppercase tracking-[.2em] text-[var(--electric-blue)] lg:mt-9 lg:text-xs">{opi.fullName}</p>
+              <p data-line className="mt-5 text-lg font-medium leading-tight tracking-[-.02em] text-[var(--pure-white)] lg:mt-9 lg:text-[clamp(1.4rem,1.8vw,2rem)]">{opi.fullName}</p>
               <p data-line className={`mt-3 max-w-md lg:mt-4 ${body}`}>{opi.description}</p>
             </article>
 
             {vision.map((sentence, i) => (
-              <article key={sentence} {...layer(i + 5)} className={`${reading} ${["lg:inset-x-auto lg:bottom-[14vh] lg:left-[6vw] lg:w-[36vw]", "lg:inset-x-[20vw] lg:bottom-14 lg:text-center", "lg:inset-x-auto lg:bottom-[14vh] lg:left-[6vw] lg:w-[34vw]"][i]}`}>
+              <article key={sentence} {...layer(i + 5)} className={`${reading} ${["lg:inset-x-auto lg:bottom-[14vh] lg:left-[5vw] lg:w-[35vw]", "lg:inset-x-[20vw] lg:bottom-14 lg:text-center", "lg:inset-x-auto lg:bottom-[14vh] lg:left-[5vw] lg:w-[34vw]"][i]}`}>
                 <p data-line className={`text-[clamp(1.4rem,6.2vw,2.25rem)] font-medium leading-[1.16] tracking-[-.025em] text-[var(--pure-white)] lg:text-[clamp(1.75rem,2.7vw,3.25rem)] ${shortTitle}`}>{sentence}</p>
               </article>
             ))}
@@ -163,11 +160,10 @@ export default function AboutTechnology() {
 
           <section aria-labelledby="technology-title">
             {technology.categories.map((item, i) => (
-              <span key={item.number} ref={(node) => { tags.current[i] = node; }} aria-hidden="true" className={`pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap font-mono text-[10px] tracking-[.12em] opacity-0 ${i === selected ? "text-[var(--pure-white)]" : "text-[var(--cool-steel)]"} [@media(max-height:519px)]:hidden`}>{item.number}<span className="hidden font-sans tracking-normal lg:inline">{i === selected ? `  ${item.title}` : ""}</span></span>
+              <span key={item.number} ref={(node) => { tags.current[i] = node; }} aria-hidden="true" className={`pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap font-mono text-xs opacity-0 ${i === selected ? "text-[var(--pure-white)]" : "text-[var(--cool-steel)]"} [@media(max-height:519px)]:hidden`}>{item.number}<span className="hidden font-sans tracking-normal lg:inline">{i === selected ? `  ${item.title}` : ""}</span></span>
             ))}
 
-            <div {...layer(TECHNOLOGY)} className="pointer-events-none absolute inset-x-5 bottom-6 z-10 flex flex-col sm:inset-x-8 lg:inset-y-0 lg:left-[6vw] lg:right-auto lg:w-[38vw] lg:justify-center lg:pt-[76px] [@media(max-height:519px)_and_(orientation:landscape)]:inset-y-0 [@media(max-height:519px)_and_(orientation:landscape)]:left-8 [@media(max-height:519px)_and_(orientation:landscape)]:right-auto [@media(max-height:519px)_and_(orientation:landscape)]:w-[52%] [@media(max-height:519px)_and_(orientation:landscape)]:justify-center [@media(max-height:519px)_and_(orientation:landscape)]:pt-[76px]">
-              <div className="[@media(max-height:519px)_and_(orientation:landscape)]:hidden"><Label>Technology / 05</Label></div>
+            <div {...layer(TECHNOLOGY)} className="pointer-events-none absolute inset-x-5 bottom-6 z-10 flex flex-col sm:inset-x-8 lg:inset-y-0 lg:left-[5vw] lg:right-auto lg:w-[38vw] lg:justify-center lg:pt-[76px] [@media(max-height:519px)_and_(orientation:landscape)]:inset-y-0 [@media(max-height:519px)_and_(orientation:landscape)]:left-8 [@media(max-height:519px)_and_(orientation:landscape)]:right-auto [@media(max-height:519px)_and_(orientation:landscape)]:w-[52%] [@media(max-height:519px)_and_(orientation:landscape)]:justify-center [@media(max-height:519px)_and_(orientation:landscape)]:pt-[76px]">
               <h2 id="technology-title" data-line className="text-[clamp(1.6rem,7vw,2.75rem)] font-medium leading-[1.04] tracking-[-.035em] text-[var(--pure-white)] lg:text-[clamp(2.25rem,3.6vw,4.25rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.35rem]">{technology.title[0]}<br />{technology.title[1]}</h2>
               <p data-line className={`mt-3 hidden max-w-sm sm:block lg:mt-4 ${body} [@media(max-height:719px)]:hidden`}>{technology.introduction}</p>
 
@@ -175,18 +171,18 @@ export default function AboutTechnology() {
                 <div role="group" aria-label="Technology categories" onFocus={revealTechnology} className="grid grid-cols-2 gap-x-4 border-t border-white/12 sm:grid-cols-3 lg:grid-cols-2">
                   {technology.categories.map((item, i) => (
                     <button key={item.number} type="button" aria-pressed={i === selected} aria-controls="technology-detail" onClick={() => setSelected(i)}
-                      className={`group relative flex min-h-11 items-center gap-3 border-b border-white/12 text-left text-[13px] transition-colors duration-300 lg:text-sm ${i === selected ? "text-[var(--pure-white)]" : "text-[var(--cool-steel)] hover:text-[var(--metallic-silver)]"}`}>
+                      className={`group relative flex min-h-11 items-center gap-3 border-b border-white/12 text-left text-sm transition-colors duration-300 lg:text-[15px] ${i === selected ? "text-[var(--pure-white)]" : "text-[var(--cool-steel)] hover:text-[var(--metallic-silver)]"}`}>
                       <span aria-hidden="true" className={`absolute inset-x-0 -bottom-px h-px origin-left bg-[var(--electric-blue)] transition-transform duration-500 ${i === selected ? "scale-x-100" : "scale-x-0"}`} />
-                      <span aria-hidden="true" className={`font-mono text-[10px] ${i === selected ? "text-[var(--cyan-blue)]" : ""}`}>{item.number}</span>
+                      <span aria-hidden="true" className={`font-mono text-xs ${i === selected ? "text-[var(--cyan-blue)]" : ""}`}>{item.number}</span>
                       {item.title}
                     </button>
                   ))}
                 </div>
                 <div id="technology-detail" aria-live="polite" className="mt-4 min-h-[118px] lg:mt-6 lg:min-h-[132px] [@media(max-height:519px)_and_(orientation:landscape)]:mt-2 [@media(max-height:519px)_and_(orientation:landscape)]:min-h-0">
                   <h3 className="sr-only">{category.title}</h3>
-                  <p className="max-w-md text-[13px] leading-5 text-[#aab5c7] lg:text-[15px] lg:leading-6">{category.description}</p>
-                  <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] font-medium text-[var(--metallic-silver)] lg:mt-4 lg:text-[15px]">
-                    {category.tools.map((tool) => <li key={tool} className="flex items-center gap-2"><span aria-hidden="true" className="h-1 w-1 rotate-45 bg-[var(--electric-blue)]" />{tool}</li>)}
+                  <p className="max-w-md text-sm leading-5 text-[#aab5c7] lg:text-[15px] lg:leading-6">{category.description}</p>
+                  <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm font-medium text-[var(--metallic-silver)] lg:mt-4 lg:text-[15px]">
+                    {category.tools.map((tool) => <li key={tool}>{tool}</li>)}
                   </ul>
                 </div>
               </div>
@@ -195,8 +191,8 @@ export default function AboutTechnology() {
         </div>
       </div>
 
-      <div className="border-t border-white/[.07] px-5 py-7 sm:px-8 lg:px-[6vw]">
-        <div className="flex flex-col gap-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="border-t border-white/[.07] px-5 py-7 sm:px-8 lg:px-[5vw]">
+        <div className="flex flex-col gap-2 text-[15px] sm:flex-row sm:items-center sm:justify-between">
           <p className="text-white/60">{technology.statement[0]} <span className="text-[var(--metallic-silver)]">{technology.statement[1]}</span></p>
           <a href="#services" className="group inline-flex min-h-11 items-center gap-3 text-[var(--metallic-silver)] transition-colors hover:text-[var(--cyan-blue)]">Discover our capabilities<span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></a>
         </div>

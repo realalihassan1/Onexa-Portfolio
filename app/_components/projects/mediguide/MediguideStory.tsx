@@ -33,8 +33,8 @@ const phrases = concern.filter((piece) => typeof piece !== "string").sort((a, b)
 const text = "absolute inset-x-5 bottom-[150px] sm:inset-x-8 lg:inset-x-auto [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[62px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[53%]";
 const title = "text-balance text-[clamp(1.6rem,7vw,2.7rem)] font-medium leading-[1.05] tracking-[-.04em] lg:text-[clamp(2.1rem,min(3.4vw,6.6svh),4.3rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.4rem]";
 const copy = "mt-3 max-w-[44ch] text-pretty text-[13px] leading-5 text-[var(--soft)] lg:mt-5 lg:text-[clamp(.95rem,1.1vw,1.15rem)] lg:leading-[1.65]";
-const note = "mt-2 max-w-[56ch] text-pretty text-[11px] leading-4 text-[var(--soft)] lg:mt-4 lg:text-[13px] lg:leading-5";
-const button = "pointer-events-auto group inline-flex min-h-12 items-center gap-4 rounded-full px-7 text-[13px] font-semibold transition-colors duration-300";
+const note = "mt-2 max-w-[56ch] text-pretty text-xs leading-4 text-[var(--soft)] lg:mt-4 lg:text-[13px] lg:leading-5";
+const button = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 rounded-full px-6 text-sm font-medium transition-colors duration-300";
 const option = "pointer-events-auto min-h-11 text-left transition-colors duration-300";
 const picked = (on: boolean) => (on ? "text-[var(--ink)]" : "text-[var(--soft)] hover:text-[var(--ink)]");
 const NIGHT = { "--ink": "#f4ecdf", "--soft": "#b8c6d1", "--mark": "#9fd6d8", color: "#f4ecdf" } as CSSProperties;
@@ -237,10 +237,9 @@ export default function MediguideStory({ ref, project, playing, reducedMotion, o
 
         {/* 0. The project */}
         <div data-step="0" style={NIGHT} className="absolute inset-0 flex flex-col items-center justify-center px-5 pb-[150px] pt-[84px] text-center lg:pb-[17svh] [@media(max-height:519px)_and_(orientation:landscape)]:pb-[60px]">
-          <p data-line className="flex items-center gap-3 text-xs text-[var(--soft)]"><span className="font-mono text-[var(--mark)]">{project.number}</span><span aria-hidden="true" className="h-1 w-1 rounded-full bg-current" /><span>{project.classification}</span></p>
-          <h3 id={`project-${project.id}-name`} data-line className={`${voice.className} mt-4 text-[clamp(2.7rem,13.6vw,6rem)] uppercase leading-[.95] tracking-[-.035em] lg:mt-7 lg:text-[clamp(5rem,min(10.6vw,21svh),13rem)] [@media(max-height:519px)_and_(orientation:landscape)]:mt-1 [@media(max-height:519px)_and_(orientation:landscape)]:text-[3.6rem]`}>{project.name}</h3>
+          <h3 id={`project-${project.id}-name`} data-line className={`${voice.className} text-[clamp(2.7rem,13.6vw,6rem)] uppercase leading-[.95] tracking-[-.035em] lg:text-[clamp(5rem,min(10.6vw,21svh),13rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[3.6rem]`}>{project.name}</h3>
           <p data-line className="mt-5 max-w-[24ch] text-balance text-[clamp(1.15rem,5vw,1.6rem)] leading-[1.25] tracking-[-.02em] lg:mt-8 lg:max-w-none lg:text-[clamp(1.4rem,2vw,2.2rem)] [@media(max-height:519px)_and_(orientation:landscape)]:mt-1 [@media(max-height:519px)_and_(orientation:landscape)]:max-w-none">{words.line}</p>
-          <p data-line className="mt-3 max-w-[42ch] text-balance text-[13px] leading-5 text-[var(--soft)] lg:mt-4 lg:max-w-none lg:text-base [@media(max-height:519px)_and_(orientation:landscape)]:max-w-none [@media(max-height:519px)_and_(orientation:landscape)]:mt-1">{project.category}</p>
+          <p data-line className="mt-3 max-w-[42ch] text-balance text-[13px] leading-5 text-[var(--soft)] lg:mt-4 lg:max-w-none lg:text-base lg:leading-7 [@media(max-height:519px)_and_(orientation:landscape)]:max-w-none [@media(max-height:519px)_and_(orientation:landscape)]:mt-1">{project.category}<span className="block">{project.classification}</span></p>
           <div data-line className="mt-7 lg:mt-10 [@media(max-height:519px)_and_(orientation:landscape)]:mt-3"><button type="button" onClick={() => onStep(1)} className={`${button} bg-[#f4ecdf] text-[#14263a] hover:bg-white`}>Begin with a concern<Arrow down /></button></div>
         </div>
 
