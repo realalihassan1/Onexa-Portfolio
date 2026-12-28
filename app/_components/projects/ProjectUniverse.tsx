@@ -10,12 +10,19 @@ import AlayaStory, { type AlayaHandle } from "./alaya/AlayaStory";
 import { LAST as LAST_STEP, steps, toStep } from "./alaya/story";
 import CuibexStory, { type CuibexHandle } from "./cuibex/CuibexStory";
 import { LAST as LAST_CHAPTER, steps as chapters, toStep as toChapter } from "./cuibex/story";
-import { compositions } from "./compositions";
 import FaceStory, { type FaceHandle } from "./face/FaceStory";
 import { LAST as LAST_STAGE, steps as stages, toStep as toStage } from "./face/story";
-import MediaSlot from "./MediaSlot";
+import FinwiseStory, { type FinwiseHandle } from "./finwise/FinwiseStory";
+import { LAST as LAST_SCENE, steps as scenes, toStep as toScene } from "./finwise/story";
+import InsightStory, { type InsightHandle } from "./insight/InsightStory";
+import { LAST as LAST_ACT, steps as acts, toStep as toAct } from "./insight/story";
+import MediguideStory, { type MediguideHandle } from "./mediguide/MediguideStory";
+import { LAST as LAST_HOUR, light, steps as hours, toStep as toHour } from "./mediguide/story";
+import MomentumStory, { type MomentumHandle } from "./momentum/MomentumStory";
+import { alongRecord, dark, LAST as LAST_PAGE, steps as pages, toStep as toPage } from "./momentum/story";
+import OpiStory, { type OpiHandle } from "./opi/OpiStory";
+import { LAST as LAST_LAYER, pale, steps as strata, toStep as toLayer } from "./opi/story";
 import ProjectDialog, { type View } from "./ProjectDialog";
-import ProjectMotif from "./ProjectMotif";
 import { projects, universe } from "./projectsData";
 import { clamp, smooth } from "./shapes";
 import VisionaryStory from "./visionary/VisionaryStory";
@@ -37,8 +44,23 @@ const CUIBEX_STORY = chapters[LAST_CHAPTER];
 /** Face Recognition, the fourth project, and its further screens. */
 const FACE = 4;
 const FACE_STORY = stages[LAST_STAGE];
+/** Momentum International, the fifth project, and its further screens. */
+const MOMENTUM = 5;
+const MOMENTUM_STORY = pages[LAST_PAGE];
+/** Insight, the sixth project, and its further screens. */
+const INSIGHT = 6;
+const INSIGHT_STORY = acts[LAST_ACT];
+/** MediGuide AI, the seventh project, and its further screens. */
+const MEDIGUIDE = 7;
+const MEDIGUIDE_STORY = hours[LAST_HOUR];
+/** FinWise AI, the eighth project, and its further screens. */
+const FINWISE = 8;
+const FINWISE_STORY = scenes[LAST_SCENE];
+/** OPI, the ninth and last project, and its further screens. */
+const OPI = 9;
+const OPI_STORY = strata[LAST_LAYER];
 /** Extra screens at each stop: the opening, then the projects. */
-const extra = (stop: number) => (stop === 1 ? STORY : stop === ALAYA ? ALAYA_STORY : stop === CUIBEX ? CUIBEX_STORY : stop === FACE ? FACE_STORY : 0);
+const extra = (stop: number) => (stop === 1 ? STORY : stop === ALAYA ? ALAYA_STORY : stop === CUIBEX ? CUIBEX_STORY : stop === FACE ? FACE_STORY : stop === MOMENTUM ? MOMENTUM_STORY : stop === INSIGHT ? INSIGHT_STORY : stop === MEDIGUIDE ? MEDIGUIDE_STORY : stop === FINWISE ? FINWISE_STORY : stop === OPI ? OPI_STORY : 0);
 
 /** Rests at each whole number before travelling on to the next. */
 function dwell(raw: number) {
@@ -54,7 +76,7 @@ const toPosition = (screens: number) => {
 };
 const toBeat = (screens: number) => dwell(clamp(screens - 1, 0, STORY));
 /** The screen at which a stop begins. */
-const screenOf = (stop: number) => stop + (stop > 1 ? STORY : 0) + (stop > ALAYA ? ALAYA_STORY : 0) + (stop > CUIBEX ? CUIBEX_STORY : 0) + (stop > FACE ? FACE_STORY : 0);
+const screenOf = (stop: number) => stop + (stop > 1 ? STORY : 0) + (stop > ALAYA ? ALAYA_STORY : 0) + (stop > CUIBEX ? CUIBEX_STORY : 0) + (stop > FACE ? FACE_STORY : 0) + (stop > MOMENTUM ? MOMENTUM_STORY : 0) + (stop > INSIGHT ? INSIGHT_STORY : 0) + (stop > MEDIGUIDE ? MEDIGUIDE_STORY : 0) + (stop > FINWISE ? FINWISE_STORY : 0);
 
 /** Moves the words and media of one layer for its distance from the centre of attention. */
 function settle(layer: HTMLElement, offset: number) {
@@ -84,13 +106,12 @@ function settle(layer: HTMLElement, offset: number) {
 }
 
 // Written out in full, because Tailwind only finds complete class names.
-const beside = "[@media(max-height:519px)_and_(orientation:landscape)]:!flex-row [@media(max-height:519px)_and_(orientation:landscape)]:items-center [@media(max-height:519px)_and_(orientation:landscape)]:justify-between [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[52px]";
 const primary = "pointer-events-auto group inline-flex min-h-12 items-center gap-5 rounded-full bg-[var(--electric-blue)] px-6 text-[13px] font-semibold text-[var(--midnight-black)] transition duration-300 hover:bg-[var(--cyan-blue)]";
 const secondary = "pointer-events-auto inline-flex min-h-12 items-center gap-3 rounded-full border border-white/20 px-6 text-[13px] font-medium text-[var(--metallic-silver)] transition-colors hover:border-white/50 hover:text-[var(--pure-white)]";
 
 const Grid = () => <svg aria-hidden="true" viewBox="0 0 13 13" className="h-[13px] w-[13px] fill-current">{[0, 5, 10].flatMap((y) => [0, 5, 10].map((x) => <rect key={`${x}${y}`} x={x} y={y} width="3" height="3" />))}</svg>;
 
-/** The controls in ink instead of light, for the project told on a bright ground. */
+/** The controls in ink instead of light, for the projects told on a bright ground. */
 const onPaper = { "--color-white": "#14263a", "--pure-white": "#14263a", "--metallic-silver": "#243b52", "--cool-steel": "#4c6072", "--deep-navy": "#f6f8f8", "--electric-blue": "#17385a" } as CSSProperties;
 
 export default function ProjectUniverse() {
@@ -112,14 +133,19 @@ export default function ProjectUniverse() {
   const chapter = useRef(0);
   const channel = useRef(-1);
   const face = useRef<FaceHandle>(null);
+  const momentum = useRef<MomentumHandle>(null);
+  const insight = useRef<InsightHandle>(null);
+  const mediguide = useRef<MediguideHandle>(null);
+  const finwise = useRef<FinwiseHandle>(null);
+  const opi = useRef<OpiHandle>(null);
   const stageOf = useRef(0);
   const region = useRef(0);
   const status = useRef(2);
   const seen = useRef<HTMLDivElement>(null);
-  /** True while Alaya's bright room hides the space behind it, which then need not be drawn. */
+  /** True while the room of Alaya, Momentum, Insight, MediGuide, FinWise or OPI hides the space behind it, which then need not be drawn. */
   const walledNow = useRef(false);
   const [walled, setWalled] = useState(false);
-  /** True while that room is behind the controls. */
+  /** True while a bright room is behind the controls. */
   const [paper, setPaper] = useState(false);
   const cutTimer = useRef(0);
   /** 0 is the opening; 1 to 9 are the projects. */
@@ -150,12 +176,30 @@ export default function ProjectUniverse() {
       const reached = toStage(clamp(screens.current - screenOf(FACE), 0, FACE_STORY));
       stageOf.current = reached;
       face.current?.move(read - FACE, reducedMotion ? Math.round(reached) : reached);
-      const hidden = offset > -0.34 && offset < 0.12;
+      const into = clamp(screens.current - screenOf(MOMENTUM), 0, MOMENTUM_STORY);
+      const page = reducedMotion ? Math.round(toPage(into)) : toPage(into);
+      const past = read - MOMENTUM;
+      momentum.current?.move(past, page, reducedMotion ? 0 : alongRecord(into), stage.current.clientWidth, stage.current.clientHeight);
+      const act = toAct(clamp(screens.current - screenOf(INSIGHT), 0, INSIGHT_STORY));
+      const since = read - INSIGHT;
+      insight.current?.move(since, reducedMotion ? Math.round(act) : act, stage.current.clientWidth, stage.current.clientHeight);
+      const hour = toHour(clamp(screens.current - screenOf(MEDIGUIDE), 0, MEDIGUIDE_STORY));
+      const lit = reducedMotion ? Math.round(hour) : hour;
+      const after = read - MEDIGUIDE;
+      mediguide.current?.move(after, lit, stage.current.clientWidth, stage.current.clientHeight);
+      const scened = toScene(clamp(screens.current - screenOf(FINWISE), 0, FINWISE_STORY));
+      const beyond = read - FINWISE;
+      finwise.current?.move(beyond, reducedMotion ? Math.round(scened) : scened, stage.current.clientWidth, stage.current.clientHeight);
+      const joined = toLayer(clamp(screens.current - screenOf(OPI), 0, OPI_STORY));
+      const layered = reducedMotion ? Math.round(joined) : joined;
+      const until = read - OPI;
+      opi.current?.move(until, layered, stage.current.clientWidth, stage.current.clientHeight);
+      const hidden = (offset > -0.34 && offset < 0.12) || (past > -0.34 && past < 0.12) || (since > -0.34 && since < 0.12) || (after > -0.34 && after < 0.12) || (beyond > -0.34 && beyond < 0.12) || until > -0.88;
       // The space has not moved meanwhile, so it picks up at the right place.
       if (!hidden && walledNow.current) cut.current = true;
       walledNow.current = hidden;
       setWalled(hidden);
-      setPaper(offset > -0.74 && offset < 0.36);
+      setPaper((offset > -0.74 && offset < 0.36) || (past > -0.6 && past < 0.36 && !dark(page)) || (after > -0.6 && after < 0.3 && light(lit)) || (until > -0.6 && pale(layered)));
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
@@ -224,28 +268,22 @@ export default function ProjectUniverse() {
     goTo(next + 1);
   };
 
-  const still = active > 0 ? compositions[active - 1] : null;
-  const fallback = still && active > FACE && <div aria-hidden="true" className="absolute inset-0">
-    <ProjectMotif index={active - 1} className="absolute left-1/2 top-[25%] h-[34%] -translate-x-1/2 -translate-y-1/2 text-[#9fb4d6] opacity-50 lg:left-[var(--x)] lg:top-[var(--y)] lg:h-[66%]" style={{ "--x": `${50 + still.desktop.at[0] * 50}%`, "--y": `${50 - still.desktop.at[1] * 50}%` } as CSSProperties} />
-  </div>;
-
   return (
     <section id="work" aria-labelledby="projects-title" className="relative scroll-mt-[-5rem] bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
-      <div ref={track} className="relative" style={{ height: `${(COUNT + 1 + STORY + ALAYA_STORY + CUIBEX_STORY + FACE_STORY + REST) * 100}svh` }}>
-        {/* Link targets, such as /#project-onegpt. They cancel the page's scroll padding because the stage fills the screen. */}
+      <div ref={track} className="relative" style={{ height: `${(COUNT + 1 + STORY + ALAYA_STORY + CUIBEX_STORY + FACE_STORY + MOMENTUM_STORY + INSIGHT_STORY + MEDIGUIDE_STORY + FINWISE_STORY + OPI_STORY + REST) * 100}svh` }}>
+        {/* Link targets, such as /#project-opi. They cancel the page's scroll padding because the stage fills the screen. */}
         {projects.map((project, i) => <span key={project.id} id={`project-${project.id}`} aria-hidden="true" className="absolute scroll-mt-[-5rem]" style={{ top: `${screenOf(i + 1) * 100}svh` }} />)}
 
         <div ref={stage} className="sticky top-0 isolate h-[100svh] min-h-[340px] w-full overflow-hidden">
           <div ref={scene.ref} className="pointer-events-none absolute inset-0 z-0">
-            {webgl === false && fallback}
             {webgl && scene.shouldRender && (
-              <SceneBoundary fallback={fallback}>
+              <SceneBoundary fallback={null}>
                 <ProjectWorld position={position} beat={beat} chapter={chapter} channel={channel} stage={stageOf} region={region} status={status} seen={seen} gaze={gaze} cut={cut} reducedMotion={reducedMotion} active={scene.visible && !covered && !walled} />
               </SceneBoundary>
             )}
             {/* Settles the space into the page above and the controls below. */}
             <div className="absolute inset-x-0 top-0 h-[18%] bg-gradient-to-b from-[var(--midnight-black)] to-transparent" />
-            <div className={`absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[var(--midnight-black)] via-[var(--midnight-black)]/80 to-transparent transition-opacity duration-500 lg:h-[20%] lg:via-[var(--midnight-black)]/50 lg:opacity-100 ${still && !still.mediaFirst ? "opacity-0" : ""}`} />
+            <div className={`absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[var(--midnight-black)] via-[var(--midnight-black)]/80 to-transparent transition-opacity duration-500 lg:h-[20%] lg:via-[var(--midnight-black)]/50 lg:opacity-100`} />
             <div className="absolute inset-x-0 bottom-0 h-[17%] bg-gradient-to-t from-[var(--midnight-black)] via-[var(--midnight-black)]/85 to-transparent lg:hidden" />
           </div>
 
@@ -268,35 +306,16 @@ export default function ProjectUniverse() {
 
           <FaceStory ref={face} project={projects[FACE - 1]} region={region} status={status} frame={seen} picture={webgl === false} playing={scene.visible && !covered} reducedMotion={reducedMotion} onStep={(step) => land(screenOf(FACE) + stages[step], reducedMotion)} onExplore={() => show({ kind: "project", index: FACE - 1, fromGallery: false })} />
 
-          {projects.map((project, i) => {
-            if (i < FACE) return null;
-            const composition = compositions[i];
-            return (
-              <article key={project.id} ref={(node) => { layers.current[i + 1] = node; }} aria-labelledby={`project-${project.id}-name`} style={{ visibility: "hidden" }}
-                className={`pointer-events-none absolute inset-x-5 bottom-[112px] top-[92px] z-10 flex justify-end gap-5 max-lg:[@media(max-height:700px)]:gap-4 sm:inset-x-8 lg:inset-x-[5vw] lg:bottom-[112px] lg:block ${composition.mediaFirst ? "flex-col" : "flex-col-reverse"} ${beside}`}>
-                <div data-media className={`w-[min(100%,46svh)] shrink-0 max-lg:[@media(max-height:700px)_and_(orientation:portrait)]:w-[33svh] sm:w-[min(100%,58svh)] ${i % 2 ? "self-end" : ""} ${composition.media} [@media(max-height:519px)_and_(orientation:landscape)]:w-[44%] [@media(max-height:519px)_and_(orientation:landscape)]:self-center`}>
-                  <MediaSlot name={project.media.main} project={i} video="ambient" playing={active === i + 1 && scene.visible && !covered && !reducedMotion} />
-                </div>
-                <div className={`lg:absolute ${composition.text} [@media(max-height:519px)_and_(orientation:landscape)]:w-[50%]`}>
-                  <div>
-                    <p data-line className="flex items-center gap-3 text-xs text-[#b7c1d2]">
-                      <span className="font-mono" style={{ color: project.accent }}>{project.number}</span>
-                      <span aria-hidden="true" className="h-px w-6 bg-white/30" />
-                      <span className="rounded-full border border-white/20 px-3 py-1 text-[11px]">{project.classification}</span>
-                    </p>
-                    <h3 id={`project-${project.id}-name`} data-line className={`mt-3 text-balance text-[clamp(2rem,9.6vw,3.6rem)] font-medium leading-[.98] tracking-[-.045em] text-[var(--pure-white)] lg:mt-5 ${composition.title} [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.7rem]`}>{project.name}</h3>
-                  </div>
-                  <div>
-                    <p data-line className="mt-3 max-w-[40ch] text-[13px] leading-5 text-[var(--metallic-silver)] lg:mt-5 lg:text-[15px] lg:leading-6">{project.category}</p>
-                    <p data-line className="mt-2 max-w-[46ch] text-[13px] leading-5 text-[#aab5c7] lg:mt-3 lg:text-[15px] lg:leading-7 [@media(max-height:519px)_and_(orientation:landscape)]:hidden">{project.introduction}</p>
-                    <div data-line className="mt-5 lg:mt-7 [@media(max-height:519px)_and_(orientation:landscape)]:mt-3">
-                      <button type="button" onClick={() => show({ kind: "project", index: i, fromGallery: false })} aria-haspopup="dialog" aria-label={`Explore project: ${project.name}`} className={primary}>Explore project<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span></button>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+          <MomentumStory ref={momentum} project={projects[MOMENTUM - 1]} playing={scene.visible && !covered} reducedMotion={reducedMotion} onStep={(step) => land(screenOf(MOMENTUM) + pages[step], reducedMotion)} onExplore={() => show({ kind: "project", index: MOMENTUM - 1, fromGallery: false })} />
+
+          <InsightStory ref={insight} project={projects[INSIGHT - 1]} playing={scene.visible && !covered} reducedMotion={reducedMotion} onStep={(step) => land(screenOf(INSIGHT) + acts[step], reducedMotion)} onExplore={() => show({ kind: "project", index: INSIGHT - 1, fromGallery: false })} />
+
+          <MediguideStory ref={mediguide} project={projects[MEDIGUIDE - 1]} playing={scene.visible && !covered} reducedMotion={reducedMotion} onStep={(step) => land(screenOf(MEDIGUIDE) + hours[step], reducedMotion)} onExplore={() => show({ kind: "project", index: MEDIGUIDE - 1, fromGallery: false })} />
+
+          {/* Before FinWise, so that its falling drums uncover this room. */}
+          <OpiStory ref={opi} project={projects[OPI - 1]} index={OPI - 1} playing={scene.visible && !covered} reducedMotion={reducedMotion} onStep={(step) => land(screenOf(OPI) + strata[step], reducedMotion)} onExplore={() => show({ kind: "project", index: OPI - 1, fromGallery: false })} />
+
+          <FinwiseStory ref={finwise} project={projects[FINWISE - 1]} playing={scene.visible && !covered} reducedMotion={reducedMotion} onStep={(step) => land(screenOf(FINWISE) + scenes[step], reducedMotion)} onExplore={() => show({ kind: "project", index: FINWISE - 1, fromGallery: false })} />
 
           {/* Covers the space between two distant projects. */}
           <div ref={veil} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[15] bg-[var(--midnight-black)] opacity-0 transition-opacity duration-[260ms]" />

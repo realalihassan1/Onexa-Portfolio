@@ -9,7 +9,7 @@ import { useStudioReflections, type StudioPanel } from "../useStudioReflections"
 import Territory from "./cuibex/Territory";
 import { compositions, opening, sideways } from "./compositions";
 import Recognition from "./face/Recognition";
-import { createKit, installations, Opening, type Kit } from "./installations";
+import { createKit, Opening, type Kit } from "./installations";
 import { projects } from "./projectsData";
 import { seeded, smooth, useBuilt } from "./shapes";
 import Presence from "./visionary/Presence";
@@ -132,7 +132,7 @@ function Scene({ position, beat, chapter, channel, stage, region, status, seen, 
       const offset = journey - i;
       station.visible = Math.abs(offset) < 0.97;
       // CUIBEX and Face Recognition frame themselves, in cuibex/Territory.tsx and face/Recognition.tsx.
-      if (!station.visible || i === 3 || i === 4) return;
+      if (!station.visible || i === 3 || i === 4 || i === 5 || i === 6 || i === 7 || i === 8) return;
       const composition = i === 0 ? opening : compositions[i - 1];
       if (i === 1) {
         const [first, second, third] = shots[wide ? "desktop" : low ? "sideways" : "stacked"];
@@ -173,7 +173,6 @@ function Scene({ position, beat, chapter, channel, stage, region, status, seen, 
     // Before the objects inside, which read the places eased here. Still scenes draw only one frame.
   }, -1);
 
-  const accent = (i: number) => projects[i].accent;
   return <>
     <color attach="background" args={[BACKGROUND]} />
     <fog attach="fog" args={[BACKGROUND, 10.5, 25]} />
@@ -183,9 +182,6 @@ function Scene({ position, beat, chapter, channel, stage, region, status, seen, 
     <group ref={(node) => { stations.current[1] = node; }}><Presence journey={eased} beat={easedBeat} clock={clock} reducedMotion={reducedMotion} /></group>
     <group ref={(node) => { stations.current[3] = node; }}><Territory journey={eased} step={easedChapter} channel={channel} clock={clock} sway={pointer} /></group>
     <group ref={(node) => { stations.current[4] = node; }}><Recognition journey={eased} step={easedStage} region={region} status={status} frame={seen} clock={clock} sway={pointer} reducedMotion={reducedMotion} /></group>
-    {installations.map((Installation, i) => <group key={projects[i + 4].id} ref={(node) => { stations.current[i + 5] = node; }}>
-      <Installation kit={kit} accent={accent(i + 4)} clock={clock} />
-    </group>)}
     <points ref={stars} frustumCulled={false}>
       <bufferGeometry><bufferAttribute attach="attributes-position" args={[drifting, 3]} /></bufferGeometry>
       <pointsMaterial color="#a9bddc" size={0.028} transparent opacity={0.6} sizeAttenuation depthWrite={false} />
