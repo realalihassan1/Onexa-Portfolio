@@ -2,7 +2,7 @@
 
 import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { Project } from "../projectsData";
-import { clamp, smooth } from "../shapes";
+import { clamp, smooth } from "../maths";
 import { A4, forms, holds, LAST, mark, parts, reports, strips, words, type Form } from "./story";
 
 export type AlayaHandle = {
@@ -29,7 +29,7 @@ function eyelid(closed: number) {
 }
 
 // Written out in full, because Tailwind only finds complete class names.
-const block = "absolute inset-x-5 bottom-[112px] flex flex-col justify-end sm:inset-x-8 lg:inset-x-auto lg:left-[5vw] lg:top-[92px] lg:justify-center [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[56px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[53%] [@media(max-height:519px)_and_(orientation:landscape)]:top-[80px] [@media(max-height:519px)_and_(orientation:landscape)]:justify-center";
+const block = "absolute inset-x-5 bottom-[var(--floor)] flex flex-col justify-end sm:inset-x-8 lg:inset-x-auto lg:left-[5vw] lg:top-[92px] lg:justify-center [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[56px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[53%] [@media(max-height:519px)_and_(orientation:landscape)]:top-[80px] [@media(max-height:519px)_and_(orientation:landscape)]:justify-center";
 const button = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 self-start rounded-[3px] bg-[#17385a] px-5 text-sm font-medium text-white transition-colors duration-300 hover:bg-[#0e2741]";
 const label = "text-[13px] font-medium text-[#355d78] lg:text-[15px]";
 
@@ -187,7 +187,7 @@ export default function AlayaStory({ ref, project, onStep, onExplore }: Props) {
               const on = current === i + 2;
               return (
                 <li key={part.title} className="border-t border-[#14263a]/15">
-                  <button type="button" onClick={() => onStep(i + 2)} aria-current={on ? "step" : undefined} className={`pointer-events-auto flex min-h-11 [@media(max-height:700px)_and_(orientation:portrait)]:min-h-9 w-full items-center gap-4 text-left text-[15px] font-medium tracking-[-.015em] transition-colors duration-300 lg:min-h-[52px] lg:text-[clamp(1.05rem,1.35vw,1.45rem)] [@media(max-height:519px)_and_(orientation:landscape)]:min-h-9 ${on ? "text-[#14263a]" : "text-[#566979] hover:text-[#14263a]"}`}>
+                  <button type="button" onClick={() => onStep(i + 2)} aria-current={on ? "step" : undefined} className={`pointer-events-auto flex min-h-11 short:min-h-9 w-full items-center gap-4 text-left text-[15px] font-medium tracking-[-.015em] transition-colors duration-300 lg:min-h-[52px] lg:text-[clamp(1.05rem,1.35vw,1.45rem)] [@media(max-height:519px)_and_(orientation:landscape)]:min-h-9 ${on ? "text-[#14263a]" : "text-[#566979] hover:text-[#14263a]"}`}>
                     <span className="font-mono text-xs font-normal">0{i + 1}</span>{part.title}
                   </button>
                   <div className={`grid transition-[grid-template-rows,opacity] duration-500 motion-reduce:transition-none ${on ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>

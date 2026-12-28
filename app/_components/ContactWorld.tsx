@@ -1,9 +1,9 @@
 "use client";
 
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { PerformanceMonitor } from "@react-three/drei";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
+import SceneCanvas from "./SceneCanvas";
 import { useSceneWarmup } from "./useSceneWarmup";
 import { getAdaptiveDpr } from "./useSceneVisibility";
 import { useStudioReflections, type StudioPanel } from "./useStudioReflections";
@@ -365,21 +365,7 @@ function Installation({ arrival, reducedMotion, engaged, onReady }: SceneProps) 
 }
 
 export default function ContactWorld({ active, ...scene }: Props) {
-  const [smoothEnough, setSmoothEnough] = useState(true);
-  const [ready, setReady] = useState(false);
-  const [lowest, highest] = getAdaptiveDpr();
-  return <Canvas
-    className="!absolute inset-0"
-    style={{ pointerEvents: "none", opacity: ready ? 1 : 0, transition: "opacity .7s ease-out" }}
-    dpr={smoothEnough ? [lowest, Math.min(highest, 1.25)] : lowest}
-    camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.5, far: 40 }}
-    // A still scene only needs drawing when something changes.
-    frameloop={!active || !ready ? "never" : scene.reducedMotion ? "demand" : "always"}
-    gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
-    onCreated={({ gl }) => { gl.transmissionResolutionScale = 0.6; }}
-  >
-    {/* Draw at a lower resolution on devices that cannot keep up. */}
-    <PerformanceMonitor onDecline={() => setSmoothEnough(false)} />
-    <Installation {...scene} onReady={() => setReady(true)} />
-  </Canvas>;
+  return <SceneCanvas active={active} still={scene.reducedMotion} onDemand sharpest={1.25} refraction={0.6} camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.5, far: 40 }} style={{ pointerEvents: "none" }}>
+    {(onReady) => <Installation {...scene} onReady={onReady} />}
+  </SceneCanvas>;
 }

@@ -1,3 +1,4 @@
+import { floorOf } from "../floor";
 import { businesses, CHOSEN, FINDINGS, LAST, NARROW, WIDE, type Box } from "./story";
 
 /** Works out where the eight records lie at each step, in pixels, and the areas around them. */
@@ -16,18 +17,18 @@ const ORDER = businesses.map((_, i) => i);
 export function arrange(W: number, H: number): Layout {
   const wide = W >= 1024, low = !wide && H < 520 && W > H, small = !wide && !low;
   const m = wide ? W * 0.05 : W >= 640 ? 32 : 20, full = W - 2 * m;
-  const top = wide ? 104 : low ? 76 : 86, bottom = H - (wide ? 132 : low ? 62 : 150);
+  const top = wide ? 104 : low ? 76 : 86, foot = floorOf(H) + 38, bottom = H - (wide ? 132 : low ? 62 : foot);
   const tall = bottom - top;
   // The part of a small screen kept for pictures: above the words, or to their right on a phone held sideways.
   const art: Box = low ? [W * 0.5, top, W * 0.5 - m, tall] : [m, top, full, H * (H < 700 ? 0.37 : 0.43)];
   // Steps with few words leave more room.
-  const roomy = (words: number): Box => (small ? [art[0], art[1], art[2], Math.min(H * 0.55, H - 246 - words)] : art);
+  const roomy = (words: number): Box => (small ? [art[0], art[1], art[2], Math.min(H * 0.55, H - 96 - foot - words)] : art);
   const plate = (box: Box, extra: Partial<Plate> = {}): Plate => ({ x: box[0], y: box[1], w: box[2], h: box[3], shown: 1, lit: 0, name: 1, sub: 0, ...extra });
   const hidden = { name: 0, sub: 0 };
   const plates: Plate[][] = [];
 
   // 0. Together, the eight records spell the name.
-  const word: Box = [0, wide ? top + 4 : low ? top : top + 6, W, wide ? Math.min(H * 0.48, W * 0.27) : low ? H * 0.2 : H * (H < 700 ? 0.25 : 0.31)];
+  const word: Box = [0, wide ? top + 4 : low ? top : top + 6, W, wide ? Math.min(H * 0.48, W * 0.27) : low ? H * 0.2 : H * (H < 620 ? 0.21 : H < 700 ? 0.25 : 0.31)];
   const slat = word[3] / 8;
   plates.push(ORDER.map((i) => plate([0, word[1] + slat * i, W, slat - Math.max(1.5, slat * 0.09)], hidden)));
 
@@ -65,7 +66,7 @@ export function arrange(W: number, H: number): Layout {
 
   // 5. The five become a list; the chosen one is lit by its button.
   const item = Math.min(50, H * 0.056);
-  const letter: Box = wide ? [W * 0.42, top, W * 0.53, tall] : [art[0], art[1] + 46, art[2], roomy(H < 700 ? 104 : 140)[3] - 46];
+  const letter: Box = wide ? [W * 0.42, top, W * 0.53, tall] : [art[0], art[1] + 46, art[2], roomy(W < 360 ? 118 : H < 700 ? 104 : 140)[3] - 46];
   const aside = (i: number, y: number) => plate([wide ? m : art[0], y, wide ? W * 0.28 : art[2] * 0.4, wide ? item - gap : 6], { ...hidden, shown: 0 });
   plates.push(ORDER.map((i) => {
     if (i >= CHOSEN) return aside(i, bottom + (i - CHOSEN) * 12);

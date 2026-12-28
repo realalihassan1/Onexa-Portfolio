@@ -4,7 +4,8 @@ import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { clamp, seeded, smooth, useBuilt } from "../shapes";
+import { clamp, seeded, smooth } from "../maths";
+import { useBuilt } from "../shapes";
 import { above, LAST, places, shots, type Shot } from "./story";
 
 type Props = {

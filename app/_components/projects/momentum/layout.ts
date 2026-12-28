@@ -1,4 +1,5 @@
-import { clamp } from "../shapes";
+import { floorOf } from "../floor";
+import { clamp } from "../maths";
 import { ANSWER, fields, FORM, NARROW, thumbnail, WIDE, type Box } from "./story";
 
 /** Works out where the sheet, the thirteen answers and the screens lie at each step, in pixels. */
@@ -28,7 +29,7 @@ export const onSheet = (sheet: Pose, i: number): Box => {
 export function arrange(W: number, H: number): Layout {
   const wide = W >= 1024, low = !wide && H < 520 && W > H;
   const m = wide ? W * 0.05 : W >= 640 ? 32 : 20;
-  const top = wide ? 104 : 88, bottom = H - (wide ? 124 : low ? 58 : 112);
+  const top = wide ? 104 : 88, bottom = H - (wide ? 124 : low ? 58 : floorOf(H));
   // The part of a small screen kept for pictures: above the words, or to their right on a phone held sideways.
   const art: Box = low ? [W * 0.5, 80, W * 0.5 - m, bottom - 80] : [m, top, W - 2 * m, H * (H < 700 ? 0.36 : 0.42)];
   const size = wide ? WIDE : NARROW, shape = size[0] / size[1];

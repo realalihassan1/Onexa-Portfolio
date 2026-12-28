@@ -3,7 +3,7 @@
 import { Newsreader } from "next/font/google";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type Ref } from "react";
 import type { Project } from "../projectsData";
-import { clamp, smooth } from "../shapes";
+import { clamp, smooth } from "../maths";
 import { arrange, tones, type Disc, type Layout } from "./layout";
 import { answer, concern, details, fields, form, FORM, journey, LAST, levels, light, parts, rings, screens, SHOT, words } from "./story";
 
@@ -30,8 +30,8 @@ const spoken = concern.flatMap((piece) => (typeof piece === "string" ? piece : p
 const phrases = concern.filter((piece) => typeof piece !== "string").sort((a, b) => a.detail - b.detail).map((piece) => piece.say.replace(/[.,]$/, ""));
 
 // Written out in full, because Tailwind only finds complete class names.
-const text = "absolute inset-x-5 bottom-[150px] sm:inset-x-8 lg:inset-x-auto [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[62px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[53%]";
-const title = "text-balance text-[clamp(1.6rem,7vw,2.7rem)] font-medium leading-[1.05] tracking-[-.04em] lg:text-[clamp(2.1rem,min(3.4vw,6.6svh),4.3rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.4rem]";
+const text = "absolute inset-x-5 bottom-[calc(var(--floor)+38px)] sm:inset-x-8 lg:inset-x-auto [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[62px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[53%]";
+const title = "text-balance short:text-[1.45rem] text-[clamp(1.6rem,7vw,2.7rem)] font-medium leading-[1.05] tracking-[-.04em] lg:text-[clamp(2.1rem,min(3.4vw,6.6svh),4.3rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.4rem]";
 const copy = "mt-3 max-w-[44ch] text-pretty text-[13px] leading-5 text-[var(--soft)] lg:mt-5 lg:text-[clamp(.95rem,1.1vw,1.15rem)] lg:leading-[1.65]";
 const note = "mt-2 max-w-[56ch] text-pretty text-xs leading-4 text-[var(--soft)] lg:mt-4 lg:text-[13px] lg:leading-5";
 const button = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 rounded-full px-6 text-sm font-medium transition-colors duration-300";
@@ -245,7 +245,7 @@ export default function MediguideStory({ ref, project, playing, reducedMotion, o
 
         {/* 1. A concern */}
         <div data-step="1" style={NIGHT} className="absolute inset-0">
-          <h4 data-line className="absolute bottom-[156px] left-5 text-[13px] text-[var(--soft)] sm:left-8 lg:bottom-[136px] lg:left-[5vw] lg:text-base [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[66px]">{words.example}</h4>
+          <h4 data-line className="absolute bottom-[calc(var(--floor)+44px)] left-5 text-[13px] text-[var(--soft)] sm:left-8 lg:bottom-[136px] lg:left-[5vw] lg:text-base [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[66px]">{words.example}</h4>
         </div>
 
         {/* 2. The same words, as details */}
@@ -308,7 +308,7 @@ export default function MediguideStory({ ref, project, playing, reducedMotion, o
         </div>
 
         {/* 6. The guidance */}
-        <div data-step="6" style={MORNING} className="absolute inset-x-5 bottom-[150px] top-[84px] flex flex-col items-center justify-center text-center sm:inset-x-8 lg:inset-x-[5vw] lg:bottom-[132px] lg:top-[104px] [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[60px] [@media(max-height:519px)_and_(orientation:landscape)]:top-[78px]">
+        <div data-step="6" style={MORNING} className="absolute inset-x-5 bottom-[calc(var(--floor)+38px)] top-[84px] flex flex-col items-center justify-center text-center sm:inset-x-8 lg:inset-x-[5vw] lg:bottom-[132px] lg:top-[104px] [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[60px] [@media(max-height:519px)_and_(orientation:landscape)]:top-[78px]">
           <h4 data-line className="text-[14px] text-[var(--soft)] lg:text-lg">{words.guide.title}</h4>
           <div data-line aria-live="polite" className="flex min-h-[9.4em] w-full flex-col items-center justify-center text-[clamp(1.55rem,7.2vw,2.6rem)] lg:min-h-[5.4em] lg:text-[clamp(2.2rem,min(3.7vw,7svh),4.8rem)] [@media(max-height:519px)_and_(orientation:landscape)]:min-h-[3.6em] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.5rem]">
             <p key={level} className="transition-opacity duration-700 starting:opacity-0 motion-reduce:transition-none"><span className={`${voice.className} mx-auto block max-w-[17ch] text-balance leading-[1.12] tracking-[-.025em] lg:max-w-[19ch] [@media(max-height:519px)_and_(orientation:landscape)]:max-w-[34ch]`}>{levels[level].says}</span>
@@ -367,8 +367,8 @@ export default function MediguideStory({ ref, project, playing, reducedMotion, o
           </div>
         </div>
 
-        <nav aria-label="Parts of MediGuide AI" style={{ ...phase, opacity: "var(--inside)" }} className="absolute inset-x-5 bottom-[104px] z-10 flex justify-between gap-x-3 sm:justify-center sm:gap-x-9 lg:bottom-[80px] [@media(max-height:519px)_and_(orientation:landscape)]:hidden">
-          {parts.map((item) => { const on = current >= item.at && current <= item.to; return <button key={item.name} type="button" onClick={() => onStep(item.at)} aria-current={on ? "step" : undefined} className={`pointer-events-auto flex min-h-9 items-center text-[12px] transition-colors duration-300 lg:text-[13px] ${on ? "text-[var(--mark)]" : "text-[var(--soft)] hover:text-[var(--ink)]"}`}>{item.name}</button>; })}
+        <nav aria-label="Parts of MediGuide AI" style={{ ...phase, opacity: "var(--inside)" }} className="absolute inset-x-5 bottom-[calc(var(--floor)-8px)] z-10 flex justify-between gap-x-3 sm:justify-center sm:gap-x-9 lg:bottom-[80px] [@media(max-height:519px)_and_(orientation:landscape)]:hidden">
+          {parts.map((item) => { const on = current >= item.at && current <= item.to; return <button key={item.name} type="button" onClick={() => onStep(item.at)} aria-current={on ? "step" : undefined} className={`pointer-events-auto relative flex min-h-9 items-center whitespace-nowrap text-[12px] max-[340px]:text-[11px] before:absolute before:-inset-x-2 before:-inset-y-1 transition-colors duration-300 lg:text-[13px] ${on ? "text-[var(--mark)]" : "text-[var(--soft)] hover:text-[var(--ink)]"}`}>{item.name}</button>; })}
         </nav>
       </div>
     </article>

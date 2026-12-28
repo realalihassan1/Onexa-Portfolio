@@ -1,4 +1,4 @@
-import { clamp } from "../shapes";
+import { clamp } from "../maths";
 
 /** Three scenes: 0 the financial world, 1 intelligence in action, 2 the final reveal. */
 export const LAST = 2;

@@ -2,7 +2,7 @@
 
 import { useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
 import type { Project } from "../projectsData";
-import { smooth } from "../shapes";
+import { smooth } from "../maths";
 import { channels, facts, LAST, outcomes, screens, stages, words, type Screen } from "./story";
 
 export type CuibexHandle = {
@@ -21,11 +21,11 @@ type Props = {
 };
 
 // Written out in full, because Tailwind only finds complete class names.
-const text = "absolute inset-x-5 bottom-[112px] sm:inset-x-8 lg:inset-x-auto [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[56px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[54%]";
-const title = "text-balance text-[clamp(1.5rem,6.6vw,2.4rem)] font-medium leading-[1.04] tracking-[-.04em] text-white lg:text-[clamp(2.1rem,min(3.5vw,6.4svh),4.3rem)] lg:leading-[1] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.35rem]";
+const text = "absolute inset-x-5 bottom-[var(--floor)] sm:inset-x-8 lg:inset-x-auto [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[56px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[54%]";
+const title = "text-balance short:text-[1.45rem] text-[clamp(1.5rem,6.6vw,2.4rem)] font-medium leading-[1.04] tracking-[-.04em] text-white lg:text-[clamp(2.1rem,min(3.5vw,6.4svh),4.3rem)] lg:leading-[1] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.35rem]";
 const copy = "mt-3 max-w-[46ch] text-pretty text-[13px] leading-5 text-[#b9c6d8] lg:mt-6 lg:text-[clamp(.95rem,1.1vw,1.15rem)] lg:leading-[1.65]";
 const primary = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 rounded-[6px] bg-[#f2c020] px-5 text-sm font-medium text-[#0b1a30] transition-colors duration-300 hover:bg-[#ffd84a]";
-const stacked = "max-lg:absolute max-lg:inset-x-5 max-lg:top-[142px] max-lg:flex max-lg:h-[calc(100svh-430px)] max-lg:min-h-[150px] max-lg:justify-end sm:max-lg:inset-x-8 [@media(max-height:519px)_and_(orientation:landscape)]:!left-[48%] [@media(max-height:519px)_and_(orientation:landscape)]:!top-[104px] [@media(max-height:519px)_and_(orientation:landscape)]:!h-[calc(100svh-168px)]";
+const stacked = "max-lg:absolute max-lg:inset-x-5 max-lg:top-[142px] max-lg:flex max-lg:h-[calc(100svh-318px-var(--floor))] short:top-[128px] max-lg:min-h-[150px] max-lg:justify-end sm:max-lg:inset-x-8 [@media(max-height:519px)_and_(orientation:landscape)]:!left-[48%] [@media(max-height:519px)_and_(orientation:landscape)]:!top-[104px] [@media(max-height:519px)_and_(orientation:landscape)]:!h-[calc(100svh-168px)]";
 
 /** How strongly each part of the screen is darkened at each step: all of the left, its upper part, the upper right, the bottom and the top. */
 const shade = [[0.85, 0, 0, 0, 0], [0, 1, 0, 0, 1], [0, 0, 1, 0, 1], [0, 1, 0, 0, 1], [0, 0, 0, 1, 1], [0, 0, 0, 1, 1], [0, 0, 1, 0, 1], [0, 1, 0, 0, 1], [0.35, 1, 0, 0, 1], [0.5, 0, 0, 0, 0.6]];

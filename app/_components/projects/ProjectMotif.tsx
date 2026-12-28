@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { faceDepth } from "./shapes";
+import { faceDepth } from "./maths";
 
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 /** Rounded, so the server and the browser print the same numbers. */

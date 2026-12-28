@@ -1,4 +1,5 @@
-import { clamp } from "../shapes";
+import { floorOf } from "../floor";
+import { clamp } from "../maths";
 import { LAST } from "./story";
 
 /** A circle: its centre, its radius and how much of it is seen. */
@@ -34,7 +35,7 @@ const around = (x: number, y: number, radii: number[], shown = 1): Disc[] => rad
 export function arrange(W: number, H: number, dot: [number, number, number]): Layout {
   const wide = W >= 1024, flat = !wide && H < 520 && W > H;
   const margin = wide ? W * 0.05 : W >= 640 ? 32 : 20;
-  const top = wide ? 104 : flat ? 86 : 84, foot = H - (wide ? 132 : flat ? 62 : 150);
+  const top = wide ? 104 : flat ? 86 : 84, foot = H - (wide ? 132 : flat ? 62 : floorOf(H) + 38);
   const short = !wide && !flat && H <= 700;
   /** On a phone the picture has the upper part of the screen and the words the lower one. */
   const half = flat ? foot : top + (foot - top) * (short ? 0.5 : W >= 640 ? 0.64 : 0.54);

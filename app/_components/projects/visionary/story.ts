@@ -38,6 +38,6 @@ type Shot = { at: [number, number]; scale: number; turn: number };
 /** How the face is framed in each beat. `at` runs from -1 to 1, left to right and bottom to top. */
 export const shots: Record<"desktop" | "stacked" | "sideways", [Shot, Shot, Shot]> = {
   desktop: [{ at: [0, 0.07], scale: 1.08, turn: 0 }, { at: [0.5, -0.1], scale: 2, turn: -0.2 }, { at: [0, 0.31], scale: 0.79, turn: 0 }],
-  stacked: [{ at: [0, 0.27], scale: 0.98, turn: 0 }, { at: [0.34, 0.5], scale: 1.22, turn: -0.16 }, { at: [0, 0.46], scale: 0.62, turn: 0 }],
+  stacked: [{ at: [0, 0.27], scale: 0.98, turn: 0 }, { at: [0.26, 0.62], scale: 0.92, turn: -0.16 }, { at: [0, 0.46], scale: 0.62, turn: 0 }],
   sideways: [{ at: [-0.5, -0.02], scale: 1.1, turn: 0.08 }, { at: [-0.62, 0], scale: 1.7, turn: 0.16 }, { at: [-0.77, 0.06], scale: 0.7, turn: 0.1 }],
 };

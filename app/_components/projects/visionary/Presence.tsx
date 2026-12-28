@@ -3,7 +3,8 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { clamp, smooth, useBuilt } from "../shapes";
+import { clamp, smooth } from "../maths";
+import { useBuilt } from "../shapes";
 import { media } from "./story";
 
 /** The recording and the portrait are 720 × 680 framings of the same view. */

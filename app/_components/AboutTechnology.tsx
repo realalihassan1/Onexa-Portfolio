@@ -1,11 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useReducedMotion } from "framer-motion";
+import { useStillness } from "./useStillness";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { about, opi, philosophy, technology, vision } from "./onexContent";
 import { beats, LENGTH, presenceAt, restAt, TECHNOLOGY_AT } from "./onexTimeline";
-import { hasWebGL, SceneBoundary } from "./Services";
+import { hasWebGL, SceneGuard } from "./webgl";
 import { useSceneVisibility } from "./useSceneVisibility";
 
 const OneXWorld = dynamic(() => import("./OneXWorld"), { ssr: false });
@@ -21,7 +21,7 @@ function StaticStage({ beat }: { beat: number }) {
   const stage = beat < 5 ? "orb" : beat < 7 ? "network" : "architecture";
   return (
     <div aria-hidden="true" className="absolute inset-0 flex items-start justify-center pt-24 opacity-45 lg:items-center lg:pt-0">
-      {beat === 0 && <p className="absolute inset-x-0 top-[24%] text-center text-[17vw] font-semibold leading-none tracking-[-.04em] text-[var(--cool-steel)]">ABOUT US</p>}
+      {beat === 0 && <p className="absolute inset-x-0 top-[12%] text-center text-[26vw] font-semibold leading-none tracking-[-.04em] text-[var(--cool-steel)] lg:top-[84px] lg:text-[min(27vw,50svh)]">ABOUT</p>}
       <svg viewBox="-110 -110 220 220" className="relative h-[42%] lg:h-[68%] lg:translate-x-[var(--stage-x)]" style={{ "--stage-x": `${STATIC_X[beat]}vw` } as CSSProperties} fill="none" stroke="#8995A8" strokeWidth=".8">
         {stage === "orb" && <><circle r="72" stroke="#E5EAF3" strokeWidth="1.5" />{turn(9, (a, i) => <ellipse key={a} rx="68" ry={18 + i * 5} stroke={i % 3 ? "#8995A8" : "#1677FF"} transform={`rotate(${a / 2})`} />)}</>}
         {stage === "network" && turn(14, (a, i) => <g key={a} transform={`rotate(${a})`}><path d={`M0 0Q${20 - i * 3} -40 ${i % 2 ? 24 : 6} ${-62 - (i % 4) * 11}`} /><circle cx={i % 2 ? 24 : 6} cy={-62 - (i % 4) * 11} r="2.4" fill="#1677FF" stroke="none" /></g>)}
@@ -39,7 +39,7 @@ const wash = "from-[var(--midnight-black)] to-transparent";
  * The scroll position alone decides how far the glass orb has become the architecture.
  */
 export default function AboutTechnology() {
-  const reducedMotion = Boolean(useReducedMotion());
+  const reducedMotion = useStillness();
   const scene = useSceneVisibility<HTMLDivElement>("about");
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -113,9 +113,9 @@ export default function AboutTechnology() {
           <div ref={scene.ref} className="absolute inset-0 z-0">
             {webgl === false && fallback}
             {webgl && scene.shouldRender && (
-              <SceneBoundary fallback={fallback}>
+              <SceneGuard fallback={fallback}>
                 <OneXWorld scroll={scroll} reducedMotion={reducedMotion} active={scene.visible} selected={selected} onSelect={setSelected} tags={tags} />
-              </SceneBoundary>
+              </SceneGuard>
             )}
             {/* Keeps the reading area calm where text sits below the scene. */}
             <div className={`pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t via-[var(--midnight-black)]/80 lg:h-[36%] lg:via-[var(--midnight-black)]/40 ${wash}`} />
@@ -124,19 +124,19 @@ export default function AboutTechnology() {
           <section aria-labelledby="about-title">
             <h2 id="about-title" className="sr-only">About Us</h2>
 
-            <article {...layer(0)} className={`${reading} lg:inset-x-[5vw] lg:bottom-14 lg:flex-row lg:items-end lg:justify-between lg:gap-12`}>
+            <article {...layer(0)} className={`${reading} lg:inset-x-[5vw] lg:bottom-14 lg:flex-row lg:items-end lg:justify-between`}>
               <div>
-                <h3 data-line className={`text-[clamp(1.9rem,8.4vw,3.25rem)] font-medium leading-[1.02] tracking-[-.035em] text-[var(--pure-white)] lg:text-[clamp(2.5rem,4.2vw,5rem)] ${shortTitle}`}>{about.title[0]}<br />{about.title[1]}</h3>
+                <h3 data-line className={`text-[clamp(1.9rem,8.4vw,3.25rem)] font-medium leading-[1.02] tracking-[-.035em] text-[var(--pure-white)] lg:text-[clamp(2.25rem,min(4.2vw,8svh),5.25rem)] ${shortTitle}`}>{about.title[0]}<br />{about.title[1].split(" ")[0]} <br className="hidden lg:inline" />{about.title[1].split(" ")[1]}</h3>
               </div>
-              <div data-line className="mt-4 max-w-md lg:mt-0">
+              <div data-line className="mt-4 max-w-md lg:mt-0 lg:w-[25vw] lg:max-w-[25rem]">
                 <p className={body}>{about.introduction}</p>
-                <p className={`mt-3 hidden sm:block [@media(max-height:719px)]:hidden ${body}`}>{about.approach}</p>
+                <p className={`mt-3 hidden sm:block lg:hidden xl:block [@media(max-height:719px)]:hidden ${body}`}>{about.approach}</p>
               </div>
             </article>
 
             {philosophy.principles.map((principle, i) => (
               <article key={principle.number} {...layer(i + 1)} className={`${reading} ${["lg:inset-y-0 lg:left-[5vw] lg:right-auto lg:w-[44vw] lg:justify-center", "lg:inset-y-0 lg:left-[52vw] lg:right-[5vw] lg:justify-center", "lg:inset-y-0 lg:left-[5vw] lg:right-auto lg:w-[60vw] lg:justify-end lg:pb-[12vh]"][i]}`}>
-                {i === 0 && <div className="mb-7 lg:mb-14 [@media(max-height:519px)_and_(orientation:landscape)]:hidden">
+                {i === 0 && <div className="mb-7 short:mb-4 lg:mb-14 [@media(max-height:519px)_and_(orientation:landscape)]:hidden">
                   <h3 data-line className="text-[1.375rem] font-medium leading-tight tracking-[-.025em] text-[var(--pure-white)] lg:text-[clamp(1.5rem,2vw,2.25rem)]">{philosophy.title}</h3>
                   <p data-line className={`mt-2 max-w-[46ch] lg:mt-3 lg:max-w-[40ch] ${body}`}>{philosophy.introduction}</p>
                 </div>}

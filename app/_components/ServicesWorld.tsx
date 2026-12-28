@@ -1,9 +1,9 @@
 "use client";
 
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { PerformanceMonitor } from "@react-three/drei";
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
+import SceneCanvas from "./SceneCanvas";
 import { createSculptureKit } from "./serviceMaterials";
 import { AutomationSculpture, ExperienceSculpture, LeadSculpture, SoftwareSculpture, SystemsSculpture } from "./ServiceSculptures";
 import { services } from "./servicesData";
@@ -284,9 +284,11 @@ function Exhibition({ position, reducedMotion, panelOpen, onSelect, onReady }: S
       const distance = (CAMERA_Z - BACKDROP_Z) / CAMERA_Z;
       const [width, height] = [layout.viewWidth * distance * 1.12, layout.viewHeight * distance * 1.12];
       const phone = layout.phone;
+      // On a phone held sideways the words take the left half, so the title stays behind the object on the right.
+      const flat = size.height < 520 && size.width > size.height;
       uniforms.uAspect.value = width / height;
-      uniforms.uCentre.value.set(0.5 + (view.layout.x * distance) / width * 0.35, 0.5 + (view.layout.y * distance) / height);
-      const textWidth = phone ? 0.86 : Math.min(0.62, 1.1 * (height / width));
+      uniforms.uCentre.value.set(0.5 + (view.layout.x * distance) / width * (flat ? 1 : 0.35), 0.5 + (view.layout.y * distance) / height);
+      const textWidth = flat ? 0.42 : phone ? 0.86 : Math.min(0.62, 1.1 * (height / width));
       uniforms.uTextSize.value.set(textWidth, (textWidth * uniforms.uAspect.value * 384) / 2048);
       uniforms.uTextStrength.value = THREE.MathUtils.lerp(0.85, 0.08, THREE.MathUtils.smoothstep(view.position, 0.1, 0.9));
       const index = THREE.MathUtils.clamp(Math.floor(view.position), 0, COUNT - 1);
@@ -323,19 +325,7 @@ function Exhibition({ position, reducedMotion, panelOpen, onSelect, onReady }: S
 }
 
 export default function ServicesWorld({ active, ...scene }: Props) {
-  const [smooth, setSmooth] = useState(true);
-  const [ready, setReady] = useState(false);
-  const [lowest, highest] = getAdaptiveDpr();
-  return <Canvas
-    className="!absolute inset-0"
-    style={{ touchAction: "pan-y", opacity: ready ? 1 : 0, transition: "opacity .7s ease-out" }}
-    dpr={smooth ? [lowest, Math.min(highest, 1.2)] : lowest}
-    camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.5, far: 60 }}
-    frameloop={active && ready ? "always" : "never"}
-    gl={{ alpha: false, antialias: true, powerPreference: "high-performance" }}
-  >
-    {/* Draw at a lower resolution on devices that cannot keep up. */}
-    <PerformanceMonitor onDecline={() => setSmooth(false)} />
-    <Exhibition {...scene} onReady={() => setReady(true)} />
-  </Canvas>;
+  return <SceneCanvas active={active} still={scene.reducedMotion} sharpest={1.2} camera={{ position: [0, 0, CAMERA_Z], fov: FOV, near: 0.5, far: 60 }} style={{ touchAction: "pan-y" }}>
+    {(onReady) => <Exhibition {...scene} onReady={onReady} />}
+  </SceneCanvas>;
 }

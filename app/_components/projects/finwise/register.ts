@@ -1,4 +1,4 @@
-import { clamp, smooth } from "../shapes";
+import { clamp, smooth } from "../maths";
 import { stops } from "./story";
 
 export const DRUMS = 10;

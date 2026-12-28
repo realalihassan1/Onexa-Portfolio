@@ -1,4 +1,4 @@
-import { clamp } from "../shapes";
+import { clamp } from "../maths";
 
 /** Steps: 0 the project, 1 the paperwork, 2 the upload, 3 the reading, 4 answers and headings, 5 the record, 6 the review, 7 Excel, 8 the conclusion. */
 export const LAST = 8;

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { seeded } from "../shapes";
+import { seeded } from "../maths";
 import { FACE } from "./faceData";
 
 const bytes = (text: string) => Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0)).buffer;

@@ -1,9 +1,11 @@
 "use client";
 
+import { floorOf } from "../floor";
+import { quietFor, REST } from "../../activity";
 import { Bodoni_Moda } from "next/font/google";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type PointerEvent, type Ref } from "react";
 import type { Project } from "../projectsData";
-import { clamp, smooth } from "../shapes";
+import { clamp, smooth } from "../maths";
 import { createRegister, DRUMS, start, turn, type Frame } from "./register";
 import { LAST, phases, shots, views, WIDE, words } from "./story";
 
@@ -29,18 +31,18 @@ const final = phases.length + 1;
 /** The wall of drums, the small register beside the software, and the frame of its screen. */
 function arrange(W: number, H: number) {
   const wide = W >= 1024, flat = !wide && H < 520 && W > H, short = !wide && !flat && H <= 700;
-  const margin = wide ? W * 0.05 : W >= 640 ? 32 : 20, top = wide ? 104 : flat ? 88 : 92, foot = H - (wide ? 116 : flat ? 62 : 118);
+  const margin = wide ? W * 0.05 : W >= 640 ? 32 : 20, top = wide ? 104 : flat ? 88 : 92, foot = H - (wide ? 116 : flat ? 62 : floorOf(H) + 6);
   const column = W / DRUMS, wall: Frame = { x: 0, y: 0, w: W, h: H, middle: wide ? H * 0.43 : flat ? H * 0.46 : H * 0.4, row: wide ? column * 1.16 : flat ? column * 0.96 : column * 1.5 };
   const w = wide ? W * 0.37 : flat ? W * 0.44 : W - margin * 2, row = wide ? Math.min(w * 0.128, (foot - top) * 0.115) : flat ? 40 : short ? 38 : Math.min(w * 0.128, 48);
   const h = row * (flat ? 3.2 : 3.7), y = wide ? top + (foot - top) * 0.27 : top;
   const small: Frame = { x: margin, y, w, h, middle: y + h / 2, row };
-  const sheet = wide ? [W * 0.46, 0, W * 0.49, 0] : flat ? [W * 0.52, top, W * 0.48 - margin, foot - top] : [margin, y + h + 14, w, short ? 118 : Math.min(w * 0.64, foot - y - h - (W >= 640 ? 226 : 204))];
+  const sheet = wide ? [W * 0.46, 0, W * 0.49, 0] : flat ? [W * 0.52, top, W * 0.48 - margin, foot - top] : [margin, y + h + 14, w, short ? Math.min(118, foot - y - h - 154) : Math.min(w * 0.64, foot - y - h - (W >= 640 ? 226 : 204))];
   if (wide) { sheet[3] = Math.min((sheet[2] * WIDE[1]) / WIDE[0], foot - top); sheet[1] = (top + foot - sheet[3]) / 2; }
   return { wall, small, sheet };
 }
 
 // Written out in full, because Tailwind only finds complete class names.
-const text = "absolute inset-x-5 bottom-[118px] sm:inset-x-8 lg:inset-x-auto lg:bottom-[116px] [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[62px]";
+const text = "absolute inset-x-5 bottom-[calc(var(--floor)+6px)] sm:inset-x-8 lg:inset-x-auto lg:bottom-[116px] [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[62px]";
 const copy = "text-pretty text-[13px] leading-5 text-[#a9bbb4] lg:text-[clamp(.95rem,1.1vw,1.15rem)] lg:leading-[1.65]";
 const button = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 border border-[#63c29b]/70 bg-[#0c1a1b]/80 px-5 text-sm font-medium text-[#ece7d8] transition-colors duration-300 hover:bg-[#63c29b] hover:text-[#06100d]";
 const Arrow = ({ down }: { down?: boolean }) => <span aria-hidden="true" className={`transition-transform duration-300 ${down ? "group-hover:translate-y-0.5" : "group-hover:translate-x-1"}`}>{down ? "↓" : "→"}</span>;
@@ -139,7 +141,7 @@ export default function FinwiseStory({ ref, project, playing, reducedMotion, onS
     let frame = 0, before = 0;
     const tick = (time: number) => {
       frame = requestAnimationFrame(tick);
-      if (time - before < 30) return;
+      if (time - before < 30 || quietFor(time) > REST) return;
       before = time;
       glow.current = ((time / 1000) * 2.1) % 26 - 8;
       draw();
@@ -188,7 +190,7 @@ export default function FinwiseStory({ ref, project, playing, reducedMotion, onS
           <h3 id={`project-${project.id}-name`} className="sr-only">{project.name}</h3>
           <div data-line aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[56%] bg-[linear-gradient(transparent,#060c0e_62%)] lg:h-[46%]" />
           <div className={`${text} lg:left-[5vw] lg:right-[5vw] lg:flex lg:items-end lg:justify-between lg:gap-[5vw]`}>
-            <p data-line className={`${engraved.className} text-[clamp(1.75rem,8vw,3rem)] leading-[1.1] tracking-[-.02em] lg:text-[clamp(2.4rem,min(3.9vw,7svh),4.8rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.4rem]`}>{words.opening.map((line) => <span key={line} className="block">{line} </span>)}</p>
+            <p data-line className={`${engraved.className} text-[clamp(1.5rem,8vw,3rem)] short:text-[1.6rem] max-[340px]:text-[1.45rem] leading-[1.1] tracking-[-.02em] lg:text-[clamp(2.4rem,min(3.9vw,7svh),4.8rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.4rem]`}>{words.opening.map((line) => <span key={line} className="block">{line} </span>)}</p>
             <div className="[@media(max-height:519px)_and_(orientation:landscape)]:absolute [@media(max-height:519px)_and_(orientation:landscape)]:bottom-0 [@media(max-height:519px)_and_(orientation:landscape)]:right-0">
               <p data-line className={`${copy} mt-3 max-w-[36ch] lg:mt-0 [@media(max-height:519px)_and_(orientation:landscape)]:hidden`}>{project.category}<span className="mt-1 block opacity-70">{project.classification}</span></p>
               <div data-line className="mt-5"><button type="button" onClick={() => onStep(1)} className={button}>See a month explained<Arrow down /></button></div>

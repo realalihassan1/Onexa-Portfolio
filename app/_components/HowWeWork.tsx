@@ -1,14 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useReducedMotion } from "framer-motion";
+import { useStillness } from "./useStillness";
 import { useLenis } from "lenis/react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { processSteps } from "./processSteps";
-import { hasWebGL, SceneBoundary } from "./Services";
+import { hasWebGL, SceneGuard } from "./webgl";
 import { useSceneVisibility } from "./useSceneVisibility";
+import { positionOf, useStageProgress } from "./useStageProgress";
 
 const WorkflowWorld = dynamic(() => import("./WorkflowWorld"), { ssr: false });
 
@@ -55,83 +54,56 @@ function StaticInstallation({ index }: { index: number }) {
 }
 
 export default function ProcessSection() {
-  const reducedMotion = Boolean(useReducedMotion());
+  const reducedMotion = useStillness();
   const scene = useSceneVisibility<HTMLDivElement>("process");
   const lenis = useLenis();
   const position = useRef(0);
   const activeRef = useRef(0);
-  const range = useRef<{ start: number; end: number } | null>(null);
+  const track = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const articles = useRef<(HTMLElement | null)[]>([]);
-  const track = useRef<HTMLSpanElement>(null);
+  const line = useRef<HTMLSpanElement>(null);
   const [active, setActive] = useState(0);
   const [webgl, setWebgl] = useState<boolean | null>(null);
 
   useEffect(() => { setWebgl(hasWebGL()); }, []);
 
-  useEffect(() => {
-    if (!stageRef.current) return;
-    gsap.registerPlugin(ScrollTrigger);
-
-    /** Moves the type with the camera: words rise into place on arrival and lift away on departure. */
-    const compose = (journey: number) => {
-      articles.current.forEach((article, i) => {
-        if (!article) return;
-        const offset = reducedMotion ? (Math.round(journey) === i ? 0 : 1) : journey - i;
-        const near = Math.abs(offset) < 0.5;
-        article.style.visibility = near ? "visible" : "hidden";
-        if (!near) return;
-        const direction = offset < 0 ? 1 : -1;
-        article.querySelectorAll<HTMLElement>("[data-word]").forEach((word, w) => {
-          const hidden = smooth((Math.abs(offset) - 0.05 - w * 0.025) / 0.27);
-          word.style.transform = `translate3d(0, ${direction * hidden * 112}%, 0)`;
-        });
-        article.querySelectorAll<HTMLElement>("[data-fade]").forEach((line, l) => {
-          const hidden = smooth((Math.abs(offset) - 0.04 - l * 0.02) / 0.24);
-          line.style.opacity = String(1 - hidden);
-          line.style.transform = `translate3d(0, ${direction * hidden * 22}px, 0)`;
-        });
+  /** Moves the type with the camera: words rise into place on arrival and lift away on departure. */
+  const compose = useCallback((journey: number) => {
+    articles.current.forEach((article, i) => {
+      if (!article) return;
+      const offset = reducedMotion ? (Math.round(journey) === i ? 0 : 1) : journey - i;
+      const near = Math.abs(offset) < 0.5;
+      article.style.visibility = near ? "visible" : "hidden";
+      if (!near) return;
+      const direction = offset < 0 ? 1 : -1;
+      article.querySelectorAll<HTMLElement>("[data-word]").forEach((word, w) => {
+        const hidden = smooth((Math.abs(offset) - 0.05 - w * 0.025) / 0.27);
+        word.style.transform = `translate3d(0, ${direction * hidden * 112}%, 0)`;
       });
-      if (track.current) track.current.style.transform = `scaleX(${journey / LAST})`;
-    };
-
-    const update = (trigger: ScrollTrigger) => {
-      range.current = { start: trigger.start, end: trigger.end };
-      position.current = toPosition(trigger.progress);
-      compose(position.current);
-      const index = Math.round(position.current);
-      if (index === activeRef.current) return;
-      activeRef.current = index;
-      setActive(index);
-    };
-
-    compose(position.current);
-    const context = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: stageRef.current,
-        start: "top top",
-        end: () => `+=${window.innerHeight * COUNT}`,
-        pin: stageRef.current,
-        pinSpacing: true,
-        refreshPriority: 1,
-        invalidateOnRefresh: true,
-        onUpdate: update,
-        onRefresh: update,
+      article.querySelectorAll<HTMLElement>("[data-fade]").forEach((line, l) => {
+        const hidden = smooth((Math.abs(offset) - 0.04 - l * 0.02) / 0.24);
+        line.style.opacity = String(1 - hidden);
+        line.style.transform = `translate3d(0, ${direction * hidden * 22}px, 0)`;
       });
-    }, stageRef);
-    // Services is also pinned and lazy-loads its ScrollTrigger. Refresh after its
-    // trigger is registered so this downstream pin measures the true document offset.
-    const refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 250);
-    return () => {
-      window.clearTimeout(refreshTimer);
-      context.revert();
-    };
+    });
+    if (line.current) line.current.style.transform = `scaleX(${journey / LAST})`;
   }, [reducedMotion]);
 
+  useEffect(() => { compose(position.current); }, [compose]);
+
+  useStageProgress(track, stageRef, (progress) => {
+    position.current = toPosition(progress);
+    compose(position.current);
+    const index = Math.round(position.current);
+    if (index === activeRef.current) return;
+    activeRef.current = index;
+    setActive(index);
+  });
+
   const goTo = useCallback((index: number) => {
-    if (!range.current) return;
-    const { start, end } = range.current;
-    const top = start + ((index + 0.5) / COUNT) * (end - start);
+    if (!track.current || !stageRef.current) return;
+    const top = positionOf(track.current, stageRef.current, (index + 0.5) / COUNT);
     if (lenis) lenis.scrollTo(top, { immediate: reducedMotion, duration: 1.6 });
     else window.scrollTo({ top });
   }, [lenis, reducedMotion]);
@@ -149,14 +121,15 @@ export default function ProcessSection() {
   const fallback = <StaticInstallation index={active} />;
 
   return (
-    <section id="process" aria-labelledby="process-title" className="relative overflow-x-clip bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
-      <div ref={stageRef} className="relative isolate h-[100svh] min-h-[340px] w-full overflow-hidden bg-[var(--midnight-black)]">
+    <section id="process" aria-labelledby="process-title" className="relative scroll-mt-[-5rem] overflow-x-clip bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
+      <div ref={track} style={{ height: `${(COUNT + 1) * 100}svh` }}>
+      <div ref={stageRef} className="sticky top-0 isolate h-[100svh] min-h-[340px] w-full overflow-hidden bg-[var(--midnight-black)]">
         <div ref={scene.ref} className="pointer-events-none absolute inset-0 z-0">
           {webgl === false && fallback}
           {webgl && scene.shouldRender && (
-            <SceneBoundary fallback={fallback}>
+            <SceneGuard fallback={fallback}>
               <WorkflowWorld position={position} reducedMotion={reducedMotion} active={scene.visible} />
-            </SceneBoundary>
+            </SceneGuard>
           )}
           {/* Keeps the reading area calm on stacked layouts, and settles the hall into the page. */}
           <div className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[var(--midnight-black)] via-[var(--midnight-black)]/85 to-transparent lg:h-[34%] lg:via-[var(--midnight-black)]/45" />
@@ -190,7 +163,7 @@ export default function ProcessSection() {
 
         <nav aria-label="Process steps" onKeyDown={onIndicatorKey} className={`absolute inset-x-5 bottom-5 z-20 sm:inset-x-8 lg:inset-x-[5vw] lg:bottom-8 [@media(max-height:519px)_and_(orientation:landscape)]:bottom-1`}>
           <div aria-hidden="true" className="absolute inset-x-[10%] top-[22px] h-px bg-white/15">
-            <span ref={track} className="block h-full origin-left scale-x-0 bg-[var(--electric-blue)]" />
+            <span ref={line} className="block h-full origin-left scale-x-0 bg-[var(--electric-blue)]" />
           </div>
           <ol className="relative grid grid-cols-5">
             {processSteps.map((step, index) => {
@@ -208,6 +181,7 @@ export default function ProcessSection() {
             })}
           </ol>
         </nav>
+      </div>
       </div>
 
       <p className="border-t border-white/[.07] px-5 py-8 text-[15px] text-white/60 sm:px-8 lg:px-[5vw]">Built with purpose. Delivered with precision.</p>

@@ -1,4 +1,4 @@
-import { clamp, seeded, smooth } from "../shapes";
+import { clamp, seeded, smooth } from "../maths";
 
 /** Every piece of knowledge is a short line, from the first document to the last letter. A segment is x1, y1, x2, y2 and its thickness. */
 type Segment = [number, number, number, number, number];

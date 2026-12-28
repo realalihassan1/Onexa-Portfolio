@@ -1,9 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useReducedMotion } from "framer-motion";
+import { useStillness } from "./useStillness";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { hasWebGL, SceneBoundary } from "./Services";
+import { hasWebGL, SceneGuard } from "./webgl";
 import { useSceneVisibility } from "./useSceneVisibility";
 
 const ContactWorld = dynamic(() => import("./ContactWorld"), { ssr: false });
@@ -99,7 +99,7 @@ function InquiryForm({ form, setForm, onClose }: { form: Inquiry; setForm: (form
         {status === "prepared" && <span className="text-[var(--metallic-silver)]">Your email app should now be open with your message. Press send there to reach us.</span>}
         {status === "copied" && <span className="text-[var(--metallic-silver)]">Copied. Paste it into an email to {CONTACT_EMAIL}.</span>}
         {status === "copy-failed" && <span className="text-[var(--metallic-silver)]">Copying was blocked by your browser. Please write to {CONTACT_EMAIL}.</span>}
-        {status !== "idle" && <> <button type="button" onClick={copy} className="inline-flex min-h-8 items-center text-[var(--metallic-silver)] underline decoration-white/30 underline-offset-4 hover:decoration-current">{status === "copied" ? "Copy again" : "Nothing opened? Copy your message"}</button></>}
+        {status !== "idle" && <> <button type="button" onClick={copy} className="inline-flex min-h-11 items-center text-[var(--metallic-silver)] underline decoration-white/30 underline-offset-4 hover:decoration-current">{status === "copied" ? "Copy again" : "Nothing opened? Copy your message"}</button></>}
       </div>
     </form>
   );
@@ -111,7 +111,7 @@ function Logo({ className }: { className: string }) {
 }
 
 export default function ContactSection() {
-  const reducedMotion = Boolean(useReducedMotion());
+  const reducedMotion = useStillness();
   const scene = useSceneVisibility<HTMLDivElement>("contact");
   const stage = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -146,31 +146,31 @@ export default function ContactSection() {
   // The menu lands 2px inside the section: at its exact edge, the 3D scene above would keep drawing too.
   return (
     <section id="contact" aria-labelledby="contact-title" className="relative scroll-mt-[calc(-5rem-2px)] overflow-hidden bg-[var(--midnight-black)] text-[var(--metallic-silver)]">
-      <div ref={stage} className="relative isolate lg:min-h-[100svh]">
+      <div ref={stage} className="relative isolate flat:min-h-[100svh] lg:min-h-[100svh]">
         {/* One continuous space: on wide screens it also runs behind the text. */}
-        <div ref={scene.ref} className="relative h-[54svh] min-h-[300px] w-full lg:absolute lg:inset-0 lg:h-auto">
+        <div ref={scene.ref} className="relative h-[54svh] min-h-[300px] w-full flat:absolute flat:inset-y-0 flat:left-0 flat:h-auto flat:w-1/2 lg:absolute lg:inset-0 lg:h-auto">
           {webgl === false && <StaticAperture />}
           {webgl && scene.shouldRender && (
-            <SceneBoundary fallback={<StaticAperture />}>
+            <SceneGuard fallback={<StaticAperture />}>
               <ContactWorld arrival={arrival} reducedMotion={reducedMotion} engaged={writing} active={scene.visible} />
-            </SceneBoundary>
+            </SceneGuard>
           )}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[var(--midnight-black)] to-transparent" />
         </div>
 
-        <div className="relative z-10 px-5 pb-14 pt-6 sm:px-8 lg:ml-auto lg:flex lg:min-h-[100svh] lg:w-[46%] lg:flex-col lg:justify-center lg:pb-12 lg:pl-0 lg:pr-[5vw] lg:pt-[100px]">
-          <h2 id="contact-title" className={writing ? "sr-only" : "text-[clamp(2.9rem,13vw,5rem)] font-medium leading-[.98] tracking-[-.045em] text-[var(--pure-white)] lg:text-[clamp(3.5rem,5.9vw,7rem)]"}>Let&apos;s build<br />what&apos;s next.</h2>
+        <div className="relative z-10 px-5 pb-14 pt-6 sm:px-8 flat:ml-[50%] flat:flex flat:min-h-[100svh] flat:flex-col flat:justify-center flat:pb-6 flat:pt-[84px] lg:ml-auto lg:flex lg:min-h-[100svh] lg:w-[46%] lg:flex-col lg:justify-center lg:pb-12 lg:pl-0 lg:pr-[5vw] lg:pt-[100px]">
+          <h2 id="contact-title" className={writing ? "sr-only" : "text-[clamp(2.9rem,13vw,5rem)] font-medium leading-[.98] tracking-[-.045em] text-[var(--pure-white)] flat:text-[2.5rem] lg:text-[clamp(3.5rem,5.9vw,7rem)]"}>Let&apos;s build<br />what&apos;s next.</h2>
 
           {writing ? <InquiryForm form={form} setForm={setForm} onClose={close} /> : (
             <div>
-              <p className="mt-6 max-w-[42ch] text-pretty text-base leading-7 text-[#aab5c7] lg:text-lg lg:leading-8">Have an idea, a challenge, or a vision? Let&apos;s talk about how we can bring it to life.</p>
+              <p className="mt-6 max-w-[42ch] text-pretty flat:mt-3 text-base leading-7 text-[#aab5c7] lg:text-lg lg:leading-8">Have an idea, a challenge, or a vision? Let&apos;s talk about how we can bring it to life.</p>
 
-              <div className="mt-8 lg:mt-10">
+              <div className="mt-8 flat:mt-3 lg:mt-10">
                 <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-h-11 items-center text-lg text-[var(--pure-white)] underline decoration-white/25 decoration-1 underline-offset-8 transition-colors hover:decoration-[var(--electric-blue)] sm:text-xl">{CONTACT_EMAIL}</a>
                 <p className="mt-1 text-[15px] text-[#aab5c7]">Pakistan · Working Worldwide</p>
               </div>
 
-              <button ref={opener} type="button" onClick={() => setWriting(true)} className={`${action} mt-8 w-full sm:w-auto lg:mt-10`}>Start a Conversation<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span></button>
+              <button ref={opener} type="button" onClick={() => setWriting(true)} className={`${action} mt-8 w-full sm:w-auto flat:mt-4 lg:mt-10`}>Start a Conversation<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span></button>
             </div>
           )}
         </div>

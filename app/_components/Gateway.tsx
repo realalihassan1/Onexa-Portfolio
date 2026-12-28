@@ -1,10 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useReducedMotion } from "framer-motion";
+import { useStillness } from "./useStillness";
 import { useLenis } from "lenis/react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { hasWebGL, SceneBoundary } from "./Services";
+import { hasWebGL, SceneGuard } from "./webgl";
 import { getSceneProgress, subscribePreparation, useSceneProgress, wantScene, type SceneId } from "./scenePreparation";
 import { useSceneVisibility } from "./useSceneVisibility";
 
@@ -48,7 +48,7 @@ function Arriving({ id, title }: { id: SceneId; title: string }) {
 
 /** Lets visitors choose where to go next, instead of scrolling through everything in order. */
 export default function Gateway() {
-  const reducedMotion = Boolean(useReducedMotion());
+  const reducedMotion = useStillness();
   const scene = useSceneVisibility<HTMLDivElement>("begin");
   const lenis = useLenis();
   const zone = useRef<HTMLDivElement>(null);
@@ -126,9 +126,9 @@ export default function Gateway() {
       <div className="relative isolate flex min-h-[100svh] flex-col overflow-hidden px-5 pb-6 pt-24 sm:px-8 sm:pb-10 lg:h-[100svh] lg:min-h-[620px] lg:px-[5vw] lg:pb-0 lg:pt-[clamp(104px,14svh,150px)] [@media(max-height:519px)_and_(orientation:landscape)]:pb-3 [@media(max-height:519px)_and_(orientation:landscape)]:pr-[50%] [@media(max-height:519px)_and_(orientation:landscape)]:pt-[78px]">
         <div ref={scene.ref} className="absolute inset-0 -z-10">
           {webgl && scene.shouldRender && (
-            <SceneBoundary fallback={null}>
+            <SceneGuard fallback={null}>
               <GatewayWorld choice={choice} leaving={leaving} zone={zone} reducedMotion={reducedMotion} active={scene.visible} />
-            </SceneBoundary>
+            </SceneGuard>
           )}
           {/* Joins the water to the dark above and below it. */}
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[22%] bg-gradient-to-b from-[var(--midnight-black)] to-transparent" />

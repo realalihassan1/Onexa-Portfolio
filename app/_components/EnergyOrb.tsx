@@ -1,10 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useStillness } from "./useStillness";
 import { CAMERA_DISTANCE, GLASS_OUTLINE, type GlassLink } from "./heroGlass";
-import { hasWebGL, SceneBoundary } from "./Services";
+import { onActivity, quietFor, REST } from "./activity";
+import { hasWebGL, SceneGuard } from "./webgl";
 import styles from "../OnexaOrb.module.css";
 
 const HeroGlassCore = dynamic(() => import("./HeroGlassCore"), { ssr: false });
@@ -45,10 +46,14 @@ export default function OnexaOrb({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const coreRef = useRef<HTMLDivElement>(null);
   const link = useRef<GlassLink>(null!);
-  const reducedMotion = Boolean(useReducedMotion());
-  const [glass, setGlass] = useState(false);
+  const reducedMotion = useStillness();
+  const [glass, setGlass] = useState<boolean | null>(null);
+  /** The glass orb cannot be shown, or kept failing. */
+  const filaments = glass === false;
 
   useEffect(() => { setGlass(hasWebGL()); }, []);
+
+  const withoutGlass = useCallback(() => setGlass(false), []);
 
   useEffect(() => {
     const poster = posterRef.current;
@@ -60,7 +65,6 @@ export default function OnexaOrb({
 
     /* The glass orb is a separate 3D layer under this canvas; see HeroGlassCore.
        Without WebGL it cannot be shown, so a globe of filaments is drawn here instead. */
-    const filaments = !hasWebGL();
     link.current ??= { live: false, invalidate: null, redraw: null };
     const shared = link.current;
 
@@ -211,6 +215,8 @@ export default function OnexaOrb({
     let glassAmount = 0;
     let lastTime = 0;
     let coreSize = 0;
+    /** What the glow last looked like. Around the glass it only changes with scrolling, so it is seldom redrawn. */
+    let drawn = "";
 
     const resize = () => {
       const r = poster.getBoundingClientRect();
@@ -219,6 +225,7 @@ export default function OnexaOrb({
       H = r.height;
       cv.width = Math.round(W * dpr);
       cv.height = Math.round(H * dpr);
+      drawn = "";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       R = Math.min(W * 0.265, H * 0.22);
       cx = W / 2;
@@ -282,6 +289,12 @@ export default function OnexaOrb({
       core.style.transform = `translate3d(${cx - glassEdge}px, ${cy - glassEdge}px, 0) scale(${(glassEdge * 2) / size})`;
       core.style.opacity = String(glassAmount);
       core.style.visibility = "visible";
+      poster.style.visibility = "";
+      shared.invalidate?.();
+
+      const look = [cx, cy, R, transition, glassAmount].map((value) => value.toFixed(2)).join();
+      if (!filaments && look === drawn) return;
+      drawn = look;
 
       ctx.globalCompositeOperation = "source-over";
       ctx.clearRect(0, 0, W, H);
@@ -293,8 +306,8 @@ export default function OnexaOrb({
       // The gradient must end where the filled circle does, or its rim shows as a hard edge.
       const halo = R * 1.66;
       const g = ctx.createRadialGradient(cx, cy, R * 0.6, cx, cy, halo);
-      g.addColorStop(0, "rgba(90,210,255,0)");
-      g.addColorStop(0.28, `rgba(90,210,255,${0.11 + transition * 0.06})`);
+      g.addColorStop(0, "rgba(110,170,255,0)");
+      g.addColorStop(0.28, `rgba(110,170,255,${0.11 + transition * 0.06})`);
       g.addColorStop(0.62, `rgba(22,119,255,${0.07 + transition * 0.035})`);
       g.addColorStop(0.82, `rgba(22,119,255,${0.024 + transition * 0.012})`);
       g.addColorStop(1, "rgba(22,119,255,0)");
@@ -352,7 +365,6 @@ export default function OnexaOrb({
         ctx.fill();
         ctx.globalCompositeOperation = "lighter";
       }
-      shared.invalidate?.();
 
       // stardust
       for (let si = 0; si < stars.length; si++) {
@@ -386,6 +398,7 @@ export default function OnexaOrb({
 
     const frame = (now: number) => {
       if (!running) return;
+      if (quietFor(now) > REST) { stop(); return; }
       const dt = prev ? Math.min(0.05, (now - prev) / 1000) : 0.016;
       prev = now;
       yaw += AUTO * dt;
@@ -430,7 +443,10 @@ export default function OnexaOrb({
         stop();
         // The canvas is fixed over the page: without this the last frame stays on top of later sections.
         ctx.clearRect(0, 0, W, H);
+        drawn = "";
         core.style.visibility = "hidden";
+        // Nor should the browser keep blending an empty full-screen layer.
+        poster.style.visibility = "hidden";
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -442,12 +458,14 @@ export default function OnexaOrb({
       else start();
     };
     document.addEventListener("visibilitychange", onDocumentVisibility);
+    const release = onActivity(start);
 
     if (reduce) draw(0);
     else start();
 
     return () => {
       stop();
+      release();
       shared.redraw = null;
       ro.disconnect();
       visibility.disconnect();
@@ -455,15 +473,15 @@ export default function OnexaOrb({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, []);
+  }, [filaments]);
 
   return (
     <div ref={posterRef} className={`${styles.poster} ${className}`}>
       <div ref={coreRef} aria-hidden="true" className={styles.core}>
         {glass && (
-          <SceneBoundary fallback={null}>
+          <SceneGuard fallback={null} onFail={withoutGlass}>
             <HeroGlassCore link={link} still={reducedMotion} />
-          </SceneBoundary>
+          </SceneGuard>
         )}
       </div>
       <canvas

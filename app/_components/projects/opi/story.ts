@@ -1,4 +1,4 @@
-import { clamp } from "../shapes";
+import { clamp } from "../maths";
 
 /** Three scenes: 0 fragmented knowledge, 1 one centralized intelligence, 2 intelligence for the organization. */
 export const LAST = 2;

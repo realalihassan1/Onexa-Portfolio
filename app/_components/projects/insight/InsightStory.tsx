@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { Project } from "../projectsData";
-import { clamp, smooth } from "../shapes";
+import { clamp, smooth } from "../maths";
 import { arrange, type Layout, type Plate } from "./layout";
 import { acts, adds, businesses, chores, CHOSEN, findings, FINDINGS, kinds, LAST, NARROW, pages, screens, WIDE, words, workflow, type Box, type Screen } from "./story";
 
@@ -31,8 +31,8 @@ const stateOf = (clock: number, i: number, run: Run) => { const p = passed(clock
 const total = (CHOSEN - 1) * PAUSE + PASS;
 
 // Written out in full, because Tailwind only finds complete class names.
-const text = "absolute inset-x-5 bottom-[150px] sm:inset-x-8 lg:inset-x-auto [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[62px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[53%]";
-const title = "text-balance text-[clamp(1.65rem,7.2vw,2.8rem)] font-medium leading-[1.03] tracking-[-.045em] lg:text-[clamp(2.3rem,min(3.9vw,7.4svh),4.9rem)] lg:leading-[1] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.45rem]";
+const text = "absolute inset-x-5 bottom-[calc(var(--floor)+38px)] sm:inset-x-8 lg:inset-x-auto [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[62px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[53%]";
+const title = "text-balance short:text-[1.45rem] text-[clamp(1.65rem,7.2vw,2.8rem)] font-medium leading-[1.03] tracking-[-.045em] lg:text-[clamp(2.3rem,min(3.9vw,7.4svh),4.9rem)] lg:leading-[1] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.45rem]";
 const copy = "mt-3 max-w-[44ch] text-pretty text-[13px] leading-5 text-[#a9b0b8] lg:mt-6 lg:text-[clamp(.95rem,1.1vw,1.15rem)] lg:leading-[1.65]";
 const note = "mt-2 max-w-[52ch] text-xs leading-4 text-[#929aa3] lg:mt-4 lg:text-[13px] lg:leading-5";
 const button = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 bg-[#ff8058] px-5 text-sm font-medium text-[#1c0d06] transition-colors duration-300 hover:bg-[#ffa182]";
@@ -250,7 +250,7 @@ export default function InsightStory({ ref, project, playing, reducedMotion, onS
             <svg viewBox="0 0 1000 176" preserveAspectRatio="none" className="absolute left-[var(--m)] h-[var(--word-h)] w-[calc(var(--word-w)-var(--m)*2)]" style={{ top: `calc(var(--slat) * ${-i})`, opacity: "var(--word)" }}><text x="-6" y="175" textLength="1010" lengthAdjust="spacingAndGlyphs" fontSize="246" fontWeight="600" fill="#f1eee8">INSIGHT</text></svg>
             <span className="absolute inset-0 flex items-center gap-x-4 px-2 lg:px-4" style={{ flexWrap: current === 1 || current === 0 ? "wrap" : "nowrap", alignContent: "center" }}>
               <span className="min-w-0 truncate text-[11px] font-medium leading-4 lg:text-[clamp(.8rem,1vw,1.05rem)] lg:leading-5" style={{ opacity: "var(--name)" }}>{current >= 5 && current <= 8 ? <><span className="lg:hidden">{item.short}</span><span className="max-lg:hidden">{item.name}</span></> : current === 2 || current === 3 ? (i ? "" : item.site) : item.name}</span>
-              {current !== 5 && current !== 6 && <span className={`min-w-0 text-[10px] leading-4 opacity-80 lg:text-[13px] ${current === 1 || current === 0 ? "w-full truncate" : "ml-auto shrink-0 text-right"}`} style={{ opacity: "var(--sub)" }}>
+              {current !== 5 && current !== 6 && <span className={`min-w-0 text-[11px] leading-4 opacity-80 lg:text-[13px] ${current === 1 || current === 0 ? "w-full truncate" : "ml-auto shrink-0 text-right"}`} style={{ opacity: "var(--sub)" }}>
                 {current === 3 || current === 4 ? <><span className={i < CHOSEN ? "lg:hidden" : "xl:hidden"}>{item.brief}</span><span className={i < CHOSEN ? "max-lg:hidden" : "max-xl:hidden"}>{item.reason}</span></> : second(i)}
               </span>}
             </span>
@@ -264,7 +264,7 @@ export default function InsightStory({ ref, project, playing, reducedMotion, onS
           <h3 id={`project-${project.id}-name`} className="sr-only">{project.name}</h3>
           <div className={`${text} lg:bottom-[132px] lg:left-[5vw] lg:right-[5vw] lg:grid lg:grid-cols-[1.35fr_1fr] lg:items-end lg:gap-[6vw]`}>
             <div>
-              <p data-line className="max-w-[19ch] text-balance text-[clamp(1.6rem,7.2vw,2.8rem)] font-medium leading-[1.05] tracking-[-.045em] lg:text-[clamp(2.2rem,min(3.7vw,6.6svh),4.6rem)] [@media(max-height:519px)_and_(orientation:landscape)]:mt-1 [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.35rem]">{words.line}</p>
+              <p data-line className="max-w-[19ch] text-balance short:max-w-none short:text-[1.35rem] text-[clamp(1.6rem,7.2vw,2.8rem)] font-medium leading-[1.05] tracking-[-.045em] lg:text-[clamp(2.2rem,min(3.7vw,6.6svh),4.6rem)] [@media(max-height:519px)_and_(orientation:landscape)]:mt-1 [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.35rem]">{words.line}</p>
             </div>
             <div>
               <p data-line className="mt-3 text-pretty text-[13px] leading-5 text-[#a9b0b8] lg:mt-0 lg:text-base lg:leading-7 [@media(max-height:519px)_and_(orientation:landscape)]:mt-1">{project.category}. <span className="[@media(max-height:519px)_and_(orientation:landscape)]:hidden">{words.idea}</span><span className="block">ONEXA CRM, {project.classification}</span></p>
@@ -338,7 +338,7 @@ export default function InsightStory({ ref, project, playing, reducedMotion, onS
               <p className="mt-2 max-lg:hidden lg:mt-[1.1em]">Would a short call to compare notes be useful?</p>
               <p className="mt-2 max-lg:hidden lg:mt-[1.1em] [@media(max-height:760px)]:hidden">Best regards,<br />ONEXA Team</p>
             </div>
-            <p className="flex gap-5 px-4 pb-2.5 text-[10px] text-[#4b5157] max-lg:[@media(max-height:700px)_and_(orientation:portrait)]:hidden lg:px-[5%] lg:pb-5 lg:text-[13px]"><span className="flex items-center gap-2"><span aria-hidden="true" className="h-3 w-4 bg-[#ffc9b5]" />{words.write.says}</span><span className="flex items-center gap-2"><span aria-hidden="true" className="h-3 w-4 border-b-2 border-[#c9481f]" />{words.write.fits}</span></p>
+            <p className="flex gap-5 px-4 pb-2.5 text-[11px] text-[#4b5157] max-lg:[@media(max-height:700px)_and_(orientation:portrait)]:hidden lg:px-[5%] lg:pb-5 lg:text-[13px]"><span className="flex items-center gap-2"><span aria-hidden="true" className="h-3 w-4 bg-[#ffc9b5]" />{words.write.says}</span><span className="flex items-center gap-2"><span aria-hidden="true" className="h-3 w-4 border-b-2 border-[#c9481f]" />{words.write.fits}</span></p>
           </div>
           <div className={`${text} lg:bottom-auto lg:left-[5vw] lg:top-[104px] lg:w-[31%]`}><h4 data-line className={title}>{words.write.title}</h4><p data-line className={copy}>{words.write.text}</p></div>
           {/* The buttons lie exactly on the records. */}
@@ -397,7 +397,7 @@ export default function InsightStory({ ref, project, playing, reducedMotion, onS
         <div data-step="10" className="absolute inset-0">
           <div data-fade="0.26" className="absolute overflow-hidden bg-[#eef4fb]" style={area("product")}>{screens.map((item, i) => <Capture key={item.name} screen={item.screen} shown={screen === i} />)}</div>
           <div className={`${text} lg:bottom-[132px] lg:left-[5vw] lg:top-[104px] lg:flex lg:w-[25%] lg:flex-col`}>
-            <h4 data-line className={`${title} max-lg:[@media(max-height:700px)_and_(orientation:portrait)]:!text-[1.3rem] lg:!text-[clamp(1.7rem,min(2.6vw,5svh),3.3rem)]`}>{words.product.title}</h4>
+            <h4 data-line className={`${title} max-sm:!text-[1.3rem] max-lg:[@media(max-height:700px)_and_(orientation:portrait)]:!text-[1.3rem] lg:!text-[clamp(1.7rem,min(2.6vw,5svh),3.3rem)]`}>{words.product.title}</h4>
             <div data-line role="group" aria-label="Screens of the software" className="mt-3 flex flex-wrap gap-x-4 lg:mt-auto lg:block [@media(max-height:519px)_and_(orientation:landscape)]:mt-1">
               {screens.map((item, i) => <button key={item.name} type="button" aria-pressed={screen === i} onClick={() => setScreen(i)} className={`${option} ${chosen(screen === i)} text-[13px] lg:block lg:w-full lg:text-base [@media(max-height:519px)_and_(orientation:landscape)]:!min-h-9`}>{item.name}</button>)}
             </div>
@@ -417,8 +417,8 @@ export default function InsightStory({ ref, project, playing, reducedMotion, onS
           </div>
         </div>
 
-        <nav aria-label="Parts of Insight" style={{ opacity: "var(--inside)" }} className="absolute inset-x-5 bottom-[104px] z-10 flex justify-between gap-x-4 sm:inset-x-8 sm:justify-start sm:gap-x-8 lg:inset-x-[5vw] lg:bottom-[80px] [@media(max-height:519px)_and_(orientation:landscape)]:hidden">
-          {acts.map((act) => { const on = current >= act.at && current <= act.to; return <button key={act.name} type="button" onClick={() => onStep(act.at)} aria-current={on ? "step" : undefined} className={`pointer-events-auto flex min-h-9 items-center text-[12px] transition-colors duration-300 lg:text-[13px] ${on ? "text-[#ff9a78]" : "text-[#a9b0b8] hover:text-[#f1eee8]"}`}>{act.name}</button>; })}
+        <nav aria-label="Parts of Insight" style={{ opacity: "var(--inside)" }} className="absolute inset-x-5 bottom-[calc(var(--floor)-8px)] z-10 flex justify-between gap-x-4 sm:inset-x-8 sm:justify-start sm:gap-x-8 lg:inset-x-[5vw] lg:bottom-[80px] [@media(max-height:519px)_and_(orientation:landscape)]:hidden">
+          {acts.map((act) => { const on = current >= act.at && current <= act.to; return <button key={act.name} type="button" onClick={() => onStep(act.at)} aria-current={on ? "step" : undefined} className={`pointer-events-auto relative flex min-h-9 items-center whitespace-nowrap text-[12px] max-[340px]:text-[11px] before:absolute before:-inset-x-2 before:-inset-y-1 transition-colors duration-300 lg:text-[13px] ${on ? "text-[#ff9a78]" : "text-[#a9b0b8] hover:text-[#f1eee8]"}`}>{act.name}</button>; })}
         </nav>
       </div>
     </article>

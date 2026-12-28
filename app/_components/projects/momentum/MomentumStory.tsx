@@ -2,7 +2,7 @@
 
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import type { Project } from "../projectsData";
-import { clamp, smooth } from "../shapes";
+import { clamp, smooth } from "../maths";
 import { arrange, onSheet, type Cell, type Pose } from "./layout";
 import { controls, copied, fields, FORM, grounds, groups, LAST, media, NARROW, SHEET, slip, upload, WIDE, words, workflow, type Box, type Screen } from "./story";
 
@@ -24,9 +24,9 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const blend = <T extends readonly number[]>(a: T, b: T, t: number) => a.map((value, i) => mix(value, b[i], t)) as unknown as T;
 
 // Written out in full, because Tailwind only finds complete class names.
-const text = "absolute inset-x-5 bottom-[112px] sm:inset-x-8 lg:inset-x-auto [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[58px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[56%]";
+const text = "absolute inset-x-5 bottom-[var(--floor)] sm:inset-x-8 lg:inset-x-auto [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[58px] [@media(max-height:519px)_and_(orientation:landscape)]:right-[56%]";
 const middle = "lg:bottom-[124px] lg:top-[104px] lg:flex lg:flex-col lg:justify-center";
-const title = "text-balance text-[clamp(1.75rem,7.8vw,2.9rem)] font-semibold leading-[1.02] tracking-[-.05em] lg:text-[clamp(2.5rem,min(4.3vw,8svh),5.4rem)] lg:leading-[.98] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.5rem]";
+const title = "text-balance short:text-[1.45rem] text-[clamp(1.75rem,7.8vw,2.9rem)] font-semibold leading-[1.02] tracking-[-.05em] lg:text-[clamp(2.5rem,min(4.3vw,8svh),5.4rem)] lg:leading-[.98] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.5rem]";
 const copy = "mt-3 max-w-[46ch] text-pretty text-[13px] leading-5 lg:mt-6 lg:text-[clamp(.95rem,1.1vw,1.15rem)] lg:leading-[1.65]";
 const note = "mt-3 text-xs leading-4 lg:mt-6 lg:text-[13px] lg:leading-5";
 const button = "pointer-events-auto group inline-flex min-h-[46px] items-center gap-3 bg-[#24508f] px-5 text-sm font-medium text-white transition-colors duration-300 hover:bg-[#1a3c6e]";
@@ -73,7 +73,7 @@ function Retyping({ playing, whole }: { playing: boolean; whole: boolean }) {
     return () => window.clearInterval(timer);
   }, [playing, whole]);
   const { rows, at } = typed(keys);
-  return <div aria-hidden="true" className="grid h-full grid-cols-[1.5fr_.9fr_1.4fr_.9fr] grid-rows-[repeat(6,1fr)] border-l border-t border-white/15 text-[10px] leading-tight text-[#f0ebe0] lg:text-[clamp(13px,1.05vw,18px)]">
+  return <div aria-hidden="true" className="grid h-full grid-cols-[1.5fr_.9fr_1.4fr_.9fr] grid-rows-[repeat(6,1fr)] border-l border-t border-white/15 text-[11px] leading-tight text-[#f0ebe0] lg:text-[clamp(13px,1.05vw,18px)]">
     {["Shop name", "Unit", "Business", "Status"].map((name) => <span key={name} className="flex items-center border-b border-r border-white/15 whitespace-nowrap bg-white/[.06] px-1 text-[#b5aea0] lg:px-4">{name}</span>)}
     {Array.from({ length: 20 }, (_, i) => {
       const value = rows[Math.floor(i / 4)]?.[i % 4] ?? "";
@@ -247,7 +247,7 @@ export default function MomentumStory({ ref, project, playing, reducedMotion, on
             {[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className={`absolute inset-x-0 h-px origin-left ${i < 3 ? "bg-[#22211e]/50" : "bg-[#22211e]/20"}`} style={{ top: i < 3 ? `calc(var(--head) * ${i})` : `calc(var(--head) * 2 + (100% - var(--head) * 2) * ${(i - 2) / 3})`, transform: "scaleX(var(--ruled))" }} />)}
             {[...fields, null].map((_, i) => <span key={i} className="absolute inset-y-0 w-px origin-top bg-[#22211e]/20" style={{ left: `${(fields.slice(0, i).reduce((sum, item) => sum + item.share, 0) / fields.reduce((sum, item) => sum + item.share, 0)) * 100}%`, transform: "scaleY(var(--ruled))" }} />)}
           </div>
-          <div ref={ledger} style={{ visibility: "hidden" }} className="absolute left-0 top-0 border-b border-[#22211e]/60 text-[10px] text-[#5f5a50] lg:text-xs">
+          <div ref={ledger} style={{ visibility: "hidden" }} className="absolute left-0 top-0 border-b border-[#22211e]/60 text-[11px] text-[#5f5a50] lg:text-xs">
             {[["Heading", "0"], ["On the form", "40%"], ["As data", "73%"]].map(([name, left]) => <span key={name} className="absolute top-1/2 -translate-y-1/2" style={{ left }}>{name}</span>)}
           </div>
           {fields.map((item, i) => <div key={item.label} ref={(node) => { cells.current[i] = node; }} style={{ visibility: "hidden" }} className="absolute left-0 top-0">
@@ -341,7 +341,7 @@ export default function MomentumStory({ ref, project, playing, reducedMotion, on
 
         {/* 8. The conclusion */}
         <div data-step="8" className="absolute inset-0">
-          <div className="absolute inset-x-5 bottom-[112px] top-[92px] flex flex-col justify-between sm:inset-x-8 lg:inset-x-[5vw] lg:bottom-[124px] lg:top-[116px] [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[58px] [@media(max-height:519px)_and_(orientation:landscape)]:top-[80px]">
+          <div className="absolute inset-x-5 bottom-[var(--floor)] top-[92px] flex flex-col justify-between sm:inset-x-8 lg:inset-x-[5vw] lg:bottom-[124px] lg:top-[116px] [@media(max-height:519px)_and_(orientation:landscape)]:bottom-[58px] [@media(max-height:519px)_and_(orientation:landscape)]:top-[80px]">
             <div className="lg:flex lg:items-start lg:justify-between lg:gap-[5vw]">
               <h4 data-line className="text-balance text-[clamp(2.6rem,12.6vw,5rem)] font-semibold leading-[.92] tracking-[-.06em] lg:max-w-[9.5ch] lg:text-[clamp(3.6rem,min(8vw,15svh),10rem)] [@media(max-height:519px)_and_(orientation:landscape)]:text-[1.9rem]">{words.end.title}</h4>
               <img data-line src={media.logo} alt="Momentum International" width={480} height={102} loading="lazy" className="mt-4 h-7 w-auto lg:mt-3 lg:h-11 [@media(max-height:519px)_and_(orientation:landscape)]:hidden" />
