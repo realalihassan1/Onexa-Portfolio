@@ -170,11 +170,12 @@ export default function AboutTechnology() {
               <div data-line className="mt-4 lg:mt-7">
                 <div role="group" aria-label="Technology categories" onFocus={revealTechnology} className="grid grid-cols-2 gap-x-4 border-t border-white/12 sm:grid-cols-3 lg:grid-cols-2">
                   {technology.categories.map((item, i) => (
-                    <button key={item.number} type="button" aria-pressed={i === selected} aria-controls="technology-detail" onClick={() => setSelected(i)}
+                    <button key={item.number} type="button" aria-pressed={i === selected} aria-controls="technology-detail" aria-describedby={`technology-${item.number}`} onClick={() => setSelected(i)}
                       className={`group relative flex min-h-11 items-center gap-3 border-b border-white/12 text-left text-sm transition-colors duration-300 lg:text-[15px] ${i === selected ? "text-[var(--pure-white)]" : "text-[var(--cool-steel)] hover:text-[var(--metallic-silver)]"}`}>
                       <span aria-hidden="true" className={`absolute inset-x-0 -bottom-px h-px origin-left bg-[var(--electric-blue)] transition-transform duration-500 ${i === selected ? "scale-x-100" : "scale-x-0"}`} />
                       <span aria-hidden="true" className={`font-mono text-xs ${i === selected ? "text-[var(--cyan-blue)]" : ""}`}>{item.number}</span>
                       {item.title}
+                      <span hidden id={`technology-${item.number}`}>{item.description} {item.tools.join(", ")}</span>
                     </button>
                   ))}
                 </div>

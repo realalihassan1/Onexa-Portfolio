@@ -100,7 +100,7 @@ export default function VisionaryStory({ project, beats, gaze, picture, onEnter,
         <div className="lg:absolute lg:bottom-0 lg:left-1/2 lg:w-[min(36vw,480px)] lg:-translate-x-1/2 lg:text-center">
           <div data-line className="lg:hidden">
             <div className={`flex h-[20svh] items-end [@media(max-height:519px)_and_(orientation:landscape)]:absolute [@media(max-height:519px)_and_(orientation:landscape)]:right-full [@media(max-height:519px)_and_(orientation:landscape)]:top-1/2 [@media(max-height:519px)_and_(orientation:landscape)]:mr-6 [@media(max-height:519px)_and_(orientation:landscape)]:h-[170px] [@media(max-height:519px)_and_(orientation:landscape)]:w-[24vw] [@media(max-height:519px)_and_(orientation:landscape)]:items-center [@media(max-height:519px)_and_(orientation:landscape)]:-translate-y-1/2`}>
-              <img src={panel.src} alt={panel.alt} width={panel.size[0]} height={panel.size[1]} className="h-auto max-h-full w-auto max-w-full object-contain object-left-bottom" />
+              <img src={panel.src} alt={panel.alt} width={panel.size[0]} height={panel.size[1]} loading="lazy" className="h-auto max-h-full w-auto max-w-full object-contain object-left-bottom" />
             </div>
             <div role="group" aria-label="Parts of the interface" className="pointer-events-auto mt-3 grid grid-cols-4 border-b border-white/15">
               {panels.map((item, i) => <button key={item.id} type="button" onClick={() => choose(i)} aria-pressed={i === chosen} className={`-mb-px min-h-11 border-b text-left text-[13px] transition-colors ${i === chosen ? "border-[#d2a650] text-[var(--pure-white)]" : "border-transparent text-[#98a4b8]"}`}>{item.tab}</button>)}

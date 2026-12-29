@@ -7,10 +7,15 @@ import OnexaIntro from "./_components/OnexaIntro";
 import ProcessSection from "./_components/HowWeWork";
 import ProjectUniverse from "./_components/projects/ProjectUniverse";
 import ServicesSection from "./_components/Services";
+import type { Metadata } from "next";
+import { homeStructuredData, openGraph } from "./siteInfo";
+
+export const metadata: Metadata = { alternates: { canonical: "/" }, openGraph: { ...openGraph, url: "/" } };
 
 export default function Home() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeStructuredData).replace(/</g, "\\u003c") }} />
       <OnexaIntro />
       <div aria-hidden="true" className="h-[100svh] w-full shrink-0" />
       <main id="main-content" tabIndex={-1}>
