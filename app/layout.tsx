@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Navigation from "./_components/Navigation";
 import SmoothScroll from "./_components/SmoothScroll";
+import { openGraph, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "./siteInfo";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 
@@ -16,14 +17,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ONEXA — One Vision. Next Generation.",
-  description: "We build intelligent systems, powerful software and next-generation digital experiences.",
-  openGraph: {
-    title: "ONEXA — One Vision. Next Generation.",
-    description: "AI, automation and software engineered for what comes next.",
-    siteName: "ONEXA",
-    type: "website",
-  },
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_TITLE, template: "%s | ONEXA" },
+  description: SITE_DESCRIPTION,
+  applicationName: "ONEXA",
+  openGraph,
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

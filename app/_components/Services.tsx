@@ -151,12 +151,14 @@ export default function ServicesSection() {
               const current = index === active;
               return (
                 <li key={item.number}>
-                  <button type="button" onClick={() => goTo(index)} aria-label={`${item.number}: ${item.title}`} aria-current={current ? "step" : undefined} className="group flex h-11 w-11 items-center justify-end gap-3 pr-3 lg:w-40">
+                  <button type="button" onClick={() => goTo(index)} aria-label={`${item.number}: ${item.title}`} aria-describedby={`service-${item.number}-summary`} aria-current={current ? "step" : undefined} className="group flex h-11 w-11 items-center justify-end gap-3 pr-3 lg:w-40">
                     <span className={`hidden text-[13px] transition-[opacity,transform] duration-300 lg:block ${panelOpen ? "opacity-0" : current ? "opacity-90" : "translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-60 group-focus-visible:translate-x-0 group-focus-visible:opacity-60"}`}>{item.label}</span>
                     <span aria-hidden="true" className={`relative block w-px overflow-hidden transition-[height,background-color] duration-500 ${current ? "h-9 bg-white/20" : "h-4 bg-white/35 group-hover:bg-white/70"}`}>
                       <span className={`absolute inset-0 origin-top transition-transform duration-500 ${current ? "scale-y-100" : "scale-y-0"}`} style={{ backgroundColor: item.accent }} />
                     </span>
                   </button>
+                  {/* Describes the button, and keeps all five services on the page while one is shown. */}
+                  <span hidden id={`service-${item.number}-summary`}>{item.title}: {item.summary} {item.detail}</span>
                 </li>
               );
             })}
