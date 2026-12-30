@@ -65,6 +65,7 @@ export default function ProjectDetail({ index, scroller, reducedMotion, onOpen, 
         {!projectMedia[project.media.main] && <ProjectMotif index={index} className="pointer-events-none absolute -right-[12%] -top-10 -z-10 h-[340px] opacity-[.13] sm:right-0 lg:h-[520px] lg:opacity-20" />}
         <h2 id="project-view-title" tabIndex={-1} className="max-w-[14ch] text-[clamp(2.6rem,8vw,7.5rem)] font-medium leading-[.94] tracking-[-.05em] text-[var(--pure-white)] outline-none">{project.name}</h2>
         <p className="mt-6 max-w-[42ch] text-base leading-7 text-[var(--metallic-silver)] lg:text-lg">{project.category}<span className="block text-[#aab5c7]">{project.classification}</span></p>
+        <a href={`/projects/${project.slug}`} className="group mt-4 inline-flex min-h-11 items-center gap-2.5 text-[15px] text-[var(--pure-white)] underline decoration-white/30 underline-offset-[6px] transition-colors hover:decoration-[var(--electric-blue)]">Read the case study<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span></a>
       </header>
 
       <MediaSlot name={project.media.main} project={index} drawing={false} className="lg:mx-auto lg:max-w-[calc(80svh*1.6)]" />

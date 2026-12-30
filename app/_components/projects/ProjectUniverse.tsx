@@ -363,8 +363,9 @@ export default function ProjectUniverse() {
 
       <div className="border-t border-white/[.07] px-5 py-7 sm:px-8 lg:px-[5vw]">
         <div className="flex flex-col gap-2 text-[15px] sm:flex-row sm:items-center sm:justify-between">
+          <a href="/projects" className="inline-flex min-h-11 items-center text-[var(--metallic-silver)] underline decoration-white/30 underline-offset-[6px] transition-colors hover:decoration-[var(--cyan-blue)] sm:order-2">Read the case studies</a>
           <p className="text-white/60">Have a project of your own?</p>
-          <a href="#contact" className="group inline-flex min-h-11 items-center gap-3 text-[var(--metallic-silver)] transition-colors hover:text-[var(--cyan-blue)]">Continue to Contact<span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></a>
+          <a href="#contact" className="group inline-flex min-h-11 items-center gap-3 text-[var(--metallic-silver)] transition-colors sm:order-3 hover:text-[var(--cyan-blue)]">Continue to Contact<span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></a>
         </div>
       </div>
 

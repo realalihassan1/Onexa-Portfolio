@@ -4,6 +4,8 @@ export type Classification = "Client Project" | "Example Project";
 
 export type Project = {
   id: string;
+  /** The address of its case study: /projects/<slug>. */
+  slug: string;
   number: string;
   name: string;
   category: string;
@@ -29,6 +31,7 @@ const slots = (name: string): Project["media"] => ({ main: `${name}-main`, detai
 export const projects: Project[] = [
   {
     id: "visionary",
+    slug: "onexa-visionary",
     number: "01",
     name: "ONEXA Visionary",
     category: "Multimodal Intelligent Personal Assistant",
@@ -45,6 +48,7 @@ export const projects: Project[] = [
   },
   {
     id: "alaya-eye-care",
+    slug: "alaya-eye-care",
     number: "02",
     name: "Alaya Eye Care",
     category: "Digital Clinical Documentation & Report Management System",
@@ -61,6 +65,7 @@ export const projects: Project[] = [
   },
   {
     id: "cuibex-crm",
+    slug: "cuibex-crm",
     number: "03",
     name: "CUIBEX CRM",
     category: "Intelligent Lead Discovery & Business Automation Platform",
@@ -77,6 +82,7 @@ export const projects: Project[] = [
   },
   {
     id: "face-recognition",
+    slug: "face-recognition",
     number: "04",
     name: "Face Recognition",
     category: "Computer Vision-Based Identity Recognition & Attendance System",
@@ -93,6 +99,7 @@ export const projects: Project[] = [
   },
   {
     id: "momentum-international",
+    slug: "momentum-international",
     number: "05",
     name: "Momentum International",
     category: "AI-Powered Data Digitization & Management Software",
@@ -109,6 +116,7 @@ export const projects: Project[] = [
   },
   {
     id: "insight",
+    slug: "insight-crm",
     number: "06",
     name: "Insight — ONEXA CRM",
     category: "Business Intelligence, Intelligent Prospecting & Automated Outreach Platform",
@@ -125,6 +133,7 @@ export const projects: Project[] = [
   },
   {
     id: "mediguide-ai",
+    slug: "mediguide-ai",
     number: "07",
     name: "MediGuide AI",
     category: "AI-Powered Healthcare Information & Symptom Assessment Platform",
@@ -142,6 +151,7 @@ export const projects: Project[] = [
   },
   {
     id: "finwise-ai",
+    slug: "finwise-ai",
     number: "08",
     name: "FinWise AI",
     category: "Intelligent Financial Information & Analysis Platform",
@@ -159,6 +169,7 @@ export const projects: Project[] = [
   },
   {
     id: "opi",
+    slug: "onexa-personalized-intelligence",
     number: "09",
     name: "OPI",
     category: "Enterprise Knowledge Intelligence Platform",
