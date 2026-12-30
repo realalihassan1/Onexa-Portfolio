@@ -50,7 +50,10 @@ export default function ServicePanel({ service, reducedMotion, onClose, ref }: P
           ))}
         </div>
 
-        <a href="#contact" onClick={onClose} className="button button-primary mt-6">Discuss your project <span aria-hidden="true">↗</span></a>
+        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+          <a href="#contact" onClick={onClose} className="button button-primary">Discuss your project <span aria-hidden="true">↗</span></a>
+          <a href={service.page} className="inline-flex min-h-11 items-center text-sm text-[var(--pure-white)] underline decoration-white/30 underline-offset-[6px] transition-colors hover:decoration-current">{service.page === "/services" ? "See all services" : "More about this service"}</a>
+        </div>
       </div>
     </motion.div>
   );

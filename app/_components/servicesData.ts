@@ -8,6 +8,8 @@ export type Service = {
   capabilities: string[];
   deliverables: string[];
   accent: string;
+  /** The page that says more about it. */
+  page: string;
 };
 
 export const services: Service[] = [
@@ -20,6 +22,7 @@ export const services: Service[] = [
     capabilities: ["Workflow automation", "AI-assisted processing", "Tool and API integration", "Repetitive task removal"],
     deliverables: ["Process map", "Working automations", "Handover documentation"],
     accent: "#00A8FF",
+    page: "/services/ai-automation",
   },
   {
     number: "02",
@@ -30,6 +33,7 @@ export const services: Service[] = [
     capabilities: ["Application development", "System architecture", "API development", "Database design"],
     deliverables: ["Technical plan", "Tested application", "Source code and documentation"],
     accent: "#FFB45C",
+    page: "/services/custom-software-development",
   },
   {
     number: "03",
@@ -40,6 +44,7 @@ export const services: Service[] = [
     capabilities: ["Website design and build", "Interactive platforms", "3D and motion design", "Responsive, accessible interfaces"],
     deliverables: ["Interface design", "Production website", "Launch support"],
     accent: "#A79BFF",
+    page: "/services",
   },
   {
     number: "04",
@@ -50,6 +55,7 @@ export const services: Service[] = [
     capabilities: ["Operations systems", "Process improvement", "Internal tools and dashboards", "System integration"],
     deliverables: ["Requirements review", "Configured business system", "Team onboarding guide"],
     accent: "#1677FF",
+    page: "/services/business-process-automation",
   },
   {
     number: "05",
@@ -60,5 +66,6 @@ export const services: Service[] = [
     capabilities: ["Prospect research", "Lead qualification", "Automated outreach", "CRM integration"],
     deliverables: ["Lead generation workflow", "Outreach templates", "CRM connection"],
     accent: "#4FE3D0",
+    page: "/services/crm-development",
   },
 ];
