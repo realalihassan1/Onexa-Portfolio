@@ -1,9 +1,11 @@
 /** Copy for About Us and Technology. Wording comes from the previous sections; see each note for its source. */
 
+import { company } from "../company";
+
 export const about = {
   title: ["One Vision.", "Multiple Possibilities."],
-  introduction: "ONEXA is a technology-driven creative company focused on building digital experiences, intelligent solutions, and software that makes a difference.",
-  approach: "We bring creativity, engineering, and artificial intelligence together to help businesses transform ideas into meaningful digital products.",
+  introduction: company.positioning,
+  approach: company.location,
 };
 
 export const philosophy = {
@@ -19,7 +21,7 @@ export const philosophy = {
 export const opi = {
   name: "OPI",
   fullName: "ONEXA Personalized Intelligence",
-  description: "Our vision for personalized intelligence: bringing AI capabilities, intelligent workflows and automation together to create smarter, more connected digital experiences.",
+  description: "The intelligence and reasoning behind ONEXA solutions: a framework that supports business logic and decisions, and can be integrated into a client’s own workflow.",
 };
 
 /** The company vision, told one sentence at a time while the orb becomes the architecture. */

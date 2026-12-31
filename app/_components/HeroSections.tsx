@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { company } from "../company";
 import { useStillness } from "./useStillness";
 
 export default function Hero() {
@@ -16,7 +17,7 @@ export default function Hero() {
           Build<br /><span className="text-[#a8c7ec]">around</span> you.
         </h1>
         <p className="mx-auto mt-6 max-w-[42ch] text-balance flat:mx-0 flat:mt-3 flat:text-[15px] flat:leading-6 text-base leading-7 text-[#aab5c7] lg:mx-0 lg:mt-7 lg:text-lg lg:leading-8">
-          We build intelligent systems, powerful software and <span className="whitespace-nowrap">next-generation</span> digital experiences.
+          {company.positioning}
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3 flat:mt-4 flat:justify-start lg:justify-start">
           <a href="#services" className="button button-primary group">

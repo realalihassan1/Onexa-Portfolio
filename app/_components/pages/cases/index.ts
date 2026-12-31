@@ -19,5 +19,5 @@ export const cases: Record<string, CaseStudy> = {
   "insight-crm": insight,
   "mediguide-ai": mediguide,
   "finwise-ai": finwise,
-  "onexa-personalized-intelligence": opi,
+  opi,
 };

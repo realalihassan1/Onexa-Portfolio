@@ -1,5 +1,6 @@
 
 import AboutTechnology from "./_components/AboutTechnology";
+import CompanyBrief from "./_components/CompanyBrief";
 import ContactSection from "./_components/ContactLast";
 import Gateway from "./_components/Gateway";
 import HeroSections from "./_components/HeroSections";
@@ -26,6 +27,7 @@ export default function Home() {
         <ProcessSection />
         <AboutTechnology />
         <ProjectUniverse />
+        <CompanyBrief />
         <ContactSection />
       </main>
     </>

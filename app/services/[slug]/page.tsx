@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { articles } from "../../_components/pages/articles";
 import { grounds } from "../../_components/pages/grounds";
-import { Breadcrumbs, edge, JsonLd, onGround, PageEnd, Pairs, Picture, Points, Prose, Section, title } from "../../_components/pages/parts";
+import { Breadcrumbs, edge, JsonLd, large, onGround, PageEnd, Pairs, Picture, Points, Prose, Section, textLink, title } from "../../_components/pages/parts";
+import Chapter from "../../_components/pages/stage/Chapter";
+import { serviceExhibits } from "../../_components/pages/stage/exhibits";
+import ScrollStage from "../../_components/pages/stage/ScrollStage";
 import { serviceBySlug, serviceList } from "../../_components/pages/serviceList";
 import { servicePages, type Example } from "../../_components/pages/services";
+import StaticCrystal from "../../_components/StaticCrystal";
 import { projects } from "../../_components/projects/projectsData";
 import { organization, organizationNode, pageMetadata, pageStructuredData, SITE_URL } from "../../siteInfo";
 
@@ -72,25 +77,34 @@ export default async function ServicePage(props: Props) {
         { "@type": "Service", "@id": `${SITE_URL}${path}#service`, name: service.name, serviceType: service.name, url: SITE_URL + path, description: page.description, provider: organization },
       )} />
       <main id="main-content" tabIndex={-1}>
-        <div className={edge}>
-          <header className="pb-14 pt-[104px] lg:pb-24 lg:pt-[124px]">
+        <ScrollStage phone="opening" stops={[
+          { exhibit: serviceExhibits[service.slug], at: [0.52, 0], size: 0.8 },
+          { exhibit: serviceExhibits[service.slug], at: [-0.52, 0], size: 0.72, turn: 0.9 },
+          { exhibit: serviceExhibits[service.slug], at: [0.54, 0], size: 0.72, turn: 2.1 },
+        ]} fallback={<StaticCrystal accent="#1677FF" className="inset-x-0 bottom-4 top-20" />}>
+          <header data-stop="" className={`pb-14 md:flex md:min-h-[100svh] md:flex-col md:pb-20 md:pt-[104px] ${edge}`}>
             <Breadcrumbs parent={{ name: "Services", path: "/services" }} name={service.name} />
-            <h1 className={`${title} mt-8 max-w-[13ch] text-[clamp(2.7rem,7.4vw,7.4rem)] text-[var(--pure-white)] lg:mt-14`}>{service.name}</h1>
-            <p className="mt-6 max-w-[40ch] text-pretty text-lg leading-[1.55] text-[#b7c1d2] lg:ml-[calc((100%+4rem)/3)] lg:mt-10 lg:text-[1.5rem]">{page.lede}</p>
+            <div className="mt-4 md:my-auto md:w-[52%]">
+              <h1 className={`${title} text-[clamp(2.7rem,6.2vw,6.6rem)] text-[var(--pure-white)]`}>{service.name}</h1>
+              <p className="mt-6 max-w-[34ch] text-pretty text-lg leading-[1.55] text-[#b7c1d2] lg:mt-8 lg:text-[1.4rem]">{page.lede}</p>
+            </div>
           </header>
-          <Section name="What it involves"><Prose>{page.about.map((text) => <p key={text}>{text}</p>)}</Prose></Section>
-          <Section name={page.problems.name}><Points items={page.problems.items} /></Section>
+          <Chapter side="right" tall={false} labelledBy="involves-title"><h2 id="involves-title" className={large}>What it involves</h2><div className="mt-6"><Prose>{page.about.map((text) => <p key={text}>{text}</p>)}</Prose></div></Chapter>
+          <Chapter tall={false} labelledBy="problems-title"><h2 id="problems-title" className={`${large} mb-8`}>{page.problems.name}</h2><Points items={page.problems.items} /></Chapter>
+        </ScrollStage>
+
+        <div className={edge}>
           <Section name={page.example.name} wide><Worked example={page.example} /></Section>
         </div>
 
-        <section aria-labelledby="proof-title" style={onGround(grounds[shown.id])} className={`group relative overflow-hidden pt-12 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16 lg:pt-24 ${edge}`}>
+        <section aria-labelledby="proof-title" style={onGround(grounds[shown.id])} className={`group relative overflow-clip pt-12 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16 lg:pt-24 ${edge}`}>
           <div className="pb-10 lg:pb-24">
             <p className="text-sm text-[var(--soft)]">A project that shows it</p>
             <h2 id="proof-title" className="mt-4 max-w-[12ch] text-balance text-[clamp(2.1rem,4vw,4rem)] font-medium leading-[.98] tracking-[-.04em]"><Link href={`/projects/${shown.slug}`} className="after:absolute after:inset-0 after:z-10 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-4 focus-visible:after:outline-current">{shown.name}</Link></h2>
             <p className="mt-5 max-w-[38ch] text-pretty leading-7 text-[var(--soft)] lg:text-[17px]">{page.proof.line}</p>
             <p aria-hidden="true" className="mt-6 inline-flex items-center gap-2.5 border-b border-[var(--line)] pb-1 font-medium">Read the case study<span className="transition-transform duration-300 group-hover:translate-x-1">→</span></p>
           </div>
-          <Picture shot={page.proof.shot} className="self-end rounded-t-[3px] shadow-[0_0_44px_-12px_rgb(0_0_0/.45)]" />
+          <div className="screen-arrive self-end"><Picture shot={page.proof.shot} className=" rounded-t-[3px] shadow-[0_0_44px_-12px_rgb(0_0_0/.45)]" /></div>
         </section>
 
         <div className={edge}>
@@ -104,6 +118,7 @@ export default async function ServicePage(props: Props) {
               {page.more.map(([slug, line]) => <li key={slug} className="group relative border-b border-white/12 py-5"><Link href={`/projects/${slug}`} className="flex items-baseline justify-between gap-6 text-lg font-medium text-[var(--pure-white)] after:absolute after:inset-0">{project(slug).name}<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span></Link><p className="mt-1 max-w-[60ch] text-pretty leading-7 text-[#b7c1d2]">{line}</p></li>)}
             </ul>
             <p className="mt-8 leading-7 text-[#b7c1d2]">{page.instead.text} <Link href={`/services/${other.slug}`} className="text-[var(--pure-white)] underline decoration-white/30 underline-offset-[6px] hover:decoration-[var(--cyan-blue)]">{other.name}</Link> may be the better start.</p>
+            {articles.filter((article) => article.services.includes(service.slug)).map((article) => <p key={article.slug} className="mt-2"><Link href={`/articles/${article.slug}`} className={textLink}>Article: {article.heading}</Link></p>)}
           </Section>
         </div>
         <PageEnd {...page.contact} subject={`${service.name} inquiry`} />

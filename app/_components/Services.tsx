@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useStillness } from "./useStillness";
@@ -9,6 +10,7 @@ import { hasWebGL, SceneGuard } from "./webgl";
 import ServicePanel from "./ServicePanel";
 import { services } from "./servicesData";
 import { useSceneVisibility } from "./useSceneVisibility";
+import StaticCrystal from "./StaticCrystal";
 import { positionOf, useStageProgress } from "./useStageProgress";
 
 const ServicesWorld = dynamic(() => import("./ServicesWorld"), { ssr: false });
@@ -21,24 +23,6 @@ function toPosition(progress: number) {
   const index = Math.floor(raw);
   const t = Math.min(1, Math.max(0, (raw - index - 0.2) / 0.6));
   return index + t * t * t * (t * (t * 6 - 15) + 10);
-}
-
-/** A still, drawn crystal for browsers without WebGL. */
-function StaticCrystal({ accent }: { accent: string }) {
-  return (
-    <div aria-hidden="true" className="absolute inset-x-0 bottom-[262px] top-20 flex items-center justify-center">
-      <svg viewBox="0 0 200 320" className="h-full max-h-[440px]">
-        <defs><linearGradient id="service-crystal" x1="0" y1="0" x2="1" y2="1"><stop stopColor={accent} /><stop offset=".55" stopColor="#1677FF" /><stop offset="1" stopColor="#101725" /></linearGradient></defs>
-        <path d="M82 0 24 84 0 176 26 184Z" fill="#E5EAF3" />
-        <path d="M82 0 26 184 38 270 132 270 170 240 134 66Z" fill="#04060b" />
-        <path d="M82 0 134 66 152 54 104 8Z" fill="#3a4356" />
-        <path d="M152 54 134 66 118 160 176 218 198 150Z" fill="url(#service-crystal)" />
-        <path d="M0 176 26 184 38 270Z" fill="#49546a" />
-        <path d="M118 160 176 218 170 240 132 270Z" fill="#0c1220" />
-        <path d="M38 270 132 270 100 320Z" fill="#171E2C" />
-      </svg>
-    </div>
-  );
 }
 
 export default function ServicesSection() {
@@ -169,6 +153,10 @@ export default function ServicesSection() {
           {panelOpen && <ServicePanel key={service.number} ref={panel} service={service} reducedMotion={reducedMotion} onClose={closePanel} />}
         </AnimatePresence>
       </div>
+      </div>
+      <div className="flex flex-col gap-2 border-t border-white/[.07] px-5 py-7 text-[15px] sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-[5vw]">
+        <p className="text-white/60">Ten services, each with its own example.</p>
+        <Link href="/services" className="group inline-flex min-h-11 items-center gap-3 text-[var(--metallic-silver)] transition-colors hover:text-[var(--cyan-blue)]">See all services<span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></Link>
       </div>
     </section>
   );

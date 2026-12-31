@@ -14,6 +14,8 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  // Only small labels deep in the home page use it.
+  preload: false,
 });
 
 export const metadata: Metadata = {

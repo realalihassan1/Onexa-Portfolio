@@ -11,6 +11,11 @@ export const visionary: CaseStudy = {
   lede: "A desktop assistant you talk to, with your files and commands in the same window.",
   opening: <Picture first shot={{ src: "/projects/visionary/interface.webp", size: [1048, 655], alt: "ONEXA Visionary: system gauges and status on the left, and a face made of points and lines, listening" }} className="rounded-[3px]" />,
   facts: [["Made by", "ONEXA"], ["Type", "Example project"], ["Runs on", "Windows desktop"], ["Voice engine", "Google Gemini Live"]],
+  flow: { name: "From a spoken question to a spoken answer", steps: [
+    ["person", "You speak", "Or type, or add a file."],
+    ["ai", "Gemini Live listens", "While you are still speaking."],
+    ["result", "The answer is spoken", "And can be interrupted at any time."],
+  ] },
   body: <>
     <Section name="Talking and working happen in different windows">
       <Prose>
@@ -51,7 +56,7 @@ export const visionary: CaseStudy = {
   technologies: [["Python", "The application and its connections"], ["PyQt6", "The desktop interface and its panels"], ["Google Gemini Live API", "Real-time speech in both directions"]],
   limits: ["It needs an internet connection, because the voice engine runs at Google.", "The graphics and temperature gauges showed no reading on the computer in these screens.", "It is a demonstration of what we can build, not a product on sale."],
   services: ["ai-integration", "custom-software-development"],
-  related: ["onexa-personalized-intelligence", "face-recognition"],
+  related: ["opi", "face-recognition"],
   application: "UtilitiesApplication",
   contact: { name: "Should your software listen?", text: "Tell us who would speak to it, where they would be, and what they would need back. Voice is not always the right answer, and we will say so." },
 };

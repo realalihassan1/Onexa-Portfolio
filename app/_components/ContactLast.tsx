@@ -3,14 +3,15 @@
 import dynamic from "next/dynamic";
 import { useStillness } from "./useStillness";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { company } from "../company";
 import SiteFooter from "./pages/SiteFooter";
 import { hasWebGL, SceneGuard } from "./webgl";
 import { useSceneVisibility } from "./useSceneVisibility";
 
 const ContactWorld = dynamic(() => import("./ContactWorld"), { ssr: false });
 
-const CONTACT_EMAIL = "itsah.onexa@gmail.com";
-const SERVICES = ["Web Development", "AI Solutions", "AI Agents & Automation", "UI/UX Design", "Custom Software", "Other"];
+const CONTACT_EMAIL = company.email;
+const SERVICES = ["Web Development", "AI Solutions", "AI Orchestration", "AI Agents & Automation", "UI/UX Design", "Custom Software", "Other"];
 
 /** The sculpture as a drawing, for browsers without WebGL. */
 function StaticAperture() {
@@ -108,7 +109,7 @@ function InquiryForm({ form, setForm, onClose }: { form: Inquiry; setForm: (form
 
 function Logo({ className }: { className: string }) {
   // eslint-disable-next-line @next/next/no-img-element -- small static brand file, no resizing needed
-  return <img src="/onexa-logo.png" alt="ONEXA" width={992} height={303} loading="lazy" decoding="async" className={className} />;
+  return <img src="/onexa-logo.webp" alt="ONEXA" width={992} height={303} loading="lazy" decoding="async" className={className} />;
 }
 
 export default function ContactSection() {
@@ -168,7 +169,7 @@ export default function ContactSection() {
 
               <div className="mt-8 flat:mt-3 lg:mt-10">
                 <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-h-11 items-center text-lg text-[var(--pure-white)] underline decoration-white/25 decoration-1 underline-offset-8 transition-colors hover:decoration-[var(--electric-blue)] sm:text-xl">{CONTACT_EMAIL}</a>
-                <p className="mt-1 text-[15px] text-[#aab5c7]">Pakistan · Working Worldwide</p>
+                <p className="mt-1 text-[15px] text-[#aab5c7]">{company.place} · Working worldwide</p>
               </div>
 
               <button ref={opener} type="button" onClick={() => setWriting(true)} className={`${action} mt-8 w-full sm:w-auto flat:mt-4 lg:mt-10`}>Start a Conversation<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span></button>

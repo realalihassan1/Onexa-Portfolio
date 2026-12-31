@@ -14,6 +14,14 @@ export const insight: CaseStudy = {
   opening: <Picture first shot={screen("overview", "Insight’s pipeline overview with sample records: totals for businesses, emails and qualified leads")} className="rounded-t-[3px]" />,
   below: true,
   facts: [["Made by", "ONEXA, for our own field"], ["Type", "Example project"], ["Used for", "Research and outreach"], ["Shown with", "Invented sample records"]],
+  flow: { name: "From one search to a paced campaign", steps: [
+    ["person", "A search is started", "A type of business and a place."],
+    ["code", "Directories are merged", "And duplicates removed."],
+    ["ai", "Websites are researched", "Facts, possibilities and unknowns are labelled."],
+    ["ai", "An email is drafted", "From what the business says about itself."],
+    ["person", "Someone approves it", "Or edits it, or discards it."],
+    ["code", "The queue sends it", "With pauses, up to a daily limit."],
+  ] },
   body: <>
     <Section name="Guesses look just like facts">
       <Prose>
@@ -61,7 +69,7 @@ export const insight: CaseStudy = {
   technologies: [["Python and FastAPI", "Run discovery, research and the sending queue"], ["Next.js", "The workspace in the browser"], ["MongoDB", "Holds businesses, findings and campaigns"], ["Language model", "Researches pages and drafts emails"], ["Business data extraction", "Combines directories and public web pages"]],
   limits: ["“Accepted” means a mail server took the email. It does not confirm delivery.", "A possible opportunity is a suggestion. Only the business itself can confirm it.", "Businesses without a website are listed but cannot be researched.", "All businesses in these screens are invented."],
   services: ["crm-development", "business-intelligence", "workflow-automation"],
-  related: ["cuibex-crm", "onexa-personalized-intelligence"],
+  related: ["cuibex-crm", "opi"],
   application: "BusinessApplication",
   contact: { name: "Want research you can rely on?", text: "Tell us what you look up about a new customer before you write to them, and where you look. That list is the first draft of your system." },
 };
