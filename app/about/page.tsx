@@ -2,12 +2,10 @@ import Link from "next/link";
 import { company, founders } from "../company";
 import { grounds } from "../_components/pages/grounds";
 import { copy, edge, heading, JsonLd, large, onGround, PageEnd, Pairs, Picture, Prose, Section, type Shot, textLink, title } from "../_components/pages/parts";
+import EcosystemStage from "../_components/pages/ecosystem/EcosystemStage";
 import Chapter from "../_components/pages/stage/Chapter";
-import type { Stop } from "../_components/pages/stage/exhibits";
-import ScrollStage from "../_components/pages/stage/ScrollStage";
 import { serviceList } from "../_components/pages/serviceList";
 import { philosophy, vision } from "../_components/onexContent";
-import StaticCrystal from "../_components/StaticCrystal";
 import { processSteps } from "../_components/processSteps";
 import { projectMedia } from "../_components/projects/projectMedia";
 import { projects } from "../_components/projects/projectsData";
@@ -25,21 +23,12 @@ const clientShots: Record<string, Shot> = {
   "alaya-eye-care": { src: projectMedia["alaya-main"]!.src, size: [1920, 1200], alt: "" },
 };
 
-/** The objects of the opening chapters, in their order. */
-const stops: Stop[] = [
-  { exhibit: "automation", at: [0.5, 0], size: 0.72 },
-  { exhibit: "discover", at: [-0.5, 0], size: 0.86, turn: 0.35 },
-  { exhibit: "systems", at: [0.52, 0], size: 0.72 },
-  { exhibit: "develop", at: [-0.52, 0], size: 0.8, turn: 0.3 },
-  { exhibit: "evolve", at: [0.5, 0], size: 0.86, turn: -0.25 },
-];
-
 export default function AboutPage() {
   return (
     <>
       <JsonLd data={pageStructuredData([{ name: "About", path: "/about" }], organizationNode, ...personNodes, { "@type": "AboutPage", "@id": `${SITE_URL}/about#page`, url: `${SITE_URL}/about`, name: "About ONEXA", description, mainEntity: organization })} />
       <main id="main-content" tabIndex={-1}>
-        <ScrollStage phone="pinned" stops={stops} fallback={<StaticCrystal accent="#1677FF" className="inset-x-0 bottom-4 top-20" />}>
+        <EcosystemStage>
           <Chapter>
             <h1 className={`${title} text-[clamp(2.5rem,5.2vw,5.4rem)] text-[var(--pure-white)]`}>ONEXA builds software that takes work off people’s hands.</h1>
             <p className="mt-7 max-w-[46ch] text-pretty text-lg leading-8 text-[#b7c1d2]">{company.positioning} {company.location}</p>
@@ -75,7 +64,7 @@ export default function AboutPage() {
             <h2 id="vision-title" className={`${title} text-[clamp(2.6rem,5.6vw,6rem)] text-[var(--pure-white)]`}>One Vision.<br />Next Generation.</h2>
             <p className="mt-7 max-w-[46ch] text-pretty text-lg leading-8 text-[#b7c1d2]">{vision.join(" ")}</p>
           </Chapter>
-        </ScrollStage>
+        </EcosystemStage>
 
         <div className={`relative bg-[var(--midnight-black)] ${edge}`}>
           <ul className="grid gap-10 border-t border-white/12 py-14 md:grid-cols-3 lg:gap-14 lg:py-24">
