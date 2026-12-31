@@ -9,6 +9,8 @@ import SiteFooter from "./SiteFooter";
 export const edge = "px-5 sm:px-8 lg:px-[5vw]";
 export const title = "text-balance font-medium leading-[.98] tracking-[-.045em]";
 export const heading = "text-balance text-[clamp(1.6rem,2.6vw,2.5rem)] font-medium leading-[1.08] tracking-[-.03em] text-[var(--pure-white)]";
+/** The heading of a chapter beside the 3D. */
+export const large = "text-balance text-[clamp(2.1rem,3.9vw,4rem)] font-medium leading-[1.02] tracking-[-.04em] text-[var(--pure-white)]";
 export const copy = "max-w-[64ch] text-pretty text-base leading-7 text-[#b7c1d2] lg:text-[17px] lg:leading-8";
 export const textLink = "inline-flex min-h-11 items-center text-[var(--pure-white)] underline decoration-white/30 underline-offset-[6px] transition-colors hover:decoration-[var(--cyan-blue)]";
 
@@ -49,7 +51,7 @@ export function Breadcrumbs({ parent, name }: { parent: { name: string; path: st
 /** A heading on the left with its content beside it, or above it when `wide`. */
 export function Section({ name, children, wide = false, className = "" }: { name: string; children: ReactNode; wide?: boolean; className?: string }) {
   return (
-    <section className={`border-t border-white/12 py-12 lg:py-20 ${wide ? "" : "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16"} ${className}`}>
+    <section className={`arrive border-t border-white/12 py-12 lg:py-20 ${wide ? "" : "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16"} ${className}`}>
       <h2 className={`${heading} ${wide ? "max-w-[22ch]" : "max-w-[14ch]"}`}>{name}</h2>
       <div className={wide ? "mt-8 lg:mt-12" : "mt-6 lg:mt-1"}>{children}</div>
     </section>
@@ -84,7 +86,7 @@ export function Points({ items }: { items: readonly string[] }) {
 export function Plate({ shot, on, caption, className = "", inner = "" }: { shot: Shot; on: Ground; caption?: string; className?: string; inner?: string }) {
   return (
     <figure className={className}>
-      <div className="rounded-[3px] p-4 sm:p-8 lg:p-10" style={onGround(on)}><Picture shot={shot} className={`mx-auto rounded-[3px] ${inner}`} /></div>
+      <div className="rounded-[3px] p-4 sm:p-8 lg:p-10" style={onGround(on)}><div className="screen-arrive"><Picture shot={shot} className={`mx-auto rounded-[3px] ${inner}`} /></div></div>
       {caption && <figcaption className="mt-3 max-w-[70ch] text-sm leading-6 text-[#aab5c7]">{caption}</figcaption>}
     </figure>
   );

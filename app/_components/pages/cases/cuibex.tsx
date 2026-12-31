@@ -16,6 +16,14 @@ export const cuibex: CaseStudy = {
   opening: <Picture first shot={{ src: "/projects/cuibex/interface.webp", size: [1600, 1000], alt: "CUIBEX CRM with invented companies: the lead search, result counts and a map of the businesses found" }} className="rounded-t-[3px]" />,
   below: true,
   facts: [["Client", "CUIBEX"], ["Type", "Client project"], ["Used for", "Business development"], ["Covers", "Search, research, qualification, email"]],
+  flow: { name: "From a trade and a place to a first email", steps: [
+    ["person", "A search is started", "A business type, and where to look."],
+    ["code", "Businesses are found", "Repeats are removed."],
+    ["code", "Their websites are read", "Up to six pages each."],
+    ["ai", "Relevance is judged", "With a quote from the website."],
+    ["code", "The quote is checked", "Word for word. If it is not there, it is dropped."],
+    ["person", "Outreach is approved", "Before anything is sent."],
+  ] },
   body: <>
     <Section name="Prospecting is many jobs at once">
       <Prose>

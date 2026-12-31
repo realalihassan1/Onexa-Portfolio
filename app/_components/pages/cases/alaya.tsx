@@ -12,6 +12,12 @@ export const alaya: CaseStudy = {
   lede: "One examination form for an eye clinic, which writes the patient report by itself.",
   opening: <Picture first shot={{ src: "/projects/alaya/interface.webp", size: [1920, 1200], alt: "The empty examination report form with patient information and the eye examination table" }} className="rounded-[3px] shadow-[0_18px_44px_-18px_rgb(20_38_58/.35)]" />,
   facts: [["Client", "Alaya Eye Care, Multan"], ["Type", "Client project"], ["Used for", "Eye examination reports"], ["Output", "Word document and A4 print"]],
+  flow: { name: "From an examination to a printed report", steps: [
+    ["person", "The clinician examines", "Nothing about that changes."],
+    ["person", "One form is filled in", "In the order of the visit."],
+    ["code", "The report is written", "Headings, table and layout are taken care of."],
+    ["result", "Word and A4", "An editable document and a print-ready page."],
+  ] },
   body: <>
     <Section name="The same document, rebuilt for every patient">
       <Prose>

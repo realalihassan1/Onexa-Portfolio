@@ -11,6 +11,11 @@ export const visionary: CaseStudy = {
   lede: "A desktop assistant you talk to, with your files and commands in the same window.",
   opening: <Picture first shot={{ src: "/projects/visionary/interface.webp", size: [1048, 655], alt: "ONEXA Visionary: system gauges and status on the left, and a face made of points and lines, listening" }} className="rounded-[3px]" />,
   facts: [["Made by", "ONEXA"], ["Type", "Example project"], ["Runs on", "Windows desktop"], ["Voice engine", "Google Gemini Live"]],
+  flow: { name: "From a spoken question to a spoken answer", steps: [
+    ["person", "You speak", "Or type, or add a file."],
+    ["ai", "Gemini Live listens", "While you are still speaking."],
+    ["result", "The answer is spoken", "And can be interrupted at any time."],
+  ] },
   body: <>
     <Section name="Talking and working happen in different windows">
       <Prose>

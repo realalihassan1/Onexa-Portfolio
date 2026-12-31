@@ -16,6 +16,12 @@ export const face: CaseStudy = {
     </figure>
   ),
   facts: [["Made by", "ONEXA"], ["Type", "Example project"], ["Field", "Computer vision"], ["Used for", "Classroom attendance"]],
+  flow: { name: "From a face to a mark in the roster", steps: [
+    ["person", "A student is enrolled", "Once, by face."],
+    ["ai", "The camera recognizes a face", "And compares it with those enrolled."],
+    ["code", "A blink is counted", "A match alone marks nobody present."],
+    ["result", "The entry is marked", "And the count goes up."],
+  ] },
   body: <>
     <Section name="Calling the register, every time">
       <Prose>

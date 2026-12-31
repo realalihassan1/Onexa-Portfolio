@@ -13,6 +13,12 @@ export const mediguide: CaseStudy = {
   lede: "An educational prototype that turns reported symptoms into careful, structured information.",
   opening: <Picture first shot={screen("start", "MediGuide AI’s opening screen with its medical disclaimer above the first questions")} className="rounded-[3px] shadow-[0_18px_44px_-18px_rgb(20_38_58/.35)]" />,
   facts: [["Made by", "ONEXA"], ["Type", "Example project"], ["Status", "Educational prototype"], ["Languages", "Ten for the answer"]],
+  flow: { name: "From a symptom to careful information", steps: [
+    ["person", "A concern is described", "In small, familiar pieces."],
+    ["ai", "A model writes the information", "In six named parts, in the chosen language."],
+    ["code", "Each part is checked", "What is missing is noted. What cannot be read shows an error."],
+    ["result", "Structured information", "To read, and to take to a doctor."],
+  ] },
   body: <>
     <p className="border-t border-white/12 py-6 text-pretty leading-7 text-[var(--pure-white)] lg:text-lg">MediGuide gives general information. It does not diagnose, and it does not replace a doctor. In an emergency, call your local emergency number.</p>
     <Section name="A search result is not an explanation">

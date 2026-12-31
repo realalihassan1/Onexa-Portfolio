@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useStillness } from "./useStillness";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { about, opi, philosophy, technology, vision } from "./onexContent";
@@ -195,7 +196,9 @@ export default function AboutTechnology() {
       <div className="border-t border-white/[.07] px-5 py-7 sm:px-8 lg:px-[5vw]">
         <div className="flex flex-col gap-2 text-[15px] sm:flex-row sm:items-center sm:justify-between">
           <p className="text-white/60">{technology.statement[0]} <span className="text-[var(--metallic-silver)]">{technology.statement[1]}</span></p>
-          <a href="#services" className="group inline-flex min-h-11 items-center gap-3 text-[var(--metallic-silver)] transition-colors hover:text-[var(--cyan-blue)]">Discover our capabilities<span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></a>
+          <div className="flex flex-wrap gap-x-9">
+            {[["More about ONEXA", "/about"], ["Meet the founders", "/founders"]].map(([name, page]) => <Link key={page} href={page} className="group inline-flex min-h-11 items-center gap-3 text-[var(--metallic-silver)] transition-colors hover:text-[var(--cyan-blue)]">{name}<span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></Link>)}
+          </div>
         </div>
       </div>
     </div>

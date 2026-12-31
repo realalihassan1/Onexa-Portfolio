@@ -25,6 +25,14 @@ export const momentum: CaseStudy = {
   lede: "Software that reads completed paper survey forms, lets employees check every value, and exports the records to Excel.",
   opening: <SampleForm first className="mx-auto w-[min(100%,430px)]" />,
   facts: [["Client", "Momentum International"], ["Type", "Client project"], ["Input", "Photos and PDFs of survey forms"], ["Output", "The company’s own Excel layout"]],
+  flow: { name: "From a photo to a row in Excel", steps: [
+    ["person", "A form is photographed", "As a JPG, PNG or PDF."],
+    ["code", "The file is checked", "And turned upright for reading."],
+    ["ai", "Gemini reads the answers", "Doubtful values are flagged, unreadable ones left blank."],
+    ["code", "Rules look for mistakes", "They point them out and change nothing."],
+    ["person", "An employee saves it", "After checking every value."],
+    ["result", "The record is exported", "In the company’s own Excel layout."],
+  ] },
   body: <>
     <Section name="Written by hand, typed by hand">
       <Prose>

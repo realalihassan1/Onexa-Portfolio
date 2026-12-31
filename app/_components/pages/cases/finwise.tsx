@@ -12,6 +12,12 @@ export const finwise: CaseStudy = {
   lede: "One month of money, calculated by code and explained by AI.",
   opening: <Picture first shot={{ src: `${folder}/start.webp`, size: [1600, 1000], alt: "FinWise AI’s opening screen: Understand where your money goes" }} className="rounded-[3px]" />,
   facts: [["Made by", "ONEXA"], ["Type", "Example project"], ["Input", "One month and one goal"], ["Output", "Summary, priorities, next month"]],
+  flow: { name: "From one month to a plan", steps: [
+    ["person", "A month is entered", "Income, expenses, savings and one goal."],
+    ["code", "Python calculates", "Every total and every ratio."],
+    ["ai", "A model explains", "It receives finished numbers only."],
+    ["result", "A review to read", "A summary, priorities and the next month."],
+  ] },
   body: <>
     <Section name="Language models are poor accountants">
       <Prose>

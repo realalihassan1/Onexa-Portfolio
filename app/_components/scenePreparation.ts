@@ -7,7 +7,7 @@ import { useCallback, useSyncExternalStore } from "react";
  * browser compiling its shaders, which blocks everything if the scene is simply drawn. Here the
  * shaders are compiled in the background first, for one scene at a time, and drawing starts after.
  */
-export type SceneId = "home" | "begin" | "services" | "process" | "about" | "work" | "contact";
+export type SceneId = "page" | "home" | "begin" | "services" | "process" | "about" | "work" | "contact";
 
 /** The scene a visitor has chosen and is travelling to. The others wait for it. */
 let wanted: SceneId | null = null;
