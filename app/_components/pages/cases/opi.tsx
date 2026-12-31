@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { phases, words } from "../../projects/opi/story";
 import { grounds } from "../grounds";
-import { onGround, Pairs, Points, Prose, Section } from "../parts";
+import { onGround, Pairs, Prose, Section } from "../parts";
 import type { CaseStudy } from "./types";
 
 const on = grounds.opi;
@@ -24,17 +25,26 @@ function Layer() {
   );
 }
 
+const link = "text-[var(--pure-white)] underline decoration-white/30 underline-offset-[6px] hover:decoration-[var(--cyan-blue)]";
+
 export const opi: CaseStudy = {
   title: "OPI: ONEXA Personalized Intelligence",
-  description: "ONEXA Personalized Intelligence (OPI) is a design for one knowledge layer: people ask a question and get an answer from their organization’s own documents.",
-  lede: "ONEXA Personalized Intelligence. A design for asking questions of everything your organization already knows.",
+  description: "ONEXA Personalized Intelligence (OPI) is the reasoning framework behind ONEXA solutions, and a capability integrated into a client’s own business workflows.",
+  lede: "ONEXA Personalized Intelligence. The reasoning behind our solutions, and a capability we integrate into a client’s own workflow.",
   opening: <Layer />,
-  facts: [["Made by", "ONEXA"], ["Type", "Example project"], ["Status", "Design, shown as a drawing"], ["For", "Organizations with scattered knowledge"]],
+  facts: [["Made by", "ONEXA"], ["Type", "Framework and capability"], ["Supports", "Business logic and decisions"], ["Delivered as", "Part of a client’s system"]],
   body: <>
-    <Section name="The knowledge exists, just not in one place">
+    <Section name="What OPI is">
       <Prose>
-        <p>In most organizations the answer to a question is already written down somewhere: in a document, a record, or an email from last year. Finding it usually means knowing whom to ask.</p>
-        <p>A general AI assistant does not solve that. It knows a great deal about the world and nothing about your organization.</p>
+        <p>OPI stands for ONEXA Personalized Intelligence. It is the intelligence and reasoning capability behind ONEXA solutions: a framework for combining what a business knows, the rules it works by, and the judgment of a language model.</p>
+        <p>It has two sides. We use it as the foundation when we design a system. It can also be deployed inside a client’s business, where it supports decisions within an existing workflow. It is not a separate product to subscribe to.</p>
+      </Prose>
+    </Section>
+
+    <Section name="Why a model alone is not enough">
+      <Prose>
+        <p>A general assistant knows a great deal about the world and nothing about your organization. It has not read your documents, does not know your criteria, and cannot tell which of its answers you may act on.</p>
+        <p>Personalized means the opposite order. Your knowledge and your rules come first, and the model reasons inside them.</p>
       </Prose>
     </Section>
 
@@ -43,20 +53,31 @@ export const opi: CaseStudy = {
       <p className="flex min-h-[240px] items-end p-6 text-[clamp(1.7rem,3.2vw,3rem)] font-medium leading-[1.05] tracking-[-.035em] sm:p-8 lg:min-h-[400px] lg:p-[5vw]" style={onGround(on)}><span className="max-w-[13ch]">{words.contrast[1]}</span></p>
     </section>
 
-    <Section name="How it is designed to work"><Pairs ordered items={phases.map(({ name, text }) => [name, text] as const)} /></Section>
+    <Section name="What it can do for a business">
+      <Pairs items={[
+        ["Support a decision", "Your rules and the relevant facts are brought together, with the reason beside the suggestion."],
+        ["Identify opportunities", "Information about a business is read for needs it states, and for needs it only suggests."],
+        ["Generate leads", "Businesses are found, researched and compared with your criteria."],
+        ["Suggest the right solution", "A need is matched with a service that really exists in your catalogue."],
+        ["Answer from your knowledge", "Questions are answered from an organization’s own documents."],
+      ]} />
+    </Section>
 
-    <Section name="Why retrieval matters">
+    <Section name="Where you can see the reasoning">
       <Prose>
-        <p>A language model answers from what it learned in training. Retrieval-Augmented Generation, or RAG, adds a step: before answering, the system looks up the passages that belong to the question and hands them to the model.</p>
-        <p>The answer then rests on your documents. When a document changes, the next answer can change with it, and there is no need to train a model again.</p>
+        <p>The same way of reasoning shows in two systems that already run. <Link href="/projects/insight-crm" className={link}>Insight</Link>, our own CRM, marks every finding as stated, possible or unknown before it proposes an opportunity.</p>
+        <p><Link href="/projects/cuibex-crm" className={link}>CUIBEX CRM</Link> lets a model suggest which service fits a business. Code then checks the quotes and the catalogue, and a person decides.</p>
       </Prose>
     </Section>
 
-    <Section name="What it is meant for"><Points items={["Asking internal documents a question in everyday language", "Following up without repeating the background", "Bringing scattered knowledge into one place to ask", "Being introduced step by step, one team or source at a time"]} /></Section>
+    <Section name="From knowledge to an answer">
+      <p className="mb-8 max-w-[60ch] text-pretty leading-7 text-[#b7c1d2] lg:text-[17px] lg:leading-8">This is how OPI is designed to work when the source is an organization’s own knowledge.</p>
+      <Pairs ordered items={phases.map(({ name, text }) => [name, text] as const)} />
+    </Section>
   </>,
-  technologies: [["Large language models", "Read the question and write the answer"], ["Retrieval-Augmented Generation", "Finds the passages an answer should rest on"], ["Contextual memory", "Keeps a conversation connected"]],
-  limits: ["This page describes a design. It shows a drawing, not screens from a finished application.", "Answers can only be as good and as current as the documents behind them.", "Who may see which document has to be settled before any system like this is introduced."],
-  services: ["ai-integration", "business-intelligence"],
-  related: ["insight-crm", "onexa-visionary"],
-  contact: { name: "Where does your knowledge live?", text: "List the places people look when they need an answer at work. That list decides whether something like OPI makes sense for you." },
+  technologies: [["Large language models", "Read the question or the record, and reason about it"], ["Business rules in code", "Set what counts as a match, and what may never happen"], ["Retrieval-Augmented Generation", "Finds the passages an answer should rest on"], ["Contextual memory", "Keeps a conversation connected"]],
+  limits: ["OPI is integrated into a client’s system. There is no separate application to sign up for.", "What it covers depends on each integration: which sources are connected, and which rules are set.", "The picture on this page is a drawing of the design, not a screen.", "Its suggestions support a decision. A person still makes it.", "Who may see which document has to be settled before an organization’s knowledge is connected."],
+  services: ["ai-orchestration", "ai-agents", "ai-integration"],
+  related: ["insight-crm", "cuibex-crm"],
+  contact: { name: "Which decision should be easier?", text: "Tell us about a decision your team makes again and again, and what they look at before making it. That is where OPI would begin." },
 };

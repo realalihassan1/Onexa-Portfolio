@@ -1,6 +1,6 @@
 import { fields, media, words } from "../../projects/momentum/story";
 import { grounds } from "../grounds";
-import { onGround, Picture, Plate, Points, Prose, Section, type Shot } from "../parts";
+import { onGround, Pairs, Picture, Plate, Points, Prose, Section, type Shot } from "../parts";
 import type { CaseStudy } from "./types";
 
 const folder = "/projects/momentum";
@@ -86,13 +86,37 @@ export const momentum: CaseStudy = {
       </figure>
     </Section>
 
+    <Section name="What happens to one photo">
+      <Pairs ordered items={[
+        ["It is checked and turned upright", "The file has to be a real JPG, PNG or PDF. A photo taken sideways is rotated for reading. The original stays untouched."],
+        ["The model answers by name", "Every heading on the form has a fixed identifier, and Gemini has to answer with those. Nothing is placed by its position in a list."],
+        ["Doubt is marked", "Each value comes with a certainty. Below 80 out of 100 it is flagged, with a short reason for the reviewer."],
+        ["Rules look for mistakes", "Code checks the values and points out what looks wrong. It never changes a value by itself."],
+        ["A person saves it", "Only then does it become a record that can be searched, edited and exported."],
+      ]} />
+    </Section>
+
+    <Section name="Decisions that shaped it" wide>
+      <ul className="grid gap-x-14 gap-y-10 md:grid-cols-3">
+        {[
+          ["Keep the paper form", "The software was built around the form and the spreadsheet the company already had."],
+          ["Expect a busy service", "Gemini is sometimes slow or overloaded. The software tries up to three times, with growing pauses, and then says clearly that it did not work."],
+          ["Protect what is on the page", "Survey forms hold personal details. Identity and phone numbers are removed from error messages before they are logged."],
+        ].map(([name, text]) => <li key={name}><h3 className="text-balance text-xl font-medium tracking-[-.02em] text-[var(--pure-white)] lg:text-2xl">{name}</h3><p className="mt-3 max-w-[44ch] text-pretty leading-7 text-[#b7c1d2]">{text}</p></li>)}
+      </ul>
+    </Section>
+
+    <Section name="What Momentum has now">
+      <Prose><p>One application for the whole path from photo to spreadsheet. Employees no longer begin with an empty row. They begin with a filled-in record and check it. The Excel layout that the rest of the company knows stayed the same.</p></Prose>
+    </Section>
+
     <Section name="What employees can do">
       <Points items={["Upload photos or PDFs, with front and back pages kept together", "Check and correct every extracted value before it is saved", "Add several owners or renters to one property", "Search, edit, delete and restore saved records", "Export saved records to the company’s workbook layout"]} />
     </Section>
   </>,
   technologies: [["Google Gemini API", "Reads the answers from photos and PDFs"], ["Python and FastAPI", "Run the document processing and the records"], ["Excel export", "Writes records into the company’s own columns"]],
   limits: ["It does not guess. Handwriting that cannot be read has to be completed by a person.", "Every record needs an employee’s review. The software shortens the typing, not the responsibility.", "We give no accuracy or time-saving figures here.", "The screens here show sample data. No real survey information appears on this page."],
-  services: ["ai-automation", "business-process-automation", "custom-software-development"],
+  services: ["forward-deployed-ai-engineering", "ai-automation", "business-process-automation", "custom-software-development"],
   related: ["alaya-eye-care", "insight-crm"],
   application: "BusinessApplication",
   contact: { name: "Still typing up paper forms?", text: "Send us a blank copy of your form and the spreadsheet it ends up in. That is enough for a first conversation. Please leave real names and data out." },

@@ -5,8 +5,8 @@ import { servicePages } from "../_components/pages/services";
 import { projects } from "../_components/projects/projectsData";
 import { organization, organizationNode, pageMetadata, pageStructuredData, SITE_URL } from "../siteInfo";
 
-const description = "Seven services from ONEXA: AI automation, process and workflow automation, custom software, CRM development, AI integration and business intelligence.";
-export const metadata = pageMetadata({ path: "/services", title: "Services: AI Automation and Custom Software", description });
+const description = "Services from ONEXA: Forward Deployed AI Engineering, AI orchestration, intelligent automation, AI agents, custom software engineering, CRM and AI integration.";
+export const metadata = pageMetadata({ path: "/services", title: "Services: AI Orchestration, Automation and Software", description });
 
 export default function ServicesPage() {
   return (
@@ -18,7 +18,7 @@ export default function ServicesPage() {
       <main id="main-content" tabIndex={-1} className={edge}>
         <header className="pb-12 pt-[132px] lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-end lg:gap-16 lg:pb-20 lg:pt-[168px]">
           <h1 className={`${title} text-[clamp(2.9rem,8vw,8rem)] text-[var(--pure-white)]`}>Services</h1>
-          <p className="mt-6 max-w-[46ch] text-pretty text-lg leading-8 text-[#b7c1d2] lg:mb-2">Seven ways to hand repetitive work to software. They overlap, and most projects use two or three. Start with the one that sounds like your problem.</p>
+          <p className="mt-6 max-w-[46ch] text-pretty text-lg leading-8 text-[#b7c1d2] lg:mb-2">ONEXA specializes in AI orchestration, intelligent automation and custom software engineering. The services overlap, and most projects use two or three. Start with the one that sounds like your problem.</p>
         </header>
 
         <ul>
@@ -45,6 +45,9 @@ export default function ServicesPage() {
         <div className="pt-16 lg:pt-28">
           <Section name="Not sure which one?">
             <Pairs items={[
+              ["“We know AI could help, but not where.”", "Start with Forward Deployed AI Engineering. We look for the right step together, on a real case."],
+              ["“The AI answers, and then someone copies it.”", "Start with AI Orchestration. The answer should reach the next step by itself, after a check."],
+              ["“Every request is different.”", "Start with AI Agents."],
               ["“We type the same things twice.”", "Start with Business Process Automation. The process probably needs a new shape, not a faster keyboard."],
               ["“Someone has to read all of this.”", "Start with AI Automation. Reading and sorting is what language models do well."],
               ["“Our tools do not talk to each other.”", "Start with Workflow Automation."],

@@ -8,7 +8,7 @@ import { projectMedia } from "../_components/projects/projectMedia";
 import { projects } from "../_components/projects/projectsData";
 import { organization, organizationNode, pageMetadata, pageStructuredData, SITE_URL } from "../siteInfo";
 
-const description = "Nine projects by ONEXA with real screens: client software for Momentum International, CUIBEX and Alaya Eye Care, plus our own CRM, AI and computer vision work.";
+const description = "Projects engineered by ONEXA: client software for Momentum International, CUIBEX and Alaya Eye Care, the OPI framework, and our own AI, CRM and vision work.";
 export const metadata = pageMetadata({ path: "/projects", title: "Projects: CRM, AI and Automation Software", description });
 
 const main = (name: string, size: [number, number]) => {
@@ -20,18 +20,18 @@ const cropped = "absolute left-6 top-0 !w-[max(118%,560px)] max-w-none rounded-t
 
 type Entry = { slug: string; type: string; line: string; span: string; picture: ReactNode; /** Text beside the picture instead of above it. */ beside?: boolean };
 
-/** Client work first, then our own. Two entries share a row, and every row divides differently. */
+/** Client work first, then OPI and our own projects. Every row divides differently. */
 const entries: Entry[] = [
   { slug: "momentum-international", type: "Client project · Document digitization", line: "Handwritten survey forms, read by AI and checked by people, end up in Excel.", span: "lg:col-span-12", beside: true,
     picture: <><SampleForm first className="!absolute left-6 top-8 w-[56%] max-w-[400px] lg:left-[4%] lg:top-14" /><Picture first shot={main("momentum-main", [1728, 1080])} className="absolute left-[38%] top-[34%] !w-[max(80%,420px)] max-w-none rounded-l-[3px] shadow-[0_18px_50px_-14px_rgb(34_33_30/.5)]" /></> },
   { slug: "cuibex-crm", type: "Client project · CRM", line: "Finds businesses, reads their websites and prepares outreach a person approves.", span: "lg:col-span-7", picture: <Picture shot={main("cuibex-main", [1600, 1000])} className={cropped} /> },
   { slug: "alaya-eye-care", type: "Client project · Clinical documentation", line: "One eye examination form that writes the patient report.", span: "lg:col-span-5", picture: <Picture shot={main("alaya-main", [1920, 1200])} className={`${cropped} !w-[max(150%,560px)]`} /> },
+  { slug: "opi", type: "ONEXA framework · Reasoning and decisions", line: "ONEXA Personalized Intelligence: the reasoning behind our solutions, and a capability we integrate into client workflows.", span: "lg:col-span-12", beside: true, picture: <ProjectMotif index={8} className="absolute left-1/2 top-1/2 h-[88%] -translate-x-1/2 -translate-y-1/2" /> },
   { slug: "insight-crm", type: "ONEXA project · CRM and research", line: "Keeps what is known about a business apart from what is only possible.", span: "lg:col-span-5", picture: <Picture shot={{ src: "/projects/insight/findings.webp", size: [1640, 1125], alt: "Insight’s research on a sample dental clinic, with evidence, a possible opportunity and unknowns" }} className={`${cropped} !w-[max(140%,560px)]`} /> },
   { slug: "onexa-visionary", type: "ONEXA project · Voice assistant", line: "A desktop assistant you speak to, with files and commands within reach.", span: "lg:col-span-7", picture: <Picture shot={main("visionary-main", [1048, 655])} className="absolute inset-0 !h-full object-cover object-[50%_20%]" /> },
-  { slug: "mediguide-ai", type: "ONEXA project · Health information", line: "Turns symptoms in everyday words into structured, careful information.", span: "lg:col-span-6", picture: <Picture shot={{ src: "/projects/mediguide/summary.webp", size: [1600, 1000], alt: projectMedia["mediguide-detail-1"]!.alt }} className={cropped} /> },
-  { slug: "finwise-ai", type: "ONEXA project · Personal finance", line: "Code does the arithmetic. AI explains what it means.", span: "lg:col-span-6", picture: <Picture shot={main("finwise-main", [1600, 1000])} className={cropped} /> },
-  { slug: "face-recognition", type: "ONEXA project · Computer vision", line: "Takes attendance by face, but only after a blink.", span: "lg:col-span-7", picture: <Picture shot={main("face-recognition-main", [1104, 620])} className="absolute inset-0 !h-full object-cover object-[50%_30%]" /> },
-  { slug: "onexa-personalized-intelligence", type: "ONEXA concept · Organizational knowledge", line: "A design for asking questions of everything your organization already knows.", span: "lg:col-span-5", picture: <ProjectMotif index={8} className="absolute left-1/2 top-1/2 h-[88%] -translate-x-1/2 -translate-y-1/2" /> },
+  { slug: "mediguide-ai", type: "ONEXA project · Health information", line: "Turns symptoms in everyday words into structured, careful information.", span: "lg:col-span-4", picture: <Picture shot={{ src: "/projects/mediguide/summary.webp", size: [1600, 1000], alt: projectMedia["mediguide-detail-1"]!.alt }} className={cropped} /> },
+  { slug: "finwise-ai", type: "ONEXA project · Personal finance", line: "Code does the arithmetic. AI explains what it means.", span: "lg:col-span-4", picture: <Picture shot={main("finwise-main", [1600, 1000])} className={cropped} /> },
+  { slug: "face-recognition", type: "ONEXA project · Computer vision", line: "Takes attendance by face, but only after a blink.", span: "lg:col-span-4", picture: <Picture shot={main("face-recognition-main", [1104, 620])} className="absolute inset-0 !h-full object-cover object-[50%_30%]" /> },
 ];
 
 export default function ProjectsPage() {

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { articles } from "../../_components/pages/articles";
 import { grounds } from "../../_components/pages/grounds";
-import { Breadcrumbs, edge, JsonLd, onGround, PageEnd, Pairs, Picture, Points, Prose, Section, title } from "../../_components/pages/parts";
+import { Breadcrumbs, edge, JsonLd, onGround, PageEnd, Pairs, Picture, Points, Prose, Section, textLink, title } from "../../_components/pages/parts";
 import { serviceBySlug, serviceList } from "../../_components/pages/serviceList";
 import { servicePages, type Example } from "../../_components/pages/services";
 import { projects } from "../../_components/projects/projectsData";
@@ -104,6 +105,7 @@ export default async function ServicePage(props: Props) {
               {page.more.map(([slug, line]) => <li key={slug} className="group relative border-b border-white/12 py-5"><Link href={`/projects/${slug}`} className="flex items-baseline justify-between gap-6 text-lg font-medium text-[var(--pure-white)] after:absolute after:inset-0">{project(slug).name}<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span></Link><p className="mt-1 max-w-[60ch] text-pretty leading-7 text-[#b7c1d2]">{line}</p></li>)}
             </ul>
             <p className="mt-8 leading-7 text-[#b7c1d2]">{page.instead.text} <Link href={`/services/${other.slug}`} className="text-[var(--pure-white)] underline decoration-white/30 underline-offset-[6px] hover:decoration-[var(--cyan-blue)]">{other.name}</Link> may be the better start.</p>
+            {articles.filter((article) => article.services.includes(service.slug)).map((article) => <p key={article.slug} className="mt-2"><Link href={`/articles/${article.slug}`} className={textLink}>Article: {article.heading}</Link></p>)}
           </Section>
         </div>
         <PageEnd {...page.contact} subject={`${service.name} inquiry`} />

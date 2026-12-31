@@ -65,10 +65,28 @@ export const alaya: CaseStudy = {
         ))}
       </div>
     </Section>
+
+    <Section name="Why it has no server">
+      <Prose>
+        <p>The form, the Word document and the print layout are all produced in the browser, on the clinic’s own computer. The details of an examination are not sent anywhere, and they are gone when the page is closed. The report is the only copy that stays.</p>
+        <p>For a tool with one job, that was the sound choice. There is no patient database to protect, and nothing to maintain between two visits. It also sets a clear limit: this is a way to write reports, not an archive to search.</p>
+      </Prose>
+    </Section>
+
+    <Section name="Two outputs, two methods">
+      <Prose>
+        <p>A Word file and a printed page look alike but work differently. The Word report is built as a real document with a real table, so the clinic can still edit it. The print version is a separate layout of the same data, set for A4.</p>
+        <p>Both read from one set of answers. A correction in the form therefore reaches both.</p>
+      </Prose>
+    </Section>
+
+    <Section name="What the clinic has now">
+      <Prose><p>A report that is finished when the examination has been entered. Every one has the same headings in the same order, and nobody sets up a table for it.</p></Prose>
+    </Section>
   </>,
   technologies: [["Next.js and React", "The form and its live state"], ["JavaScript and CSS", "The interface and the print layout"], ["DOCX generation", "Builds the editable Word report"]],
   limits: ["It documents an examination. It does not interpret findings or suggest a diagnosis.", "The clinician remains responsible for everything written in the report.", "We make no claims about medical outcomes or time saved."],
-  services: ["business-process-automation", "custom-software-development"],
+  services: ["forward-deployed-ai-engineering", "business-process-automation", "custom-software-development"],
   related: ["momentum-international", "mediguide-ai"],
   application: "BusinessApplication",
   contact: { name: "Is there a document you keep rebuilding?", text: "Send us an empty template of it and tell us who fills it in. We will show you what the form behind it could look like." },

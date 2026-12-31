@@ -51,7 +51,7 @@ export const visionary: CaseStudy = {
   technologies: [["Python", "The application and its connections"], ["PyQt6", "The desktop interface and its panels"], ["Google Gemini Live API", "Real-time speech in both directions"]],
   limits: ["It needs an internet connection, because the voice engine runs at Google.", "The graphics and temperature gauges showed no reading on the computer in these screens.", "It is a demonstration of what we can build, not a product on sale."],
   services: ["ai-integration", "custom-software-development"],
-  related: ["onexa-personalized-intelligence", "face-recognition"],
+  related: ["opi", "face-recognition"],
   application: "UtilitiesApplication",
   contact: { name: "Should your software listen?", text: "Tell us who would speak to it, where they would be, and what they would need back. Voice is not always the right answer, and we will say so." },
 };

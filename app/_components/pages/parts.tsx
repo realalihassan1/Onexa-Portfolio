@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { company } from "../../company";
 import { CONTACT_EMAIL } from "../../siteInfo";
 import SiteFooter from "./SiteFooter";
 
@@ -101,7 +102,7 @@ export function PageEnd({ name, text, subject }: { name: string; text: string; s
             <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}`} className="button button-primary">Write to us<span aria-hidden="true">→</span></a>
             <a href="/#contact" className="button button-secondary">Use the inquiry form</a>
           </div>
-          <p className="mt-6 text-[15px] leading-7 text-[#aab5c7]">{CONTACT_EMAIL}<br />Pakistan · Working Worldwide</p>
+          <p className="mt-6 text-[15px] leading-7 text-[#aab5c7]">{CONTACT_EMAIL}<br />{company.place} · Working worldwide</p>
         </div>
       </section>
       <SiteFooter />

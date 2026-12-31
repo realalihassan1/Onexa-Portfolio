@@ -31,7 +31,7 @@ export default function Navigation() {
   const [introPassed, setIntroPassed] = useState(false);
   const [open, setOpen] = useState(false);
   const [chosen, setActive] = useState<Place>("home");
-  const active = onHome ? chosen : (Object.keys(pages) as Place[]).find((place) => place !== "home" && path.startsWith(pages[place]));
+  const active = onHome ? chosen : path === "/founders" ? "about" : (Object.keys(pages) as Place[]).find((place) => place !== "home" && path.startsWith(pages[place]));
   const shown = introPassed || !onHome;
   const bar = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -141,7 +141,7 @@ export default function Navigation() {
         <nav aria-label="Main navigation" className="flex h-[52px] items-stretch justify-between lg:grid lg:h-[54px] lg:grid-cols-[1fr_auto_1fr]">
           <a {...to("home")} className="flex items-center justify-self-start px-4 lg:px-6" aria-label="ONEXA home">
             {/* eslint-disable-next-line @next/next/no-img-element -- small static brand file, no resizing needed */}
-            <img src="/onexa-logo.png" alt="" width={992} height={303} className="h-6 w-auto" />
+            <img src="/onexa-logo.webp" alt="" width={992} height={303} className="h-6 w-auto" />
           </a>
 
           {/* Equal columns, so the indicator can travel by whole steps without measuring anything. */}

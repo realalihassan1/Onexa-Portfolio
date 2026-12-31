@@ -68,10 +68,34 @@ export const cuibex: CaseStudy = {
         <Pairs items={[["Written for one business", "Each draft uses the business, the service that fits it and the type of recipient."], ["Open to changes", "People can edit it, ask for a rewrite in another tone, or preview the final email."], ["Confirmed by hand", "Live sending needs a person’s confirmation. A dry run goes through the campaign without sending."], ["Kept within limits", "Daily limits apply, and anyone on the do-not-email list is skipped."]]} />
       </div>
     </Section>
+
+    <Section name="What the model cannot overrule">
+      <Pairs items={[
+        ["No text, no judgment", "A website that does not load, or says almost nothing, never reaches the model. It is recorded as “not enough information”, not as “irrelevant”."],
+        ["No proof, no decision", "If no quote survives the check, the model’s decision is set aside, whatever it was."],
+        ["Only real services", "The suggested service has to exist in the client’s catalogue. Otherwise a person chooses."],
+        ["People can disagree", "Anyone on the team can overrule a decision."],
+      ]} />
+    </Section>
+
+    <Section name="How the parts fit together" wide>
+      <div className="grid gap-x-14 gap-y-10 md:grid-cols-3">
+        {[
+          ["The interface", "A Next.js application with the map, tables, email editor and campaign queue. A browser extension feeds the directory leads."],
+          ["The service", "A FastAPI back end holds the search, research, qualification and email logic. It refuses to open addresses inside a private network."],
+          ["The queue", "Approved emails wait in the database, not in memory. Workers take them one by one at a set pace, so a restart does not lose the list."],
+        ].map(([name, text]) => <div key={name} className="border-t-2 border-[#f8d34a]/70 pt-5"><h3 className="text-xl font-medium tracking-[-.02em] text-[var(--pure-white)] lg:text-2xl">{name}</h3><p className="mt-3 max-w-[44ch] text-pretty leading-7 text-[#b7c1d2]">{text}</p></div>)}
+      </div>
+      <p className="mt-10 max-w-[64ch] text-pretty leading-7 text-[#b7c1d2] lg:text-[17px] lg:leading-8">The system began as a Python application with a simpler interface. We moved its business logic behind an API and gave it a new interface, instead of writing working rules a second time.</p>
+    </Section>
+
+    <Section name="What CUIBEX has now">
+      <Prose><p>One system from the first search to the approved email, with a record of why each business was chosen. The research is prepared by software. The choice, and the message, stay with the team.</p></Prose>
+    </Section>
   </>,
   technologies: [["Python and FastAPI", "Run the search, research and campaigns"], ["Next.js", "The interface people work in"], ["Language model", "Judges relevance, quotes evidence and drafts emails"], ["Web data extraction", "Reads public website and directory pages"], ["Browser extension", "Collects websites from directory pages"], ["JWT authentication", "Keeps the CRM behind sign-in"]],
   limits: ["The language model suggests. People decide which businesses to contact and what to send.", "It reads what a website says publicly. A business with little online stays in review.", "An email that was accepted for sending has not necessarily been read, or even delivered.", "The companies in these screens are invented. We do not publish client data or sales results."],
-  services: ["crm-development", "workflow-automation", "ai-integration", "business-intelligence"],
+  services: ["ai-orchestration", "crm-development", "workflow-automation", "ai-integration", "business-intelligence"],
   related: ["insight-crm", "momentum-international"],
   application: "BusinessApplication",
   contact: { name: "Need a CRM that fits how you sell?", text: "Tell us how you find customers today, step by step, including the parts done by hand. We will tell you which of them software can take over." },

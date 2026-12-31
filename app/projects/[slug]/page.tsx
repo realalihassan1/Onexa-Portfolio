@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { articles } from "../../_components/pages/articles";
 import { cases } from "../../_components/pages/cases";
 import { grounds } from "../../_components/pages/grounds";
-import { Breadcrumbs, edge, JsonLd, onGround, PageEnd, Pairs, Points, Section, title } from "../../_components/pages/parts";
+import { Breadcrumbs, edge, JsonLd, onGround, PageEnd, Pairs, Points, Section, textLink, title } from "../../_components/pages/parts";
 import { serviceBySlug } from "../../_components/pages/serviceList";
 import { projects } from "../../_components/projects/projectsData";
 import { organization, organizationNode, pageMetadata, pageStructuredData, SITE_URL } from "../../siteInfo";
@@ -31,7 +32,7 @@ export default async function ProjectPage(props: Props) {
   const found = await find(props);
   if (!found) notFound();
   const { study, project, path, image } = found;
-  const link = project.links[0];
+  const link = project.links[0], slug = project.slug;
 
   return (
     <>
@@ -79,6 +80,7 @@ export default async function ProjectPage(props: Props) {
                 return <li key={slug} className="group relative border-b border-white/12 py-5"><Link href={`/services/${slug}`} className="flex items-baseline justify-between gap-6 text-lg font-medium text-[var(--pure-white)] after:absolute after:inset-0">{service.name}<span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span></Link><p className="mt-1 max-w-[60ch] text-pretty leading-7 text-[#b7c1d2]">{service.line}</p></li>;
               })}
             </ul>
+            {articles.filter((article) => article.projects.includes(slug)).map((article) => <Link key={article.slug} href={`/articles/${article.slug}`} className={`${textLink} mt-5`}>Article: {article.heading}</Link>)}
           </Section>
         </div>
 
