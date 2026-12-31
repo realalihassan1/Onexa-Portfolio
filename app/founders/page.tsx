@@ -6,7 +6,7 @@ import type { Stop } from "../_components/pages/stage/exhibits";
 import ScrollStage from "../_components/pages/stage/ScrollStage";
 import { organization, organizationNode, pageMetadata, pageStructuredData, personNodes, SITE_URL } from "../siteInfo";
 
-const description = "Meet the founding partners of ONEXA in Lahore, Pakistan: Ali Hassan, Founder & CEO, and Hamza Adeel, Co-Founder & CEO. What each of them works on.";
+const description = "Meet Ali Hassan and Hamza Adeel, who started ONEXA together in Lahore, Pakistan, and lead it as Co-Founders & CEOs. What each of them works on.";
 export const metadata = pageMetadata({ path: "/founders", title: "Founders: Ali Hassan and Hamza Adeel", description });
 
 /**
@@ -33,7 +33,7 @@ export default function FoundersPage() {
           <header data-stop="" className={`pb-12 pt-4 md:flex md:min-h-[100svh] md:items-end md:pb-[9svh] md:pt-0 ${edge}`}>
             <div className="w-full md:flex md:items-end md:justify-between md:gap-12">
               <h1 className={`${title} max-w-[9ch] text-[clamp(2.8rem,6.6vw,7rem)] text-[var(--pure-white)]`}>The founders of ONEXA</h1>
-              <p className="mt-5 max-w-[42ch] text-pretty text-lg leading-8 text-[#b7c1d2] md:mb-2 md:mt-0">ONEXA started in {company.city} in {company.founded}. It is founded and led by its founding partners, Ali Hassan and Hamza Adeel.</p>
+              <p className="mt-5 max-w-[42ch] text-pretty text-lg leading-8 text-[#b7c1d2] md:mb-2 md:mt-0">ONEXA started in {company.city} in {company.founded}. Ali Hassan and Hamza Adeel founded it together and lead it as equal partners.</p>
             </div>
           </header>
 
